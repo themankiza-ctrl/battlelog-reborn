@@ -1,0 +1,73 @@
+import type { ServerRow } from "../../api/lib/normalize";
+import { BF4_EXPANSIONS } from "../../api/lib/bf4meta";
+import { expansionTag, flagUrl, fmt } from "../lib/format";
+import { cn } from "../lib/utils";
+
+export type { ServerRow };
+
+export function serverCount(s: ServerRow, key: "players" | "maxPlayers" | "queue") {
+  return s.countsKnown?.[key] === false ? "—" : fmt(s[key]);
+}
+
+export function Flag({ cc, className }: { cc: string | null | undefined; className?: string }) {
+  const src = flagUrl(cc);
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt={cc ?? ""}
+      title={cc?.toUpperCase()}
+      width={16}
+      height={11}
+      className={cn("inline-block h-[11px] w-4 shrink-0", className)}
+      onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")}
+    />
+  );
+}
+
+export const expansionName = (mask: number) => BF4_EXPANSIONS[mask]?.name ?? "Expansion content";
+
+export function ExpansionTags({ masks }: { masks: number[] }) {
+  if (!masks.length) return null;
+  return (
+    <span className="flex shrink-0 gap-[3px]">
+      {masks.map((m) => (
+        <img
+          key={m}
+          src={expansionTag(m)}
+          alt={expansionName(m)}
+          title={expansionName(m)}
+          width={14}
+          height={14}
+          onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")}
+        />
+      ))}
+    </span>
+  );
+}
+
+export function serverType(s: ServerRow): { label: string; icon: string } {
+  if (s.isPlaceholder) return { label: "Details unavailable", icon: "" };
+  if (s.game === "bf6" && s.typeKnown === false) return { label: "Portal server", icon: "" };
+  if (s.official) return { label: "Official", icon: "/bl/icon-rank-official.png" };
+  if (s.password) return { label: "Private", icon: "/bl/icon-rank-private.png" };
+  if (s.ranked) return { label: "Ranked", icon: "/bl/icon-rank-ranked.png" };
+  return { label: "Unranked", icon: "/bl/icon-rank-unranked.png" };
+}
+
+export function TypeIcon({ s }: { s: ServerRow }) {
+  const t = serverType(s);
+  if (!t.icon) return <span className="text-[10px] text-dim" title={t.label}>{s.isPlaceholder ? "—" : "P"}</span>;
+  return <img src={t.icon} alt={t.label} title={t.label} width={11} height={16} className="inv" />;
+}
+
+export function subline(s: ServerRow) {
+  return [s.mode, s.map, s.preset, s.tickRate ? `${s.tickRate} Hz` : null].filter(Boolean).join(" • ");
+}
+
+export function battlelogUrl(s: ServerRow) {
+  if (s.game === "bf4" && s.source === "battlelog") return `https://battlelog.battlefield.com/bf4/servers/show/pc/${s.id}/`;
+  if (s.game === "bf1") return `https://gametools.network/servers/bf1/gameid/${s.id}/pc`;
+  if (s.game === "bf6") return `https://gametools.network/servers/bf6/serverid/${s.id}/pc`;
+  return `https://gametools.network/servers/bf4/gameid/${s.id}/pc`;
+}

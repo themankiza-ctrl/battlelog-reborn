@@ -1,0 +1,34 @@
+# Battlelog Reborn changes
+
+## 0.7.1
+
+- Fixed BF6 live requests in Cloudflare Workers: `redirect: error` is unsupported there and threw before sending the request. Requests now use manual redirects and reject non-success responses without following them.
+- Applied the same compatibility fix to Steam verification/contact requests and the optional model adapter. Added a real Worker-runtime regression check and redirect rejection tests.
+- Restored BF6 map artwork from GameTools' HTTPS `/maps/bf6/` CDN path, while rejecting unrelated and lookalike hosts.
+- Verified a live BF6 Portal feed through the standalone Node application on 14 November 2026. Provider access remains external and the feed does not establish complete official-server coverage.
+- EA account sign-in still requires an approved Reborn OAuth client; no EA credentials or desktop sessions are collected.
+
+## 0.7.0
+
+- Added BF4/BF6 Combat Analyst with private account-backed daily player/weapon snapshots, 7/30-day counter reports and charts, and explicit tracking deletion.
+- Added manual start/end session reports, public friend weapon comparisons, weapon progress comparisons, Reborn milestones and downloadable report images.
+- Added free rule-based coaching and approximate Weapon Lab alternatives based on personal usage. Optional OpenAI-compatible model integration is disabled until the owner configures it; each model question requires an explicit sharing checkbox.
+- Added opt-in group weapon challenges. Only aggregate known contributions are shared; updates received after the deadline do not alter the result.
+- Added optional 15-minute snapshot refresh while the page is visible and online. No background collector or historical backfill is enabled.
+- Preserved the existing main design and BF1 work-in-progress status. See docs/COMBAT-ANALYST.md for retention and provider limitations.
+
+## 0.6.0
+
+- Added BF4/BF6 community groups, shareable group pages, member lists, events and RSVPs for signed-in Reborn members. Group creators manage their own groups and events; blocks are respected.
+- Added soldier comparisons, downloadable profile cards and device-local daily career history collected from future profile visits.
+- Added device-local weapon loadouts, shareable comparisons and approximate similar-weapon suggestions.
+- Added BF4 automatic server refresh, recently viewed servers and a free-slot filter for known capacities.
+- Grouped friends by their current Reborn section, added optional message notifications and an on-demand BF4 Battlelog server check.
+- Added theme account save/restore, local background upload, darkness controls, performance mode and local Battlescreen viewer zoom.
+- Marked BF1 as work in progress.
+
+## Limits
+
+- BF6 live data remains dependent on the upstream Portal feed. Live Node retrieval was verified in 0.7.1; availability on each hosting environment can differ. BF6 direct server or friend joining is not implemented.
+- A BF4 join and active Battlescreen still require validation in an actual Windows, EA and game session. Reborn group and event attendance do not join an in-game squad or server.
+- The older Soldier-page visit history and saved loadouts are device-local. Combat Analyst history is stored per account. Custom background images remain on the device. Theme, performance and darkness settings can be explicitly saved to an account.

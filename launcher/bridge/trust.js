@@ -1,0 +1,2 @@
+export const SITE = "https://battlelog-reborn.validibis.chatgpt.site";
+export const KEY = {"kty": "RSA", "n": "0BFfnHYCrUAzUt3_rT4HUqEbgj69XWE7lnYIAyBdsTzUyts70jFa36X7fHvxdIuGe1Sizb_eLpoJ6U5PDDk3Tr_1vPbYAteNeLUaEtstC6pmE3LavRiiqRJqpn3ALFL5gLYfL3YlH3JmFsXenY-HMw8ymZCctq3XbbGKGCAqU7SByQE0HYvOd_5ljfxkBwZfGwwXO7J8j4zWpPGtiuYLALL_EK1pL-QFkB6ulIfLju63hc1inFaoo3NXfBsCLzRjof_C4lYT6Vd57t6uGgbuawNrinT6jFZviRzkYjnHDNMPgBOHeLjqrP4N3nMCTw4RaNyQfNs2UkhOM6-Yj6mKWQ", "e": "AQAB", "alg": "RS256", "ext": true};

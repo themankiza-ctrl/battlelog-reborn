@@ -1,0 +1,10 @@
+BATTLESCREEN CONNECTION APPROACH
+BF4 Battlescreen Fix by HumanBurger
+https://gitlab.com/HumanBurger/bf4-battlescreen-fix
+Reviewed commit: 2f607d26760926481ac280070be106729b3f61ab
+
+HumanBurger demonstrated restoring Battlescreen by relaying WebSocket traffic through an extension context. Reborn's battlescreen-page.js, battlescreen-relay.js and battlescreen-worker.js are an independent implementation of that approach, written for the existing Reborn MV3 bridge. No upstream source files, icons or artwork are redistributed. The inspected repository contains no LICENSE file; the Firefox listing describes its packaged add-on as MIT-licensed. This notice credits the approach and does not assert a license for the repository.
+
+Reborn implementation and integration: KizaTheMan / Battlelog Reborn.
+Battlelog Reborn's broader interface inspiration: Better Battlelog.
+Battlefield and Battlelog belong to their respective owners. This community project is not affiliated with or endorsed by EA or DICE.

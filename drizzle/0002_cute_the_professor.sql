@@ -1,0 +1,1 @@
+CREATE INDEX `message_inbox` ON `messages` (`recipient`,`seq`);

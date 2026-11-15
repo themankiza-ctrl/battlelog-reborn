@@ -1,0 +1,503 @@
+import { JoinServer } from '../components/join-server';
+import { ChevronDown, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "wouter";
+import { BF4_MAPS, BF4_MODES, BF4_PRESETS } from "../../api/lib/bf4meta";
+import { Empty, ErrorBox, Img, Loader } from "../components/bits";
+import { useGame } from "../components/provider";
+import { ScoreboardTables, TicketBar } from "../components/scoreboard";
+import { ExpansionTags, Flag, type ServerRow, TypeIcon, battlelogUrl, serverType, serverCount, subline } from "../components/server-bits";
+import { BF6FeedNotice } from "../components/bf6-feed-notice";
+import { clientId, fmt } from "../lib/format";
+import { GAMES, type Game } from "../lib/games";
+import { cn } from "../lib/utils";
+import { useFavorites, useToggleFavorite } from "../queries/favorites";
+import { useScoreboard, useServerDetail, useServers } from "../queries/servers";
+import { bf6FeedView, BF6_SNAPSHOT_LIFETIME, resolveServerRow } from "../lib/server-feed";
+import { clearRecentServers, readRecentServers, recordRecentServer } from "../lib/recent-servers";
+
+type Sort = "name" | "mode" | "map" | "players" | "ping" | "region";
+
+const MODE_FILTERS = ["64", "1", "2", "32", "8", "1024", "2097152", "16777216", "8388608", "134217728", "4194304", "67108864"].filter((m) => BF4_MODES[m]);
+
+function sortRows(rows: ServerRow[], sort: Sort, dir: 1 | -1) {
+  const k = (s: ServerRow) => (sort === "players" ? (s.countsKnown?.players === false ? -1 : s.players) : sort === "ping" ? (s.ping ?? 9999) : sort === "region" ? s.region ?? "" : sort === "mode" ? s.mode : sort === "map" ? s.map : s.name.toLowerCase());
+  return [...rows].sort((a, b) => {
+    const x = k(a);
+    const y = k(b);
+    return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * dir;
+  });
+}
+
+function useDebounced<T>(v: T, ms = 450) {
+  const [d, setD] = useState(v);
+  useEffect(() => {
+    const t = setTimeout(() => setD(v), ms);
+    return () => clearTimeout(t);
+  }, [v, ms]);
+  return d;
+}
+
+export default function Servers() {
+  const game = useGame();
+  const [tab, setTab] = useState<"browser" | "favorites" | "recent">("browser");
+  const [recent, setRecent] = useState(() => readRecentServers(game));
+  const [qIn, setQIn] = useState("");
+  const q = useDebounced(qIn.trim());
+  const [showFilters, setShowFilters] = useState(false);
+  const [mode, setMode] = useState("");
+  const [map, setMap] = useState("");
+  const [preset, setPreset] = useState("");
+  const [region, setRegion] = useState("");
+  const [hideEmpty, setHideEmpty] = useState(false);
+  const [openSlots, setOpenSlots] = useState(false);
+  const [source, setSource] = useState<"battlelog" | "populated">("battlelog");
+  const [sort, setSort] = useState<Sort>(game === "bf4" ? "name" : "players");
+  const [dir, setDir] = useState<1 | -1>(game === "bf4" ? 1 : -1);
+  const [selected, setSelected] = useState<ServerRow | null>(null);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+
+  useEffect(() => {
+    setSelected(null);
+    setMode("");
+    setMap("");
+    setPreset("");
+    setRegion("");
+    setSort(game === "bf4" ? "name" : "players");
+    setDir(game === "bf4" ? 1 : -1);
+  }, [game]);
+
+  const bf4bl = game === "bf4" && source === "battlelog";
+  const list = useServers(game, { q, mode: bf4bl ? mode : "", map: bf4bl ? map : "", preset: bf4bl ? preset : "", source, autoRefresh, enabled: tab === "browser" });
+  const rawFeed = game === "bf6" ? list.data?.pages[0]?.feed : null;
+  const [clock, setClock] = useState(Date.now);
+  useEffect(() => {
+    setClock(Date.now());
+    if (rawFeed?.fetchedAt == null) return;
+    const remaining = rawFeed.fetchedAt + BF6_SNAPSHOT_LIFETIME - Date.now();
+    if (remaining <= 0) return;
+    const timer = setTimeout(() => setClock(Date.now()), remaining + 1);
+    return () => clearTimeout(timer);
+  }, [game, rawFeed?.fetchedAt]);
+  const feedView = bf6FeedView(rawFeed, !!list.error, clock);
+  const all = useMemo(() => game === "bf6" && feedView.expired ? [] : list.data?.pages.flatMap((p) => p.servers) ?? [], [list.data, game, feedView.expired]);
+  const usedSource = list.data?.pages[0]?.source;
+  const feed = game === "bf6" ? feedView.feed : null;
+
+  const clientModes = useMemo(() => Array.from(new Set(all.map((s) => s.mode).filter(Boolean))).sort(), [all]);
+  const clientMaps = useMemo(() => Array.from(new Set(all.map(s => s.map).filter(Boolean))).sort(), [all]);
+  const regions = useMemo(() => Array.from(new Set(all.map((s) => s.region).filter(Boolean) as string[])).sort(), [all]);
+
+  const rows = useMemo(() => {
+    let r = all;
+    if (!bf4bl && mode) r = r.filter((s) => s.mode === mode);
+    if (!bf4bl && map) r = r.filter((s) => s.map === map);
+    if (region) r = r.filter((s) => s.region === region);
+    if (hideEmpty) r = r.filter((s) => s.countsKnown?.players === false || s.players > 0);
+    if (openSlots) r = r.filter(s => s.countsKnown?.players !== false && s.countsKnown?.maxPlayers !== false && s.maxPlayers > 0 && s.players < s.maxPlayers);
+    return sortRows(r, sort, dir);
+  }, [all, bf4bl, mode, map, region, hideEmpty, openSlots, sort, dir]);
+
+  useEffect(() => {
+    if (tab !== "browser") return;
+    setSelected(current => rows.find(row => row.id === current?.id && row.game === game) ?? rows[0] ?? null);
+  }, [rows, tab, game]);
+
+  const toggleSort = (s: Sort) => {
+    if (s === sort) setDir((d) => (d === 1 ? -1 : 1));
+    else {
+      setSort(s);
+      setDir(s === "players" ? -1 : 1);
+    }
+  };
+
+  const activeFilters = [mode, map, preset, region].filter(Boolean).length + (hideEmpty ? 1 : 0) + (openSlots ? 1 : 0);
+  const resetFilters = () => { setQIn(""); setMode(""); setMap(""); setPreset(""); setRegion(""); setHideEmpty(false); setOpenSlots(false); };
+
+  return (
+    <div className="reveal">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <h1 className="page-title">Multiplayer</h1>
+        <div className="flex gap-1">
+          <button type="button" className={cn("chip", tab === "browser" && "on")} onClick={() => setTab("browser")}>
+            Server browser
+          </button>
+          <button type="button" className={cn("chip", tab === "favorites" && "on")} onClick={() => setTab("favorites")}>
+            Favourites
+          </button>
+          <button type="button" className={cn("chip", tab === "recent" && "on")} onClick={() => { setRecent(readRecentServers(game)); setSelected(null); setTab("recent"); }}>Recently viewed</button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
+        <div className="min-w-0">
+          {tab === "recent" ? <div className="panel"><div className="panel-head flex justify-between px-3 py-2"><span>Recently viewed · {GAMES[game].short}</span>{recent.length > 0 && <button onClick={() => { clearRecentServers(game); setRecent([]); }}>Clear</button>}</div>{recent.length ? recent.map(s => <Link className="bl-row flex items-center justify-between gap-3 p-3" key={s.id} to={`/${game}/servers/${encodeURIComponent(s.id)}`}><span>{s.name}</span><span className="text-xs text-dim">{new Date(s.visitedAt).toLocaleDateString()}</span></Link>) : <Empty>Servers you view appear here on this device. Viewing does not mean you joined.</Empty>}</div> : tab === "favorites" ? (
+            <FavoritesList game={game} onPick={(s) => setSelected(s)} selectedId={selected?.id} />
+          ) : (
+            <>
+              {game === "bf6" && <BF6FeedNotice feed={feed} fetching={list.isFetching} automatic={autoRefresh} paused={!!list.error || !!rawFeed && rawFeed.state !== "fresh"} onAutomaticChange={setAutoRefresh} />}
+              {game === "bf4" && <div className="panel mb-2 flex flex-wrap items-center justify-between gap-2 p-3 text-xs text-dim"><span>{list.dataUpdatedAt ? `Last response received ${new Date(list.dataUpdatedAt).toLocaleTimeString()}` : 'Waiting for server data'}{list.isRefetchError ? ' · Refresh failed; previous data may be stale' : ''}</span><label><input type="checkbox" checked={autoRefresh} onChange={e => setAutoRefresh(e.target.checked)} /> Auto-refresh every 60 seconds</label></div>}
+              {/* search bar */}
+              <div className="panel flex h-11 items-stretch">
+                <label className="flex flex-1 items-center gap-2 px-3">
+                  <Search className="size-4 shrink-0 text-dim" />
+                  <span className="hidden shrink-0 font-display text-xs uppercase sm:inline">Search for servers :</span>
+                  <input aria-label="Search servers" value={qIn} onChange={(e) => setQIn(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="name, tag, community…" />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowFilters((v) => !v)}
+                  className={cn("flex items-center gap-1 border-l border-line px-3 font-display text-xs uppercase hover:bg-hover hover:text-hoverink", showFilters && "bg-panel2")}
+                >
+                  Filter{activeFilters ? ` (${activeFilters})` : ""}
+                  <ChevronDown className={cn("size-4 transition-transform", showFilters && "rotate-180")} />
+                </button>
+                <button type="button" onClick={() => list.refetch()} disabled={list.isFetching || feed?.errorCode === "ACCESS_DENIED"} aria-label="Refresh server browser" className="flex w-11 items-center justify-center border-l border-line hover:bg-hover hover:text-hoverink disabled:opacity-40" title={feed?.errorCode === "ACCESS_DENIED" ? "The provider denied access; contact the site operator" : "Refresh"}>
+                  <RefreshCw className={cn("size-4", list.isFetching && "animate-spin")} />
+                </button>
+              </div>
+
+              {(qIn || activeFilters > 0 || game === "bf4" && source !== "battlelog") && <div className="mt-2 mb-3 flex flex-wrap gap-3 text-xs text-dim">
+                {(qIn || activeFilters > 0) && <button className="underline" onClick={resetFilters}>Clear search & filters</button>}
+                {game === "bf4" && source !== "battlelog" && <button className="underline" onClick={() => { resetFilters(); setSource("battlelog"); }}>Use official Battlelog</button>}
+              </div>}
+
+              {showFilters && (
+                <div className="panel mt-px grid gap-4 p-3 text-sm md:grid-cols-2">
+                  {game === "bf4" && (
+                    <div className="md:col-span-2">
+                      <div className="stat-label mb-1.5">Source</div>
+                      <div className="flex flex-wrap gap-1">
+                        <button type="button" className={cn("chip", source === "battlelog" && "on")} onClick={() => setSource("battlelog")}>
+                          Battlelog live (A–Z, filterable)
+                        </button>
+                        <button type="button" className={cn("chip", source === "populated" && "on")} onClick={() => setSource("populated")}>
+                          Most populated (gametools)
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {!bf4bl && <label className="block">
+                    <div className="stat-label mb-1.5">Map (loaded servers)</div>
+                    <select aria-label="Filter servers by map" value={map} onChange={e => setMap(e.target.value)} className="bl-input w-full">
+                      <option value="">All maps</option>
+                      {clientMaps.map(name => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                  </label>}
+                  <div className="md:col-span-2">
+                    <div className="stat-label mb-1.5">Game mode</div>
+                    <div className="flex flex-wrap gap-1">
+                      <button type="button" className={cn("chip", !mode && "on")} onClick={() => setMode("")}>
+                        All
+                      </button>
+                      {(bf4bl ? MODE_FILTERS.map((m) => ({ v: m, l: BF4_MODES[m].name })) : clientModes.map((m) => ({ v: m, l: m }))).map((m) => (
+                        <button key={m.v} type="button" className={cn("chip", mode === m.v && "on")} onClick={() => setMode(mode === m.v ? "" : m.v)}>
+                          {m.l}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {bf4bl && (
+                    <>
+                      <label className="block">
+                        <div className="stat-label mb-1.5">Map</div>
+                        <select value={map} onChange={(e) => setMap(e.target.value)} className="bl-input w-full">
+                          <option value="">All maps</option>
+                          {Object.entries(BF4_MAPS)
+                            .sort((a, b) => a[1].localeCompare(b[1]))
+                            .map(([code, name]) => (
+                              <option key={code} value={code}>
+                                {name}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <div>
+                        <div className="stat-label mb-1.5">Preset</div>
+                        <div className="flex flex-wrap gap-1">
+                          <button type="button" className={cn("chip", !preset && "on")} onClick={() => setPreset("")}>
+                            Any
+                          </button>
+                          {Object.entries(BF4_PRESETS).map(([id, name]) => (
+                            <button key={id} type="button" className={cn("chip", preset === id && "on")} onClick={() => setPreset(preset === id ? "" : id)}>
+                              {name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                  <div>
+                    <div className="stat-label mb-1.5">Region (loaded servers)</div>
+                    <div className="flex flex-wrap gap-1">
+                      <button type="button" className={cn("chip", !region && "on")} onClick={() => setRegion("")}>
+                        All
+                      </button>
+                      {regions.map((r) => (
+                        <button key={r} type="button" className={cn("chip", region === r && "on")} onClick={() => setRegion(region === r ? "" : r)}>
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <label className="flex items-center gap-2 self-end">
+                    <input aria-label="Hide empty servers" type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} className="accent-[var(--bl-accent)]" />
+                    <span className="font-display text-xs uppercase">Hide empty servers</span>
+                  </label>
+                  <label className="flex items-center gap-2 self-end"><input type="checkbox" checked={openSlots} onChange={e => setOpenSlots(e.target.checked)} className="accent-[var(--bl-accent)]" /><span className="font-display text-xs uppercase">Open slots only</span></label>
+                  {openSlots && <p className="text-xs text-dim md:col-span-2">Servers with unknown capacity are excluded. Filters apply to loaded results.</p>}
+                </div>
+              )}
+
+              {/* list */}
+              <div className="panel mt-px">
+                <div className="panel-head flex h-8 items-stretch">
+                  <div className="flex flex-1 items-center gap-2 px-3">
+                    <span>Server</span>
+                    <span className="ml-auto hidden items-center gap-1 sm:flex">
+                      Sort by :
+                      {(["name", "mode", "map"] as Sort[]).map((s) => (
+                        <button key={s} type="button" onClick={() => toggleSort(s)} className={cn("uppercase hover:text-ink", sort === s && "text-ink")}>
+                          {s}
+                          {sort === s ? (dir === 1 ? " ▲" : " ▼") : ""},
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                  <button type="button" onClick={() => toggleSort("players")} className={cn("w-[74px] border-l border-line uppercase hover:text-ink", sort === "players" && "text-ink")}>
+                    Players{sort === "players" ? (dir === 1 ? " ▲" : " ▼") : ""}
+                  </button>
+                  <span className="hidden w-9 items-center justify-center border-l border-line sm:flex">
+                    <img src="/bl/icon-rank-ranked.png" alt="Type" width={9} />
+                  </span>
+                  <button type="button" onClick={() => toggleSort(game === "bf6" ? "region" : "ping")} className={cn("hidden w-[58px] border-l border-line uppercase hover:text-ink sm:block", (sort === "ping" || sort === "region") && "text-ink")}>
+                    {game === "bf6" ? "Region" : "Ping"}
+                  </button>
+                </div>
+
+                {list.isLoading ? (
+                  <Loader label="Contacting servers…" />
+                ) : list.error && !rows.length ? (
+                  <div className="p-3"><ErrorBox error={list.error} /><div className="flex flex-wrap gap-2 mt-3"><button className="btn btn-accent" onClick={() => void list.refetch()} disabled={list.isFetching}>Retry server list</button>{(qIn || activeFilters > 0) && <button className="btn" onClick={resetFilters}>Reset filters</button>}{game === "bf4" && source !== "battlelog" && <button className="btn" onClick={() => { resetFilters(); setSource("battlelog"); }}>Use official Battlelog</button>}</div></div>
+                ) : !rows.length ? (
+                  <Empty>{feed?.state === "unavailable" ? "BF6 live data is unavailable. See the feed status above." : "No servers match these filters."}{feed?.state !== "unavailable" && (qIn || activeFilters > 0) && <button className="btn mt-4 mx-auto" onClick={resetFilters}>Show all servers</button>}</Empty>
+                ) : (
+                  <div>
+                    {rows.map((s) => (
+                      <ServerListRow key={`${s.id}`} s={s} active={selected?.id === s.id} onClick={() => { setSelected(s); recordRecentServer(game, s.id, s.name); }} />
+                    ))}
+                  </div>
+                )}
+                {list.hasNextPage && (
+                  <button type="button" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage} className="btn w-full justify-center border-0 border-t">
+                    {list.isFetchingNextPage ? "Loading…" : "Load 60 more servers"}
+                  </button>
+                )}
+              </div>
+              <p className="mt-2 text-[11px] text-dim">
+                {fmt(rows.length)} servers shown · source:{" "}
+                {game === "bf6" ? `${feed?.provider ?? "GameTools"} (reported Portal servers, up to 250)` : usedSource === "battlelog" ? "battlelog.battlefield.com (live, sorted A–Z by Battlelog)" : "api.gametools.network (top 250 by population)"}
+              </p>
+              {list.error && rows.length > 0 && <p className="mt-2 text-xs text-red">Refresh failed. The previous response remains visible and may be stale.</p>}
+            </>
+          )}
+        </div>
+
+        <aside className="lg:sticky lg:top-[110px] lg:self-start">{selected ? <ServerSidebar game={game} s={selected} /> : <div className="panel h-40" />}</aside>
+      </div>
+    </div>
+  );
+}
+
+function ServerListRow({ s, active, onClick }: { s: ServerRow; active: boolean; onClick: () => void }) {
+  const full = s.maxPlayers > 0 && s.players >= s.maxPlayers;
+  return (
+    <button type="button" onClick={onClick} className={cn("bl-row flex h-[52px] w-full items-stretch text-left", active && "is-active")}>
+      <div className="flex min-w-0 flex-1 items-center gap-3 px-1.5">
+        <Img src={s.thumb} alt={s.map} className="h-[34px] w-[50px] shrink-0 object-cover sm:h-[42px] sm:w-[62px]" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[14px] font-medium leading-tight">{s.name || "Unnamed server"}</div>
+          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-dim">
+            <Flag cc={s.country} />
+            <span className="truncate">{subline(s)}</span>
+          </div>
+        </div>
+        <span className="hidden md:block">
+          <ExpansionTags masks={s.expansions} />
+        </span>
+      </div>
+      <div className="flex w-[74px] flex-col items-center justify-center border-l border-line text-[13px] tabnum">
+        <span className={cn(full && "font-semibold")}>
+          {serverCount(s, "players")} / {serverCount(s, "maxPlayers")}
+        </span>
+        {s.queue > 0 && <span className="text-[10px] text-dim">+{s.queue} queue</span>}
+      </div>
+      <div className="hidden w-9 items-center justify-center border-l border-line sm:flex">
+        <TypeIcon s={s} />
+      </div>
+      <div className="hidden w-[58px] items-center justify-center border-l border-line text-xs text-dim tabnum sm:flex">{s.game === "bf6" ? s.region ?? "—" : s.ping ?? "-"}</div>
+    </button>
+  );
+}
+
+function FavoriteButton({ game, s }: { game: Game; s: ServerRow }) {
+  const favs = useFavorites();
+  const toggle = useToggleFavorite();
+  const on = !!favs.data?.some((f) => f.game === game && f.serverId === s.id);
+  return (
+    <button
+      type="button"
+      title={on ? "Remove favourite" : "Add to favourites (sign-in required)"}
+      disabled={favs.isLoading || toggle.isPending}
+      onClick={() => toggle.mutate({ clientId: clientId(), game, serverId: s.id, name: s.name }, { onError: e => window.alert(e.message) })}
+      className="btn h-9 justify-center px-3"
+    >
+      <Star className={cn("size-4", on && "fill-current text-gold")} />
+    </button>
+  );
+}
+
+function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
+  const detail = useServerDetail(game, s.id);
+  const board = useScoreboard(game, s.id, false);
+  const d = detail.data;
+  const row = resolveServerRow(s, d?.server);
+  const settings = [
+    { k: "Preset", v: d?.presetName ?? row.preset ?? "—" },
+    { k: "Type", v: serverType(row).label },
+    ...(game === "bf4" ? [{ k: "Tick rate", v: row.tickRate ? `${row.tickRate} Hz` : "—" }] : []),
+    ...(game === "bf4" ? [{ k: "Punkbuster", v: row.punkbuster ? "On" : "Off" }, { k: "FairFight", v: row.fairfight ? "On" : "Off" }] : []),
+    { k: "Password", v: game === "bf6" && row.passwordKnown === false ? "—" : row.password ? "On" : "Off" },
+    { k: "Region", v: row.region ?? "—" },
+  ];
+  return (
+    <div className="reveal space-y-px">
+      <div className="panel relative overflow-hidden">
+        <Img src={row.image ?? row.thumb} alt={row.map} className="h-[160px] w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+        <div className="absolute bottom-2 left-3 right-3 text-white">
+          <div className="font-display text-2xl font-semibold leading-none">
+            {serverCount(row, "players")} / {serverCount(row, "maxPlayers")} Players
+          </div>
+          <div className="mt-1 flex items-center gap-1.5 text-xs">
+            <Flag cc={row.country} />
+            <span>{row.map}</span>
+            <span className="text-white/60">{row.mode}</span>
+          </div>
+        </div>
+      </div>
+      <div className="panel">
+        <div className="border-b border-line px-3 py-2 text-[13px] font-medium leading-snug">{row.name}</div>
+        {board.isLoading ? <Loader className="py-4" /> : board.data ? <TicketBar board={board.data} /> : null}
+        {game === "bf6" && <div className="px-3 py-2 text-[11px] text-dim">Live scoreboard is not exposed for Battlefield 6 servers.</div>}
+      </div>
+      <div className="panel px-3 py-2 text-[13px]">
+        {settings.map((x) => (
+          <div key={x.k} className="flex justify-between py-1">
+            <span className="text-dim">{x.k}</span>
+            <span className="font-display font-semibold">{x.v}</span>
+          </div>
+        ))}
+        {detail.isLoading && <div className="py-1 text-[11px] text-dim">Loading server details…</div>}
+        {detail.error && <p className="py-1 text-[11px] text-red">{detail.error.message}</p>}
+        {d?.rotation?.length ? (
+          <div className="mt-2 border-t border-line pt-2">
+            <div className="stat-label mb-1">Map rotation · {d.rotation.length}</div>
+            <div className="no-scrollbar flex gap-1 overflow-x-auto pb-1">
+              {d.rotation.slice(0, 12).map((m, i) => (
+                <div key={`${m.map}-${i}`} title={`${m.map} · ${m.mode}`} className={cn("shrink-0 border", m.current ? "border-accent" : "border-transparent")}>
+                  <Img src={m.image} alt={m.map} className="h-[21px] w-[31px] object-cover" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <div className="flex gap-px">
+        <Link to={`/${game}/servers/${encodeURIComponent(s.id)}`} className="btn flex-1 justify-center py-3 text-[13px]">
+          View full server page
+        </Link>
+        <FavoriteButton game={game} s={row} />
+      </div>
+      <JoinServer key={row.id} server={row} />
+      {board.data && board.data.teams.length > 0 && (
+        <div className="panel max-h-[420px] overflow-y-auto">
+          <ScoreboardTables game={game} board={board.data} compact />
+        </div>
+      )}
+      <a href={battlelogUrl(row)} target="_blank" rel="noreferrer" className="flex items-center justify-end gap-1 pt-1 text-[11px] text-dim hover:text-ink">
+        Open on {row.source === "battlelog" ? "Battlelog" : "gametools"} <ExternalLink className="size-3" />
+      </a>
+    </div>
+  );
+}
+
+function FavoritesList({ game, onPick, selectedId }: { game: Game; onPick: (s: ServerRow) => void; selectedId?: string }) {
+  const favs = useFavorites();
+  const toggle = useToggleFavorite();
+  const mine = (favs.data ?? []).filter((f) => f.game === game);
+  return (
+    <div className="panel">
+      <div className="panel-head flex h-8 items-center px-3">Favourite {GAMES[game].short} servers</div>
+      {favs.isLoading ? (
+        <Loader />
+      ) : !mine.length ? (
+        <Empty>No favourites yet. Sign in through Com Center, then select a server and press the star. Favourites are saved to your account.</Empty>
+      ) : (
+        mine.map((f) => (
+          <div
+            key={f.id}
+            className={cn("bl-row flex h-12 items-center gap-3 px-3", selectedId === f.serverId && "is-active")}
+          >
+            <Star className="size-4 shrink-0 fill-current text-gold" />
+            <button type="button" className="h-full min-w-0 flex-1 truncate text-left" onClick={() => onPick(stubRow(game, f.serverId, f.name))}>{f.name}</button>
+            <button
+              type="button"
+              className="text-[11px] uppercase text-dim hover:underline"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggle.mutate({ clientId: clientId(), game, serverId: f.serverId, name: f.name }, { onError: e => window.alert(e.message) });
+              }}
+            >
+              Remove
+            </button>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+function stubRow(game: Game, id: string, name: string): ServerRow {
+  return {
+    id,
+    game,
+    name,
+    map: "",
+    mapCode: null,
+    mode: "",
+    modeShort: "",
+    preset: null,
+    players: 0,
+    maxPlayers: 0,
+    queue: 0,
+    spectators: 0,
+    ping: null,
+    tickRate: null,
+    country: null,
+    region: null,
+    thumb: null,
+    image: null,
+    expansions: [],
+    punkbuster: false,
+    fairfight: false,
+    ranked: false,
+    password: false,
+    official: false,
+    source: game === "bf4" ? "battlelog" : "gametools",
+    isPlaceholder: true,
+    countsKnown: { players: false, maxPlayers: false, queue: false },
+    typeKnown: false,
+    passwordKnown: false,
+  };
+}

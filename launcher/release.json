@@ -1,0 +1,21 @@
+{
+  "version": "0.3.2-beta",
+  "game": "bf4",
+  "stores": [
+    "ea",
+    "steam"
+  ],
+  "join": "official-battlelog-browser-bridge",
+  "bridge_version": "0.3.2",
+  "windows_version": "0.3.0",
+  "battlescreen": "official-battlelog-scoped-websocket-relay",
+  "battlescreen_runtime_tested": false,
+  "reborn_status_dock": true,
+  "battlescreen_view": "user-selected-local-tab-mirror",
+  "site": "https://battlelog-reborn.validibis.chatgpt.site",
+  "executable_sha256": "390614ba82e008a1872a7b2d69462079cba4387285956add9e048454598e4883",
+  "authenticode_signed": false,
+  "windows_runtime_tested": false,
+  "browser_extension_runtime_tested": false,
+  "game_join_runtime_tested": false
+}

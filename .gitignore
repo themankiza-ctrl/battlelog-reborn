@@ -1,0 +1,8 @@
+node_modules/
+.env
+data/*
+!data/.gitkeep
+backups/
+.build/
+*.sqlite*
+launcher/windows/*.exe

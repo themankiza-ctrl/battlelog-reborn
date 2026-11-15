@@ -1,0 +1,21 @@
+REBORN LAUNCHER 0.3 — WINDOWS ACCEPTANCE CHECKS
+Developer: KizaTheMan. Inspiration: Better Battlelog.
+
+Release status: compiled; automated signature, ownership, replay and bridge state tests pass. Windows UI, browser extension installation and EA/game runtime are NOT yet verified. Use a licensed BF4 PC installation for the checks below.
+
+1. Upgrade from 0.2: exit the tray app, install 0.3, reload the 0.3 bridge and refresh both sites. Existing pairing should remain. Also test a fresh install/pair.
+2. Pair a PC, restart Windows launcher and verify pairing persists. Confirm a second Reborn account cannot use that PC. Revoke it and verify new requests are denied; unpair locally to invalidate saved device secrets.
+3. Launch BF4 through EA app with the detected installer content ID. Separately test Steam launch. Check cancelled confirmations and missing installations give useful messages.
+4. Join a selected BF4 server with EA app signed in. Confirm the EA soldier and exact server. Check both browser bars progress only when official events arrive. The native window may detect a process before a server connection.
+5. Join a full server with a queue. Verify queue position matches Battlelog. Cancel while queued; confirm BF4 stays running. A slot becoming ready during cancellation must not produce false cancellation success.
+6. Test password-protected servers, an expired EA login, full queue, and missing game/update. Follow official prompts; status must not claim success merely because a request was sent.
+7. Double-click a request; only one join may run. Wait over 60 seconds before opening another request; it must expire. A join already underway should still show queue updates after expiry.
+8. Change EA soldier or server while monitoring; monitoring should stop. Close/reload the official tab; Reborn should report unavailable. Another tab/document must not control that session.
+9. Start BF4, use Return to BF4, then close BF4. Verify local process status updates. Windows focus restrictions may require Alt+Tab. Hiding/closing status must not stop the game.
+10. Remove the extension, unregister links and unpair. No automatic startup service or local HTTP listener should remain.
+
+Record Windows version, browser version, EA/Steam edition, launcher version, expected vs actual result and visible error text. Do not share signed links, device secrets, EA cookies or tokens in bug reports.
+
+11. Battlescreen (Bridge 0.3.1): disable any standalone Battlescreen fix, reload this bridge and refresh Battlelog. Join a match, click Battlescreen and verify live map/player updates. Navigate away and reopen it; confirm reconnect works and normal Battlelog presence/chat still works. Repeat after a map change and a match exit. Verify closing the tab ends its connection. Record browser local-network permission prompts and whether they affect connection. No live-game verification has been completed yet.
+
+12. Bridge 0.3.2 + Reborn homepage: start a join, navigate between Home/Servers/Soldier, and verify reported progress remains in the fixed bottom dock. Verify queue controls still work in the official tab. Test the Battlescreen viewer with browser tab sharing, cancellation, Stop sharing, navigation away, and mobile unsupported state. Confirm no capture remains after leaving the viewer. Real browser/game checks are pending.

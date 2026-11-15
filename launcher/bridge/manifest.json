@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "Reborn BF4 Join Bridge",
+  "version": "0.3.2",
+  "description": "Signed BF4 joins, launch and queue status, and a scoped Battlescreen connection fix.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://battlelog.battlefield.com/*",
+    "https://battlelog-reborn.validibis.chatgpt.site/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://battlelog.battlefield.com/bf4/*"
+      ],
+      "js": [
+        "battlescreen-relay.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://battlelog.battlefield.com/bf4/*"
+      ],
+      "js": [
+        "battlescreen-page.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://battlelog.battlefield.com/bf4/servers/show/pc/*"
+      ],
+      "js": [
+        "panel.js",
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://battlelog-reborn.validibis.chatgpt.site/*"
+      ],
+      "js": [
+        "panel.js",
+        "site.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self' ws: wss:"
+  }
+}

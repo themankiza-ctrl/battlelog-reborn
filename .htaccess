@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "^(?:app\.js|package(?:-lock)?\.json|\.env.*|\.git.*|.*\.sqlite(?:-wal|-shm)?|.*\.pem)$">
+  Require all denied
+</FilesMatch>
