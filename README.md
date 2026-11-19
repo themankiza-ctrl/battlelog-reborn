@@ -99,25 +99,22 @@ If cPanel has no environment-variable UI, an optional terminal shortcut is:
 node scripts/configure.mjs https://your-domain.example
 ```
 
-## Launcher / bridge on your domain
+## BF4 Bridge on your domain
 
-The old prebuilt executable is pinned to the old test site and is deliberately
-not distributed as a working client for your new domain. Your running server
-generates two current download ZIPs using APP_ORIGIN and its public key:
+Open `/bf4/launcher` on your running Reborn site to download Bridge 0.4.
+Extract it and load the RebornJoinBridge folder through **Load unpacked** in
+Chrome or Edge. Sign in to Battlelog in that same browser profile. From the
+Reborn BF4 server browser, select **Join server**, then check and confirm your
+EA soldier on Battlelog. Without the extension, the link opens the same
+server for a manual join in Battlelog.
 
-- `/downloads/RebornLauncher-BF4-beta-0.3.2.zip`: C# Windows launcher source,
-  a BUILD-AND-RUN.cmd script and the matching browser bridge.
-- `/downloads/Reborn-BF4-Join-Bridge-beta-0.3.2.zip`: personalized MV3 bridge.
+The optional Windows companion starts BF4 through EA app or Steam. Its ZIP
+contains C# source and `BUILD-AND-RUN.cmd`. Install and pair it if you use
+those desktop features. A BF4 join from the server list works independently.
 
-On Windows extract the entire launcher ZIP, run BUILD-AND-RUN.cmd, and use
-Install / register browser links. If the compiler is missing, install the
-Microsoft .NET Framework 4.8 Developer Pack. Load the supplied bridge folder
-unpacked in Chrome or Edge. Pair a PC with a Reborn account on this domain.
-Users coming from the old test site must install the new client and pair again.
-
-The private signing key is never put in either download. Keep it when updating
-the server; changing it requires new client downloads. Actual EA app, Windows,
-queue and in-game behavior still require testing on a gaming PC.
+The app personalizes browser and Windows downloads for APP_ORIGIN using the
+server's public key. Keep the private signing key with your server data.
+Windows and actual in-game join are still pending verification.
 
 ## Development and verification
 

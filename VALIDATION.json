@@ -58,5 +58,20 @@
     "tested_without_node_modules": true,
     "cpanel_deployed": false,
     "github_uploaded": false
+  },
+  "bf4_bridge_0_4": {
+    "production_build": "passed",
+    "typecheck": "passed",
+    "service_tests": {
+      "passed": 70,
+      "failed": 0,
+      "skipped": 1
+    },
+    "cpanel_tests": {
+      "passed": 13,
+      "failed": 0
+    },
+    "browser_association_and_queue": "passed with simulated Battlelog",
+    "windows_game_join_verified": false
   }
 }

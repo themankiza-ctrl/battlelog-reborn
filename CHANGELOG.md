@@ -1,5 +1,11 @@
 # Battlelog Reborn changes
 
+## BF4 Bridge 0.4.0
+
+- Join server opens the selected Battlelog server in the current browser profile. The Bridge confirms the EA soldier on that tab and reports queue and launch events back to Reborn.
+- Windows pairing is optional for BF4 server joins. The same server link opens Battlelog for manual joining without the extension.
+- Added regression coverage for exact tab and document matching, local confirmation and queue reporting. Live BF4 on Windows remains to be verified.
+
 ## 0.7.1
 
 - Fixed BF6 live requests in Cloudflare Workers: `redirect: error` is unsupported there and threw before sending the request. Requests now use manual redirects and reject non-success responses without following them.

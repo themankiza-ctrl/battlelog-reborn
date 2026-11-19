@@ -13,7 +13,7 @@ export function officialJoin(guid, action, nonce) {
     return current.snapshot();
   }
   const persona=w.S?.globalContext?.staticContext?.activePersona,launcher=w.launcher,gm=w.gamemanager;
-  if(!w.S?.globalContext?.session?.isLoggedIn)return {error:'Sign in to EA on Battlelog, then request a new link from Reborn.'};
+  if(!w.S?.globalContext?.session?.isLoggedIn)return {error:'Sign in to EA on Battlelog. Return to the selected server and check again.'};
   if(!persona||!w.platforms||!w.games||persona.platform!==w.platforms.PC||persona.game!==w.games.WARSAW)return {error:'Select your BF4 PC soldier in Battlelog, then retry.'};
   if(typeof gm?.joinServerByGuid!=='function'||typeof launcher?.useOriginLaunch!=='function'||w.gameServerRoleTypes?.SOLDIER===undefined)return {error:'Battlelog join integration is unavailable or still loading. Retry or use the official Join button.'};
   if(!launcher.useOriginLaunch())return {error:'Enable plugin-free game launching in Battlelog settings, then retry.'};

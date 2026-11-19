@@ -4,11 +4,12 @@ import { SITE } from './trust.js';
 import { officialJoin } from './official.js';
 export { officialJoin } from './official.js';
 const officialOrigin='https://battlelog.battlefield.com';
+const browserJoinLifetime = 15 * 60 * 1000;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export function installBridge(api=chrome,verify=verifyRequest) {
   let queue=Promise.resolve();
   api.runtime.onMessage.addListener((message,sender,respond)=>{
-    if(!['inspect','join','watch','poll','cancel','stop','resume'].includes(message?.action))return false;
+    if(!['inspect','join','watch','poll','cancel','stop','resume','open-browser','inspect-browser','join-browser'].includes(message?.action))return false;
     queue=queue.catch(()=>{}).then(async()=>{
       try {
         if(sender.id!==api.runtime.id||!sender.tab?.id||sender.frameId!==0||!sender.url)throw new Error('Unsupported bridge caller.');
@@ -28,6 +29,67 @@ export function installBridge(api=chrome,verify=verifyRequest) {
             if(!result)throw new Error('No result');
             return result;
           }catch{return {phase:'unavailable',message:'The Battlelog tab closed, navigated or reloaded. Check its launch panel.',terminal:true,canCancel:false};}
+        }
+        if (message.action === 'open-browser') {
+          if (!isSite || !uuid.test(message.server || '')) throw new Error('Invalid Reborn BF4 server.');
+          const server = message.server.toLowerCase();
+          const pending = Object.values(sessions).find(x =>
+            x.browser && !x.submitted && !x.last?.terminal && x.ticketExpires > now &&
+            x.siteTab === sender.tab.id && x.siteDoc === doc && x.server === server
+          );
+          if (pending) {
+            try {
+              await api.tabs.update(pending.officialTab, { active: true });
+              return respond({ nonce: pending.nonce, server, ...pending.last });
+            } catch {
+              delete sessions[pending.nonce];
+            }
+          }
+          nonce = crypto.randomUUID();
+          const tab = await api.tabs.create({
+            url: officialOrigin + '/bf4/servers/show/pc/' + server + '/',
+            openerTabId: sender.tab.id,
+          });
+          s = {
+            browser: true, nonce, server, siteTab: sender.tab.id, siteDoc: doc, officialTab: tab.id,
+            until: now + browserJoinLifetime, ticketExpires: now + browserJoinLifetime,
+            last: { phase: 'waiting', message: 'Battlelog opened. Confirm the join there.' },
+          };
+          sessions[nonce] = s;
+          if (Object.keys(sessions).length > 20) delete sessions[Object.keys(sessions)[0]];
+          await save();
+          return respond({ nonce, server, ...s.last });
+        }
+        if (message.action === 'inspect-browser' || message.action === 'join-browser') {
+          if (!isOfficial || (sender.documentLifecycle && sender.documentLifecycle !== 'active')) {
+            throw new Error('Open the active BF4 server page on Battlelog.');
+          }
+          const server = url.pathname.match(/^\/bf4\/servers\/show\/pc\/([a-f0-9-]{36})(?:\/|$)/i)?.[1]?.toLowerCase();
+          s = Object.values(sessions).find(x => x.browser && x.officialTab === sender.tab.id && x.server === server);
+          if (!s) return respond({ empty: true });
+          if (s.submitted || s.consumed) return respond({ empty: true });
+          if (now >= s.ticketExpires) return respond({ error: 'This request expired. Use the Battlelog Join button.' });
+          if (message.action === 'inspect-browser') {
+            s.officialDoc = doc;
+            const result = await execute(s, 'inspect');
+            s.last = result.ready
+              ? { phase: 'ready', persona: result.persona, message: 'Confirm the join on Battlelog.' }
+              : { phase: 'waiting', message: result.error || result.message };
+            await save();
+            return respond({ ...result, nonce: s.nonce, server: s.server, expires: s.ticketExpires });
+          }
+          if (message.nonce !== s.nonce || s.officialDoc !== doc || s.last?.phase !== 'ready') {
+            throw new Error('Check the selected BF4 soldier before joining.');
+          }
+          // A browser join can only be attempted once by its confirmed top-level document.
+          s.consumed = true;
+          await save();
+          const result = await execute(s, 'join');
+          s.submitted = !!result.submitted;
+          s.until = Date.now() + 2 * 60 * 60 * 1000;
+          s.last = result;
+          await save();
+          return respond({ ...result, nonce: s.nonce, server: s.server });
         }
         if(message.action==='resume'){
           s=Object.values(sessions).findLast(x=>isSite?x.siteTab===sender.tab.id&&x.siteDoc===doc:x.officialTab===sender.tab.id&&x.officialDoc===doc);

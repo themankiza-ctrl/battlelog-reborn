@@ -1,30 +1,25 @@
-REBORN BF4 JOIN BRIDGE — BETA 0.3.2
+REBORN BF4 JOIN BRIDGE — BETA 0.4.0
 Developer: KizaTheMan. Inspired by Better Battlelog.
 
-Install in your Windows PC's DEFAULT Chrome/Edge browser:
-1. Extract this folder and keep it in a permanent local location.
-2. Open chrome://extensions or edge://extensions.
-3. Enable Developer mode, click Load unpacked, and select the RebornJoinBridge folder containing manifest.json.
-4. Install Reborn Launcher beta 0.3, pair your PC, and sign in to official BF4 Battlelog with your BF4 PC soldier and plugin-free launch mode enabled. Keep EA app signed in.
-5. Use Join server / EA app on Reborn. Open the signed request in Reborn Launcher, confirm on Windows, then confirm your EA soldier in the bridge panel on the official server page.
+1. Extract the ZIP. In Chrome or Edge, open the Extensions page, enable
+   Developer mode and use Load unpacked to select RebornJoinBridge.
+2. Sign in to Battlelog with the EA account that owns BF4, select your BF4 PC
+   soldier and keep EA app running and signed in.
+3. In the same browser profile, click Join server in Reborn. Confirm your
+   soldier in the official server tab. Use Battlelog's Join button if the
+   Reborn panel is unavailable.
 
-Upgrading: replace the old folder and Reload the extension, or remove the old extension and Load unpacked from the new folder. Allow the added access to the Reborn site. Refresh Reborn and Battlelog before creating a new request.
+The browser opens the selected server without pairing a Windows companion.
+The extension only offers its join panel in the exact Battlelog tab it opened.
+It displays the local queue and launch events on both pages. Use official
+Battlelog controls for EA sign-in, launch prompts and server passwords.
 
-What's new
-- An original-style bottom launch panel on both Reborn and Battlelog in the same browser.
-- Actual Battlelog events for reservation, queue position, connecting, map loading, game-ready and errors. A submitted request is never shown as a completed connection.
-- Cancel queue only when the current soldier/server reservation is still queued. It never calls game termination. Loading-stage changes and cancellation timeouts require checking the official controls.
-- Exact tab/document tracking, replay protection, explicit refused-join errors and cleanup when soldier/server changes.
-- Monitoring can continue after the 60-second ticket expires, but an expired ticket cannot start a new join. Monitoring ends after two hours, a browser restart or the official tab closing/reloading. Hide stops that panel's polling; it does not cancel the game.
+To update, remove the previous unpacked extension or replace the original
+extension folder and reload it. Refresh both tabs.
 
-The bridge verifies Reborn's pinned RSA signature and exact server GUID, then invokes the existing official EA join flow. It does not read cookies, copy auth tokens or ask for your EA password. Permissions cover only the official Battlelog origin and the trusted Reborn site, scripting and browser storage. Allowlisted display status is also passed to Reborn’s native bottom game bar. Tickets, nonces, proof values and EA credentials are excluded; status is not uploaded to the Reborn server. Signed tickets are not stored by the bridge. Sessions contain the selected server, tab IDs and sanitized status only.
-
-If login/page loading outlasts the 60-second ticket, prepare a new request. Keep Battlelog open for password/EA prompts. Reborn and the official page must use the same browser/profile for shared status. If the default browser differs, the official-page panel still works but the original Reborn tab cannot receive its status.
-
-This beta depends on Battlelog's frontend and has not been tested end-to-end on Windows. BF4 PC only; no BF1/BF6 joining or shared multiplayer presence. Source is included.
-
-Trusted site: https://battlelog-reborn.validibis.chatgpt.site
-Remove the extension through your browser's extensions page before deleting this folder.
+Trusted Reborn site: https://battlelog-reborn.validibis.chatgpt.site
+The extension also accepts older signed requests from the optional launcher.
+Release status: live Windows and actual match entry still require testing.
 
 BATTLESCREEN — NEW IN 0.3.1
 This bridge includes an independent Reborn implementation of HumanBurger's extension WebSocket relay approach. See ATTRIBUTION.txt.

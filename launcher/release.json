@@ -5,8 +5,8 @@
     "ea",
     "steam"
   ],
-  "join": "official-battlelog-browser-bridge",
-  "bridge_version": "0.3.2",
+  "join": "browser-first-official-battlelog",
+  "bridge_version": "0.4.0",
   "windows_version": "0.3.0",
   "battlescreen": "official-battlelog-scoped-websocket-relay",
   "battlescreen_runtime_tested": false,
