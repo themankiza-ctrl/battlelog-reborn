@@ -75,3 +75,63 @@ test('status survives ticket expiry and worker restart but stays bound to exact 
   assert.equal(JSON.stringify(session).includes(token),false);assert.equal(JSON.stringify(session).includes(ticket.proof),false);
  }finally{Date.now=realNow;}
 });
+
+test('browser join opens the selected BF4 tab and needs confirmation in that exact document', async () => {
+  let listener;
+  let saved = {};
+  let ready = false;
+  const opened = [];
+  const focused = [];
+  const executed = [];
+  const api = {
+    runtime: { id: 'bridge', onMessage: { addListener: fn => { listener = fn; } } },
+    storage: { session: {
+      get: async () => structuredClone(saved),
+      set: async data => { saved = structuredClone(data); },
+    } },
+    tabs: {
+      create: async properties => { opened.push(properties); return { id: 7 }; },
+      update: async id => { focused.push(id); },
+    },
+    scripting: {
+      executeScript: async ({ target, args }) => {
+        executed.push({ target, args });
+        if (args[1] === 'inspect') {
+          return [{ result: ready ? { ready: true, persona: 'EA-Soldier' } : { error: 'Sign in to EA' } }];
+        }
+        return [{ result: args[1] === 'join' ? { submitted: true, phase: 'submitted' } : { phase: 'queued', queue: 2 } }];
+      },
+    },
+  };
+  installBridge(api);
+  const official = { id: 'bridge', tab: { id: 7 }, frameId: 0, url: page, documentId: 'battlelog-doc' };
+  const reborn = { ...official, tab: { id: 9 }, url: SITE + '/bf4/servers', documentId: 'reborn-doc' };
+  const send = (caller, action, fields) => new Promise(resolve => listener({ action, ...fields }, caller, resolve));
+
+  assert.ok((await send(official, 'open-browser', { server })).error);
+  assert.ok((await send(reborn, 'open-browser', { server: '../bf6' })).error);
+  const { nonce } = await send(reborn, 'open-browser', { server });
+  assert.deepEqual(opened, [{ url: page, openerTabId: 9 }]);
+  assert.equal((await send(reborn, 'open-browser', { server })).nonce, nonce);
+  assert.deepEqual(focused, [7]);
+  assert.deepEqual(await send({ ...official, tab: { id: 10 } }, 'inspect-browser'), { empty: true });
+  assert.deepEqual(await send({ ...official, url: page.replace(server, crypto.randomUUID()) }, 'inspect-browser'), { empty: true });
+  assert.ok((await send(official, 'join-browser', { nonce })).error);
+  assert.match((await send(official, 'inspect-browser')).error, /Sign in/);
+
+  ready = true;
+  const afterLogin = { ...official, documentId: 'after-login' };
+  assert.equal((await send(afterLogin, 'inspect-browser')).persona, 'EA-Soldier');
+  assert.ok((await send(official, 'join-browser', { nonce })).error);
+  assert.ok((await send(afterLogin, 'join-browser', { nonce: crypto.randomUUID() })).error);
+  const tries = await Promise.all([
+    send(afterLogin, 'join-browser', { nonce }),
+    send(afterLogin, 'join-browser', { nonce }),
+  ]);
+  assert.equal(tries.filter(result => result.submitted).length, 1);
+  assert.deepEqual(executed.filter(e => e.args[1] === 'join'), [
+    { target: { tabId: 7, documentIds: ['after-login'] }, args: [server, 'join', nonce] },
+  ]);
+  assert.equal((await send(reborn, 'poll', { nonce })).queue, 2);
+  assert.ok((await send({ ...reborn, tab: { id: 11 } }, 'poll', { nonce })).error);
+});

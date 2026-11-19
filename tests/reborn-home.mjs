@@ -13,7 +13,7 @@ function stream(surface='browser'){
 }
 test('status parser allowlists display fields and never accepts credentials or arbitrary phases',()=>{
  const value={channel:STATUS_CHANNEL,type:'status',bridge:'0.3.2',status:{phase:'queued',message:'Queue\n2',queue:2,nonce:'secret-nonce',token:'secret-token',proof:'secret-proof'}};
- const result=parseLaunchStatus(value);assert.equal(result.phase,'queued');assert.equal(result.message,'Queue 2');assert.equal(result.queue,2);assert.equal(JSON.stringify(result).includes('secret'),false);
+ const result=parseLaunchStatus(value);assert.equal(result.phase,'queued');assert.equal(result.message,'Queue 2');assert.equal(result.queue,2);assert.equal(parseLaunchStatus({...value,bridge:'0.4.0'}).phase,'queued');assert.equal(JSON.stringify(result).includes('secret'),false);
  for(const change of [{channel:'other'},{type:'command'},{bridge:'malformed'},{status:{phase:'invented'}}])assert.equal(parseLaunchStatus({...value,...change}),null);
  assert.deepEqual(['idle','submitted','queued','connecting','loading','playing','error'].map(launchStage),[0,1,1,2,3,4,0]);
 });

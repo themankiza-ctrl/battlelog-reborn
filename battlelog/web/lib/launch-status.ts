@@ -7,7 +7,7 @@ const clean = (v: unknown, max=160) => typeof v === 'string' ? v.replace(/[\x00-
 export function parseLaunchStatus(value: unknown, now=Date.now()): LaunchStatus | null {
   if (!value || typeof value !== 'object') return null;
   const v=value as Record<string, unknown>, s=v.status as Record<string, unknown> | undefined;
-  if(v.channel!==STATUS_CHANNEL||v.type!=='status'||!s||!PHASES.includes(s.phase as LaunchPhase)||!/^0\.3\.\d+$/.test(String(v.bridge)))return null;
+  if(v.channel!==STATUS_CHANNEL||v.type!=='status'||!s||!PHASES.includes(s.phase as LaunchPhase)||typeof v.bridge!=='string'||!/^0\.[34]\.\d+$/.test(v.bridge))return null;
   return {phase:s.phase as LaunchPhase,message:clean(s.message,240),server:clean(s.server,36),serverName:clean(s.serverName),persona:clean(s.persona),map:clean(s.map),queue:typeof s.queue==='number'&&Number.isSafeInteger(s.queue)&&s.queue>0?s.queue:null,bridge:clean(v.bridge,16),receivedAt:now};
 }
 export function launchStage(phase: LaunchPhase) {
