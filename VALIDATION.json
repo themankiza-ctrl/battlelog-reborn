@@ -1,77 +1,19 @@
 {
-  "release": "0.7.1-cpanel.1",
-  "verified_on": "2026-11-14",
-  "node": "24.22.1",
+  "release": "0.7.2-cpanel.1",
+  "bridge_version": "0.4.1",
+  "verified_on": "2026-12-01",
+  "node": "24.22.3",
   "production_build": "passed",
-  "main_source_typecheck": "passed",
-  "cpanel_typecheck": "passed",
-  "main_source_tests": {
-    "passed": 156,
-    "failed": 0,
-    "skipped": 1
+  "typecheck": "passed",
+  "test_suites": {
+    "cpanel": { "passed": 14, "failed": 0 },
+    "services": { "passed": 72, "failed": 0, "skipped": 1 },
+    "servers": { "passed": 70, "failed": 0 },
+    "analyst": { "passed": 8, "failed": 0 }
   },
-  "cpanel_tests": {
-    "passed": 13,
-    "failed": 0
-  },
-  "worker_runtime_regression": "passed; actual Worker Request construction and redirect rejection",
-  "bf6_live_server_feed_verified": true,
-  "bf6_live_player_stats_verified": false,
-  "live_node": {
-    "runtime": "standalone Node",
-    "checkedAt": "2026-11-14T12:11:34.264Z",
-    "feed": "fresh",
-    "servers": 100,
-    "mapImages": 100,
-    "detail": "passed",
-    "imageHTTP": 200,
-    "imageContentType": "image/webp"
-  },
-  "live_site": {
-    "runtime": "published Worker",
-    "checkedAt": "2026-11-14T12:11:49.195Z",
-    "feed": {
-      "state": "fresh",
-      "provider": "GameTools",
-      "coverage": "portal",
-      "fetchedAt": 1794658309109,
-      "errorCode": null,
-      "message": null,
-      "retryAt": null
-    },
-    "count": 100,
-    "mapImages": 100
-  },
-  "browser_visual_qa": "published BF6 browser displays live list, player counts and map artwork",
+  "bf4_bridge_retry": "automated tests with simulated Battlelog and extension APIs",
+  "bf6_restart_recovery": "built Node application and SQLite verified with a simulated provider outage",
+  "squad_night": "built Node application verified for event URLs, RSVPs, block restrictions, and restart persistence",
   "windows_bf4_game_join_verified": false,
-  "source_commit": "ea073b67cfae2cdb089c1d8f3c7ff3cca41999d4",
-  "published_site_version": 16,
-  "ea_login_configured": false,
-  "ai_model_configured": false,
-  "github_ready_package": {
-    "verified_on": "2026-11-14",
-    "production_dependencies_required": false,
-    "http_sqlite_tests": {
-      "passed": 13,
-      "failed": 0
-    },
-    "tested_without_node_modules": true,
-    "cpanel_deployed": false,
-    "github_uploaded": false
-  },
-  "bf4_bridge_0_4": {
-    "production_build": "passed",
-    "typecheck": "passed",
-    "service_tests": {
-      "passed": 70,
-      "failed": 0,
-      "skipped": 1
-    },
-    "cpanel_tests": {
-      "passed": 13,
-      "failed": 0
-    },
-    "browser_association_and_queue": "passed with simulated Battlelog",
-    "windows_game_join_verified": false
-  }
+  "cpanel_hosting_verified": false
 }

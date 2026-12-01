@@ -34,6 +34,7 @@ function GameRoutes() {
       <Route path="/:game/battlescreen" component={Battlescreen} />
       <Route path="/:game/connections" component={Connections} />
       <Route path="/:game/community" component={CommunityHub} />
+      <Route path="/:game/community/event/:eventId" component={CommunityHub} />
       <Route path="/:game/community/:id" component={CommunityHub} />
       <Route path="/:game/analyst" component={CombatAnalyst} />
       <Route path="/:game/launcher" component={LauncherPage} />

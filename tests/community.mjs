@@ -1,13 +1,19 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync,writeFileSync,unlinkSync,readdirSync } from 'node:fs';
-import { transpileModule,ModuleKind,ScriptTarget } from 'typescript';
+import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const compiled=new URL('../battlelog/social/.test-service.mjs',import.meta.url);
-writeFileSync(compiled,transpileModule(readFileSync(new URL('../battlelog/social/service.ts',import.meta.url),'utf8'),{compilerOptions:{module:ModuleKind.ESNext,target:ScriptTarget.ES2022}}).outputText);
+const { outputFiles } = await build({
+  entryPoints:[fileURLToPath(new URL('../battlelog/social/service.ts',import.meta.url))],
+  bundle:true, packages:'external', platform:'node', format:'esm', write:false,
+});
+writeFileSync(compiled,outputFiles[0].text);
 const {Community}=await import(compiled.href);unlinkSync(compiled);
 function setup(){
  const sql=new DatabaseSync(':memory:');
+ sql.exec('PRAGMA foreign_keys=ON');
  for(const file of readdirSync(new URL('../drizzle/',import.meta.url)).filter(f=>f.endsWith('.sql')).sort())sql.exec(readFileSync(new URL('../drizzle/'+file,import.meta.url),'utf8'));
  const db = {
    prepare(query) {
@@ -82,4 +88,43 @@ test('theme settings are per account and validate values',async()=>{
  assert.equal((await x.B.read(url('?preferences=1'))).preferences,null);
  await assert.rejects(()=>x.A.mutate({action:'save-preferences',theme:'<script>',performance:true,dim:70}));
  await assert.rejects(()=>x.A.mutate({action:'save-preferences',theme:'default',performance:false,dim:500}));
+});
+
+test('Squad Night shares exact server choices and preserves existing event visibility and RSVPs', async () => {
+  const { A, B, C } = await players();
+  const group = await A.mutate({ action:'group-create', game:'bf4', name:'Warsaw squad', description:'' });
+  const serverId = crypto.randomUUID();
+  const backupId = crypto.randomUUID();
+  const body = {
+    action:'event-create', game:'bf4', title:'Squad Night', description:'Meet at the squad channel',
+    starts:Date.now() + 86400000, groupId:group.id,
+    primaryServer: { game:'bf4', name:'Primary', url:`https://battlelog.battlefield.com/bf4/servers/show/pc/${serverId}/my-server/?ref=old` },
+    backupServer: { game:'bf4', name:'Backup', url:`https://battlelog.battlefield.com/bf4/servers/show/pc/${backupId}/` },
+  };
+  await rejected(() => C.mutate(body), 403);
+  await assert.rejects(() => A.mutate({ ...body, primaryServer:{ ...body.primaryServer, url:'https://example.test/' } }));
+  await rejected(() => A.mutate({ ...body, game:'bf6' }), 400);
+  await rejected(() => A.mutate({ ...body, backupServer:body.primaryServer }), 400);
+
+  const { id } = await A.mutate(body);
+  const link = url('?event=' + id);
+  const { event } = await B.read(link);
+  assert.equal(event.groupName, 'Warsaw squad');
+  assert.deepEqual(event.primaryServer, { game:'bf4', name:'Primary', serverId });
+  assert.equal(event.backupServer.serverId, backupId);
+  assert.equal((await B.read(url('?group=' + group.id))).events[0].id, id);
+  await B.mutate({ action:'event-join', target:id });
+  assert.equal((await B.read(link)).event.joined, 1);
+  await A.mutate({ action:'group-delete', target:group.id });
+  assert.equal((await B.read(link)).event.groupId, null);
+  await B.mutate({ action:'block', target:event.owner });
+  await rejected(() => B.read(link), 404);
+
+  const portal = await A.mutate({
+    action:'event-create', game:'bf6', title:'Portal night', description:'', starts:Date.now()+86400000,
+    primaryServer:{ game:'bf6', name:'My Portal', experienceCode:'ABC123', joinCode:'AB12' },
+  });
+  assert.deepEqual((await C.read(url('?event=' + portal.id))).event.primaryServer, {
+    game:'bf6', name:'My Portal', experienceCode:'ABC123', joinCode:'AB12',
+  });
 });

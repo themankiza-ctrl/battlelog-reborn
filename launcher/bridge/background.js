@@ -34,7 +34,7 @@ export function installBridge(api=chrome,verify=verifyRequest) {
           if (!isSite || !uuid.test(message.server || '')) throw new Error('Invalid Reborn BF4 server.');
           const server = message.server.toLowerCase();
           const pending = Object.values(sessions).find(x =>
-            x.browser && !x.submitted && !x.last?.terminal && x.ticketExpires > now &&
+            x.browser && !x.consumed && !x.submitted && !x.last?.terminal && x.ticketExpires > now &&
             x.siteTab === sender.tab.id && x.siteDoc === doc && x.server === server
           );
           if (pending) {
@@ -87,9 +87,9 @@ export function installBridge(api=chrome,verify=verifyRequest) {
           const result = await execute(s, 'join');
           s.submitted = !!result.submitted;
           s.until = Date.now() + 2 * 60 * 60 * 1000;
-          s.last = result;
+          s.last = s.submitted ? result : { ...result, phase: result.phase || 'error', terminal: true };
           await save();
-          return respond({ ...result, nonce: s.nonce, server: s.server });
+          return respond({ ...s.last, nonce: s.nonce, server: s.server });
         }
         if(message.action==='resume'){
           s=Object.values(sessions).findLast(x=>isSite?x.siteTab===sender.tab.id&&x.siteDoc===doc:x.officialTab===sender.tab.id&&x.officialDoc===doc);

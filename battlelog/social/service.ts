@@ -1,4 +1,43 @@
 import { z } from 'zod';
+import { parseBf4ServerUrl } from './bf4-server';
+
+const eventGame = z.enum(['bf4', 'bf6']);
+const portalCode = z.string().trim().regex(/^[A-Za-z0-9-]{1,40}$/).optional();
+const eventServer = z.discriminatedUnion('game', [
+    z.object({
+        game: z.literal('bf4'), name: z.string().trim().min(1).max(120),
+        url: z.string().trim().max(2048).transform((value, ctx) => {
+            const serverId = parseBf4ServerUrl(value);
+            if (serverId) return serverId;
+            ctx.addIssue({ code: 'custom', message: 'Use an official BF4 PC Battlelog server link.' });
+            return z.NEVER;
+        }),
+    }).transform(({ url, ...server }) => ({ ...server, serverId: url })),
+    z.object({
+        game: z.literal('bf6'), name: z.string().trim().min(1).max(120),
+        experienceCode: portalCode, joinCode: portalCode,
+    }),
+]);
+export type EventServer = z.infer<typeof eventServer>;
+type EventRecord = {
+    id: string; game: 'bf4' | 'bf6'; title: string; description: string;
+    owner: string; ownerHandle: string; starts: number; attending: number; joined: number;
+    groupId: string | null; groupName: string | null; primaryServer: string | null; backupServer: string | null;
+};
+
+const eventSelect = `SELECT e.id,e.game,e.title,e.description,e.owner,e.starts,m.handle ownerHandle,
+    g.id groupId,g.name groupName,e.primary_server primaryServer,e.backup_server backupServer,
+    (SELECT count(*) FROM community_event_rsvps r WHERE r.event_id=e.id) attending,
+    EXISTS(SELECT 1 FROM community_event_rsvps r WHERE r.event_id=e.id AND r.member_id=?) joined
+    FROM community_events e JOIN members m ON m.id=e.owner LEFT JOIN community_groups g ON g.id=e.group_id`;
+const eventVisible = `NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=? AND target=e.owner) OR (owner=e.owner AND target=?))`;
+function showEvent(event: EventRecord) {
+    return { ...event,
+        primaryServer: event.primaryServer ? JSON.parse(event.primaryServer) as EventServer : null,
+        backupServer: event.backupServer ? JSON.parse(event.backupServer) as EventServer : null,
+    };
+}
+export type CommunityEvent = ReturnType<typeof showEvent>;
 export type DB = {
     prepare(sql: string): any;
     batch(statements: any[]): Promise<any[]>;
@@ -13,7 +52,11 @@ export const payload = z.discriminatedUnion('action', [
     z.object({ action: z.literal('read'), target: id, seq: z.number().int().nonnegative() }),
     z.object({ action: z.literal('group-create'), game: z.enum(['bf4','bf6']), name: z.string().trim().min(3).max(48), description: z.string().trim().max(280) }),
     z.object({ action: z.enum(['group-join','group-leave','group-delete','event-join','event-leave','event-delete']), target: id }),
-    z.object({ action: z.literal('event-create'), game: z.enum(['bf4','bf6']), title: z.string().trim().min(3).max(70), description: z.string().trim().max(500), starts: z.number().int() }),
+    z.object({
+        action: z.literal('event-create'), game: eventGame, title: z.string().trim().min(3).max(70),
+        description: z.string().trim().max(500), starts: z.number().int(),
+        groupId: id.optional(), primaryServer: eventServer.optional(), backupServer: eventServer.optional(),
+    }),
     z.object({ action: z.literal('save-preferences'), theme: z.string().regex(/^[a-z0-9_-]{1,64}$/), performance: z.boolean(), dim: z.number().int().min(20).max(90) }),
 ]);
 export class SocialError extends Error {
@@ -41,6 +84,12 @@ export class Community {
             const preferences = await this.one('SELECT theme,performance,dim,updated FROM community_preferences WHERE member_id=?',me.id);
             return {preferences: preferences || null};
         }
+        if (url.searchParams.has('event')) {
+            const eventId = id.parse(url.searchParams.get('event'));
+            const event = await this.one(`${eventSelect} WHERE e.id=? AND ${eventVisible}`, me.id, eventId, me.id, me.id);
+            if (!event) throw new SocialError(404, 'Event not found.');
+            return { me: me.id, event: showEvent(event) };
+        }
         if (url.searchParams.has('group')) {
             const groupId = id.parse(url.searchParams.get('group'));
             const group = await this.one(`SELECT g.id,g.game,g.name,g.description,g.owner,m.handle ownerHandle,
@@ -48,12 +97,14 @@ export class Community {
                 FROM community_groups g JOIN members m ON m.id=g.owner WHERE g.id=?
                 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=? AND target=g.owner) OR (owner=g.owner AND target=?))`, me.id,groupId,me.id,me.id);
             if (!group) throw new SocialError(404, 'Group not found.');
-            if (!group.joined) return {me:me.id,group,roster:[]};
+            const events = await this.rows(`${eventSelect} WHERE e.group_id=? AND e.starts>=? AND ${eventVisible}
+                ORDER BY e.starts ASC LIMIT 100`, me.id, groupId, Date.now()-3600000, me.id, me.id);
+            if (!group.joined) return {me:me.id,group,roster:[],events:events.map(showEvent)};
             const roster = await this.rows(`SELECT m.id,m.handle,m.game,m.profiles,m.last_seen FROM community_group_members gm
                 JOIN members m ON m.id=gm.member_id WHERE gm.group_id=?
                 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=? AND target=m.id) OR (owner=m.id AND target=?))
                 ORDER BY gm.joined ASC LIMIT 100`,groupId,me.id,me.id);
-            return {me:me.id,group,roster:roster.map(publicMember)};
+            return {me:me.id,group,roster:roster.map(publicMember),events:events.map(showEvent)};
         }
         if (url.searchParams.get('hub') === '1') {
             const g = z.enum(['bf4','bf6']).parse(url.searchParams.get('game'));
@@ -63,13 +114,9 @@ export class Community {
                 FROM community_groups g JOIN members m ON m.id=g.owner WHERE g.game=?
                 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=? AND target=g.owner) OR (owner=g.owner AND target=?))
                 ORDER BY g.created DESC LIMIT 100`, me.id, g, me.id, me.id);
-            const events = await this.rows(`SELECT e.id,e.game,e.title,e.description,e.owner,e.starts,m.handle ownerHandle,
-                (SELECT count(*) FROM community_event_rsvps r WHERE r.event_id=e.id) attending,
-                EXISTS(SELECT 1 FROM community_event_rsvps r WHERE r.event_id=e.id AND r.member_id=?) joined
-                FROM community_events e JOIN members m ON m.id=e.owner WHERE e.game=? AND e.starts>=?
-                AND NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=? AND target=e.owner) OR (owner=e.owner AND target=?))
+            const events = await this.rows(`${eventSelect} WHERE e.game=? AND e.starts>=? AND ${eventVisible}
                 ORDER BY e.starts ASC LIMIT 100`, me.id, g, Date.now()-3600000, me.id, me.id);
-            return { me: me.id, groups, events };
+            return { me: me.id, groups, events: events.map(showEvent) };
         }
         const target = url.searchParams.get('target');
         if (target) {
@@ -132,10 +179,32 @@ export class Community {
         }
         if (data.action === 'event-create') {
             if (data.starts < now || data.starts > now + 90*86400000) throw new SocialError(400, 'Choose a future time within 90 days.');
-            const n = await this.one('SELECT count(*) count FROM community_events WHERE owner=? AND starts>=?',me.id,now);
-            if (n.count >= 5) throw new SocialError(429, 'You can have up to five upcoming events.');
-            const eventId=crypto.randomUUID();
-            await this.run('INSERT INTO community_events(id,owner,game,title,description,starts,created) VALUES(?,?,?,?,?,?,?)',eventId,me.id,data.game,data.title,data.description,data.starts,now);
+            if (data.backupServer && !data.primaryServer) throw new SocialError(400, 'Choose a primary server before adding a backup.');
+            if (data.primaryServer && data.primaryServer.game !== data.game ||
+                data.backupServer && data.backupServer.game !== data.game) {
+                throw new SocialError(400, 'The selected servers must match the event game.');
+            }
+            if (data.primaryServer?.game === 'bf4' && data.backupServer?.game === 'bf4' &&
+                data.primaryServer.serverId === data.backupServer.serverId) {
+                throw new SocialError(400, 'Choose a different backup server.');
+            }
+            const eventId = crypto.randomUUID();
+            const groupId = data.groupId ?? null;
+            const inserted = await this.run(`INSERT INTO community_events
+                (id,owner,game,title,description,starts,created,group_id,primary_server,backup_server)
+                SELECT ?,?,?,?,?,?,?,?,?,?
+                WHERE (? IS NULL OR EXISTS(SELECT 1 FROM community_groups WHERE id=? AND owner=? AND game=?))
+                  AND (SELECT count(*) FROM community_events WHERE owner=? AND starts>=?)<5`,
+                eventId, me.id, data.game, data.title, data.description, data.starts, now, groupId,
+                data.primaryServer ? JSON.stringify(data.primaryServer) : null,
+                data.backupServer ? JSON.stringify(data.backupServer) : null,
+                groupId, groupId, me.id, data.game, me.id, now);
+            if (!inserted.meta.changes) {
+                if (groupId && !await this.one('SELECT id FROM community_groups WHERE id=? AND owner=? AND game=?', groupId, me.id, data.game)) {
+                    throw new SocialError(403, 'Choose a group you organize for this game.');
+                }
+                throw new SocialError(429, 'You can have up to five upcoming events.');
+            }
             return {ok:true,id:eventId};
         }
         if (data.action.startsWith('group-') || data.action.startsWith('event-')) {

@@ -1,5 +1,5 @@
 {
-  "release": "0.7.1-cpanel.1",
+  "release": "0.7.2-cpanel.1",
   "developer": "KizaTheMan",
   "node_minimum": "22.16.0 (22.x) or 24+",
   "runtime_dependencies_bundled": true,
@@ -7,15 +7,13 @@
   "private_credentials_included": false,
   "existing_hosted_accounts_included": false,
   "windows_launcher": "domain-specific source + build script",
-  "build_date": "2026-11-14",
-  "base_source_commit": "e8d2821df1beac0606c18f441b5b6c91ee112171",
-  "adaptation": "Node/SQLite export with BF6 live-feed and map-artwork fixes",
+  "build_date": "2026-12-01",
+  "base_source_commit": "f8b777f03ccf4267b2ea64d926221b3cf5194418",
+  "adaptation": "BF4 Bridge 0.4.1, SQLite BF6 Portal recovery, and Squad Night events",
   "bf6_feed": "Live public GameTools Portal retrieval verified in Node on 2026-11-14; availability can vary",
   "combat_analyst": "Account snapshots, weapon tracking, sessions, opt-in challenges; optional model unconfigured",
-  "source_commit": "ea073b67cfae2cdb089c1d8f3c7ff3cca41999d4",
   "distribution": "GitHub-ready repository root / cPanel AI App Hosting ZIP",
-  "prepared_on": "2026-11-14",
+  "prepared_on": "2026-12-01",
   "hosting_deployed": false,
-  "github_uploaded": false,
   "deploy_instructions": "DEPLOY-CPANEL.md"
 }

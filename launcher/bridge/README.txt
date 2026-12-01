@@ -1,4 +1,4 @@
-REBORN BF4 JOIN BRIDGE — BETA 0.4.0
+REBORN BF4 JOIN BRIDGE — BETA 0.4.1
 Developer: KizaTheMan. Inspired by Better Battlelog.
 
 1. Extract the ZIP. In Chrome or Edge, open the Extensions page, enable

@@ -19,6 +19,11 @@ export interface BF6FeedMeta {
   retryAt: number | null;
 }
 export interface BF6FeedResult { servers: ServerRow[]; feed: BF6FeedMeta }
+export type BF6Snapshot = { servers: ServerRow[]; fetchedAt: number };
+export type BF6SnapshotStore = {
+  load(now: number, cutoff: number): Promise<BF6Snapshot | null>;
+  save(snapshot: BF6Snapshot): Promise<void>;
+};
 class FeedFailure extends Error {
   constructor(readonly code: FailureCode, message: string, readonly cooldown = COOLDOWN_MS) { super(message); }
 }
@@ -112,14 +117,18 @@ export class BF6ServerFeed {
   private readonly endpoint: URL;
   private readonly token?: string;
   private readonly provider: string;
-  private snapshot: { servers: ServerRow[]; fetchedAt: number } | null = null;
+  private readonly store?: BF6SnapshotStore;
+  private snapshot: BF6Snapshot | null = null;
+  private restored = false;
+  private storeWarningLogged = false;
   private pending: Promise<BF6FeedResult> | null = null;
   private failure: { code: FailureCode; message: string; retryAt: number | null } | null = null;
 
-  constructor(options: { fetcher?: typeof fetch; now?: () => number; endpoint?: string; token?: string } = {}) {
+  constructor(options: { fetcher?: typeof fetch; now?: () => number; endpoint?: string; token?: string; store?: BF6SnapshotStore } = {}) {
     this.endpoint = endpointURL(options.endpoint ?? BF6_FEED_URL);
     if (options.token && (options.token.length > 4096 || /[\r\n]/.test(options.token))) throw new Error("BF6 feed token configuration is invalid.");
     this.token = options.token;
+    this.store = options.store;
     this.fetcher = options.fetcher ?? fetch;
     this.now = options.now ?? Date.now;
     this.provider = this.endpoint.origin === "https://api.gametools.network" ? "GameTools" : "Configured feed";
@@ -138,18 +147,30 @@ export class BF6ServerFeed {
   }
 
   private fallback() {
-    return this.result(this.snapshot && this.now() - this.snapshot.fetchedAt <= STALE_MS ? "stale" : "unavailable");
+    return this.result(this.snapshot && this.now() - this.snapshot.fetchedAt < STALE_MS ? "stale" : "unavailable");
   }
 
   async read(): Promise<BF6FeedResult> {
-    if (this.snapshot && this.now() - this.snapshot.fetchedAt < FRESH_MS) return this.result("fresh");
     if (this.pending) return this.pending;
+    if (!this.failure && this.snapshot && this.now() - this.snapshot.fetchedAt < FRESH_MS) return this.result("fresh");
     if (this.failure && (this.failure.code === "ACCESS_DENIED" || this.now() < (this.failure.retryAt ?? 0))) return this.fallback();
     this.pending = this.refresh();
     try { return await this.pending; } finally { this.pending = null; }
   }
 
+  private reportStoreError() {
+    if (this.storeWarningLogged) return;
+    this.storeWarningLogged = true;
+    console.warn("BF6 snapshot storage failed. The live provider and in-memory fallback are still available.");
+  }
+
   private async refresh(): Promise<BF6FeedResult> {
+    if (this.store && !this.restored) {
+      this.restored = true;
+      const now = this.now();
+      try { this.snapshot = await this.store.load(now, now - STALE_MS); }
+      catch { this.reportStoreError(); }
+    }
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20_000);
     try {
       const headers: Record<string, string> = { Accept: "application/json" };
@@ -176,6 +197,10 @@ export class BF6ServerFeed {
       const servers = parseBF6Servers(data);
       this.snapshot = { servers, fetchedAt: this.now() };
       this.failure = null;
+      if (this.store) {
+        try { await this.store.save(this.snapshot); }
+        catch { this.reportStoreError(); }
+      }
       return this.result("fresh");
     } catch (error) {
       const failure = error instanceof FeedFailure ? error
