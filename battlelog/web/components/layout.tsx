@@ -1,6 +1,7 @@
 import { CommunitySidebar } from "./community";
 import { Launcher } from "./launcher";
-import { ChevronDown, Palette, Search } from "lucide-react";
+import { CommandPalette } from "./command-palette";
+import { ChevronDown, Palette } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { GAME_IDS, GAMES, type Game, NAV, isGame } from "../lib/games";
@@ -113,33 +114,6 @@ function ThemePicker() {
   );
 }
 
-function SoldierSearch() {
-  const { game } = useSettings();
-  const [, navigate] = useLocation();
-  const [q, setQ] = useState("");
-  return (
-    <form
-      className="hidden h-full items-center md:flex"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const name = q.trim();
-        if (name) navigate(`/${game}/soldier/${encodeURIComponent(name)}`);
-        setQ("");
-      }}
-    >
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-white/40" />
-        <input aria-label="Soldier name"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Find soldier (exact name)"
-          className="h-8 w-52 border border-white/10 bg-white/5 pl-8 pr-2 text-[13px] text-white outline-none placeholder:text-white/35 focus:border-accent lg:w-60"
-        />
-      </div>
-    </form>
-  );
-}
-
 export function Layout({ children }: { children: React.ReactNode }) {
   const { game, theme, performanceMode, customBackground, backgroundDim } = useSettings();
   const [location] = useLocation();
@@ -170,7 +144,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <GameSwitcher />
           </div>
           <div className="flex h-full items-center">
-            <SoldierSearch />
+            <CommandPalette />
             <ThemePicker />
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { Plus, X, RotateCcw } from "lucide-react";
 import { Empty, ErrorBox, Img, Loader, PageHeader, Panel, Seg, SourceNote } from "../components/bits";
 import { useGame } from "../components/provider";
@@ -8,18 +8,27 @@ import { COMPARE_MAX, useCompare } from "../lib/compare";
 import { GAMES } from "../lib/games";
 import { PALETTE, applyVariant, btk, damageAt, rpmOf, ttk, variantLabel } from "../lib/weapons";
 import { useWeapons } from "../queries/weapons";
+import { LoadoutLab } from "../components/loadout-lab";
+import { readScenario, type LoadoutScenario } from "../lib/loadout-scenario";
 
 const number = (v: number | null | undefined, unit = "") => v != null && Number.isFinite(v) ? `${Math.round(v * 100) / 100}${unit}` : "—";
 
 export default function Compare() {
   const game = useGame();
-  return <Comparison key={game} />;
+  return <Comparison key={game} lab={false} />;
 }
 
-function Comparison() {
+export function LoadoutLabPage() {
+  const game = useGame();
+  return <Comparison key={game} lab />;
+}
+
+function Comparison({ lab }: { lab: boolean }) {
   const game = useGame();
   const query = useWeapons(game);
   const compare = useCompare(game);
+  const shared = useSearch();
+  const [scenario, setScenario] = useState<LoadoutScenario>(() => readScenario(new URLSearchParams(shared)));
   const [search, setSearch] = useState("");
   const [metric, setMetric] = useState<ChartMetric>("damage");
   const [range, setRange] = useState(100);
@@ -35,12 +44,12 @@ function Comparison() {
     } catch { return []; }
   });
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(shared);
+    setScenario(readScenario(params));
     if (!params.has('weapon')) return;
     const ids = params.getAll('weapon').filter(id => id.length > 0 && id.length <= 120).slice(0, COMPARE_MAX);
     compare.set(ids);
-    const d = Number(params.get('distance'));
-    if (Number.isFinite(d)) setDistance(Math.max(0, Math.min(300, d)));
+    setDistance(readScenario(params).distance);
     setTravel(params.get('travel') === '1');
     try {
       const raw: unknown = JSON.parse(params.get('variants') || '{}');
@@ -48,10 +57,10 @@ function Comparison() {
         const items = Object.entries(raw).filter(([id, value]) => ids.includes(id) && typeof value === 'string' && value.length <= 100);
         setVariants(Object.fromEntries(items));
       }
-    } catch { /* Invalid links simply omit attachment selections. */ }
-  // Each comparison page is keyed by game; import a shared link once on entry.
+    } catch { setVariants({}); }
+  // Reload shared controls only when the actual query string changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game]);
+  }, [game, shared]);
   function persist(next: typeof saved) {
     try { localStorage.setItem(`bl.loadouts.${game}`, JSON.stringify(next)); setSaved(next); return true; }
     catch { setShareStatus('Browser storage unavailable.'); return false; }
@@ -63,10 +72,14 @@ function Comparison() {
     if (persist(next)) { setLoadoutName(''); setShareStatus(`Saved ${name} on this device.`); }
   }
   async function shareComparison() {
-    const url = new URL(`/${game}/compare`, window.location.origin);
+    const url = new URL(`/${game}/${lab ? "loadout-lab" : "compare"}`, window.location.origin);
     compare.ids.forEach(id => url.searchParams.append('weapon', id));
-    url.searchParams.set('distance', String(distance));
-    if (travel) url.searchParams.set('travel', '1');
+    url.searchParams.set('distance', String(lab ? scenario.distance : distance));
+    if (lab ? scenario.travel : travel) url.searchParams.set('travel', '1');
+    if (lab) {
+      url.searchParams.set('health', String(scenario.health));
+      url.searchParams.set('hits', scenario.hitPattern);
+    }
     if (Object.keys(variants).length) url.searchParams.set('variants', JSON.stringify(variants));
     try { await navigator.clipboard.writeText(url.href); setShareStatus('Comparison link copied.'); }
     catch { setShareStatus(`Copy this link: ${url.href}`); }
@@ -79,14 +92,19 @@ function Comparison() {
   const matches = useMemo(() => (query.data?.weapons ?? []).filter(w => !compare.ids.includes(w.id) && w.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 12), [query.data, compare.ids, search]);
   const invalid = compare.ids.filter(id => !byId.has(id));
 
+  const snapshotDate = query.data?.meta.snapshotDate;
+  const patch = query.data?.meta.bf6Version?.version;
+  const version = [typeof snapshotDate === 'string' && 'Snapshot ' + snapshotDate, typeof patch === 'string' && 'Patch ' + patch].filter(Boolean).join(' · ');
   return <div className="reveal">
-    <PageHeader title="Weapon comparison" sub={`${GAMES[game].name} · Up to eight weapons. One battlefield, different trade-offs.`} right={<Link className="btn" to={`/${game}/weapons`}>Weapon database</Link>} />
+    <PageHeader title={lab ? "Loadout Lab" : "Weapon comparison"}
+      sub={lab ? `${GAMES[game].name} · Compare the same shot scenario across multiple weapons.` : `${GAMES[game].name} · Up to eight weapons.`}
+      right={<Link className="btn" to={`/${game}/${lab ? "compare" : "loadout-lab"}`}>{lab ? 'Weapon comparison' : 'Open Loadout Lab'}</Link>} />
     {query.isLoading ? <Loader label="Loading weapon data" /> : query.error ? <><ErrorBox error={query.error} /><button className="btn mt-3" onClick={() => query.refetch()}>Retry</button></> : <>
       <Panel title={`Your selection · ${selected.length}/${COMPARE_MAX}`} right={<button className="btn" disabled={!compare.ids.length} onClick={() => { compare.set([]); setVariants({}); }}><RotateCcw size={12} /> Clear all</button>}>
         <div className="border-b border-line p-3 space-y-3">
           <div className="flex flex-wrap gap-2"><input className="bl-input" aria-label="Loadout name" maxLength={40} placeholder="Name this loadout" value={loadoutName} onChange={e => setLoadoutName(e.target.value)} /><button className="btn" onClick={saveLoadout} disabled={!compare.ids.length || !loadoutName.trim()}>Save loadout</button><button className="btn" onClick={() => void shareComparison()} disabled={!compare.ids.length}>Share comparison</button></div>
           {!!saved.length && <div className="flex flex-wrap gap-2">{saved.map(x => <span className="flex items-center border border-line" key={x.name}><button className="px-3 py-1 text-sm hover:text-accent" onClick={() => { compare.set(x.ids); setVariants(x.variants); setShareStatus(`Loaded ${x.name}.`); }}>{x.name}</button><button className="px-2" aria-label={`Delete ${x.name}`} onClick={() => persist(saved.filter(y => y.name !== x.name))}>×</button></span>)}</div>}
-          <p className="text-xs text-dim">Loadouts are saved on this device; share links contain the current weapons, attachments and distance.</p><p role="status" className="text-xs text-dim break-all">{shareStatus}</p>
+          <p className="text-xs text-dim">{lab ? 'Loadouts are saved on this device. Shared links include the current weapons, attachments and scenario.' : 'Loadouts are saved on this device. Shared links include the current weapons, attachments and distance.'}</p><p role="status" className="text-xs text-dim break-all">{shareStatus}</p>
         </div>
         {!selected.length && <Empty>Choose weapons below, or add them from the weapon database.</Empty>}
         <div className="grid sm:grid-cols-2 xl:grid-cols-4">
@@ -105,7 +123,9 @@ function Comparison() {
           {!matches.length && <p className="text-sm text-dim">No matching weapons available to add.</p>}
         </div>
       </Panel>
-      {selected.length > 0 && <>
+      {lab && <LoadoutLab weapons={selected} scenario={scenario} onChange={setScenario}
+        source={GAMES[game].weaponSource} version={version} />}
+      {!lab && selected.length > 0 && <>
         <Panel title="Performance over distance" className="mt-5" bodyClass="p-3 sm:p-5">
           <Seg value={metric} options={CHART_METRICS} onChange={setMetric} />
           <div className="my-5 flex flex-wrap items-center gap-5 text-sm">
@@ -129,7 +149,7 @@ function Comparison() {
           </tbody></table></div>
         </Panel>
       </>}
-      <SourceNote>Snapshot: {query.data?.meta.snapshotDate ?? "date unknown"} · {GAMES[game].weaponSource}. 100 HP, body shots, no misses, no reloads. Shotguns assume all pellets hit. TTK uses ideal cyclic fire; burst delays are not modeled. Travel in TTK assumes constant muzzle velocity. Spread and trajectory are experimental estimates, not verified game simulation. “—” means unavailable.</SourceNote>
+      {!lab && <SourceNote>Snapshot: {query.data?.meta.snapshotDate ?? "date unknown"} · {GAMES[game].weaponSource}. 100 HP, body shots, no misses, no reloads. Shotguns assume all pellets hit. TTK uses ideal cyclic fire; burst delays are not modeled. Travel in TTK assumes constant muzzle velocity. Spread and trajectory are experimental estimates, not verified game simulation. “—” means unavailable.</SourceNote>}
     </>}
   </div>;
 }

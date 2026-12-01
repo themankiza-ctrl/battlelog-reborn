@@ -3,22 +3,22 @@
 export function officialJoin(guid, action, nonce) {
   action = action === true ? 'join' : action === false ? 'inspect' : action;
   const w=window, pathGuid=location.pathname.match(/^\/bf4\/servers\/show\/pc\/([a-f0-9-]{36})(?:\/|$)/i)?.[1];
-  if(location.origin!=='https://battlelog.battlefield.com'||pathGuid?.toLowerCase()!==guid.toLowerCase())return {error:'Server page changed. Request a new link from Reborn.'};
+  if(location.origin!=='https://battlelog.battlefield.com'||pathGuid?.toLowerCase()!==guid.toLowerCase())return {issue:'tab-lost',error:'Server page changed. Request a new link from Reborn.'};
   const clean=v=>typeof v==='string'?v.replace(/[\x00-\x1f]/g,' ').slice(0,160):'';
   const current=w.__rebornJoin03;
   if(['poll','cancel','stop'].includes(action)){
-    if(!current||current.nonce!==nonce||current.guid!==guid.toLowerCase())return {phase:'unavailable',message:'Tracking ended or Battlelog reloaded. Check the official launch panel.',terminal:true,canCancel:false};
+    if(!current||current.nonce!==nonce||current.guid!==guid.toLowerCase())return {phase:'unavailable',issue:'tab-lost',message:'Tracking ended or Battlelog reloaded. Check the official launch panel.',terminal:true,canCancel:false};
     if(action==='stop')current.finish('stopped','Monitoring stopped. This does not cancel a join or close BF4.');
     if(action==='cancel')return current.cancel();
     return current.snapshot();
   }
   const persona=w.S?.globalContext?.staticContext?.activePersona,launcher=w.launcher,gm=w.gamemanager;
-  if(!w.S?.globalContext?.session?.isLoggedIn)return {error:'Sign in to EA on Battlelog. Return to the selected server and check again.'};
-  if(!persona||!w.platforms||!w.games||persona.platform!==w.platforms.PC||persona.game!==w.games.WARSAW)return {error:'Select your BF4 PC soldier in Battlelog, then retry.'};
-  if(typeof gm?.joinServerByGuid!=='function'||typeof launcher?.useOriginLaunch!=='function'||w.gameServerRoleTypes?.SOLDIER===undefined)return {error:'Battlelog join integration is unavailable or still loading. Retry or use the official Join button.'};
-  if(!launcher.useOriginLaunch())return {error:'Enable plugin-free game launching in Battlelog settings, then retry.'};
+  if(!w.S?.globalContext?.session?.isLoggedIn)return {issue:'ea-sign-in',error:'Sign in to EA on Battlelog. Return to the selected server and check again.'};
+  if(!persona||!w.platforms||!w.games||persona.platform!==w.platforms.PC||persona.game!==w.games.WARSAW)return {issue:'bf4-soldier',error:'Select your BF4 PC soldier in Battlelog, then retry.'};
+  if(typeof gm?.joinServerByGuid!=='function'||typeof launcher?.useOriginLaunch!=='function'||w.gameServerRoleTypes?.SOLDIER===undefined)return {issue:'battlelog-unready',error:'Battlelog join integration is unavailable or still loading. Retry or use the official Join button.'};
+  if(!launcher.useOriginLaunch())return {issue:'plugin-free',error:'Enable plugin-free game launching in Battlelog settings, then retry.'};
   const active=gm.launcherState,busy=gm.joinXhr||gm.reservation||(active?.name&&['LAUNCH_QUEUE','LAUNCH_CANCELLING'].some(k=>gm.states?.[k]===active.name));
-  if(busy)return {error:'Battlelog already has an active join or reservation. Finish or cancel it in Battlelog before starting another.'};
+  if(busy)return {issue:'battlelog-busy',error:'Battlelog already has an active join or reservation. Finish or cancel it in Battlelog before starting another.'};
   if(action==='inspect')return {persona:clean(persona.personaName)||'your BF4 PC soldier',ready:true,events:typeof launcher.registerForEvent==='function'&&typeof launcher.unregisterForEvent==='function'};
   if(action!=='join'||!/^[a-f0-9-]{36}$/i.test(nonce||''))return {error:'Unsupported join command.'};
   if(current&&!current.snapshot().terminal)return {error:'A Reborn join is already being monitored in this tab.'};
@@ -38,7 +38,7 @@ export function officialJoin(guid, action, nonce) {
   }
   function update(phase,message,extra={}){if(!state.terminal)state={...state,phase,message,queue:null,updatedAt:Date.now(),...extra};}
   function dispose(){for(const [name,fn]of bindings)launcher.unregisterForEvent(name,fn);bindings.length=0;clearTimeout(timer);clearTimeout(watchdog);clearTimeout(cancelTimer);}
-  function finish(phase,message){if(state.terminal)return;update(phase,message,{terminal:true});dispose();}
+  function finish(phase,message,issue){if(state.terminal)return;update(phase,message,{terminal:true,issue});dispose();}
   function queueReservation(){
     const r=gm.reservation,ls=gm.launcherState;
     return state.phase==='queued'&&r&&String(r.personaId)===personaId&&r.game===game&&r.platform===w.platforms.PC&&ls?.server?.guid?.toLowerCase()===guid.toLowerCase()&&String(r.gameId)===String(ls.server.gameId)&&gm.states?.LAUNCH_QUEUE!==undefined&&ls.name===gm.states.LAUNCH_QUEUE&&typeof launcher.cancelReservation==='function';
@@ -67,7 +67,7 @@ export function officialJoin(guid, action, nonce) {
     if(value==='State_Game')return finish('playing','In game — reported by Battlelog.');
     if(value==='GAMEISGONE')return finish('closed','Battlefield 4 closed before the join completed.');
     if(value==='State_Error')return finish('error','Battlelog reported a game error. Check its launch panel.');
-    if(value==='State_NotLoggedIn')return finish('error','The game is not signed in. Check your EA session.');
+    if(value==='State_NotLoggedIn')return finish('error','The game is not signed in. Check your EA session.', 'ea-sign-in');
     if(state.phase==='queued'||state.phase==='cancelling')return;
     if(phases[value])update(...phases[value]);
   });
@@ -76,7 +76,7 @@ export function officialJoin(guid, action, nonce) {
   listen('gameReadyToPlay',(_e,g,p)=>{if(matches(g,p))finish('playing','Game ready — reported by Battlelog.');});
   listen('gameIsGone',(_e,g)=>{if(matches(g))finish('closed','Battlefield 4 closed before the join completed.');});
   const errors={ERR_SERVERCONNECT_SERVERFULL:'The server is full.',ERR_SERVER_QUEUE_FULL:'The server queue is full.',ERR_LOGIN_INVALIDTOKEN:'Your EA session expired. Sign in again on Battlelog.',ERR_LOGIN_PERSONA:'Check the selected EA soldier.',ERR_ALREADY_IN_QUEUE:'You are already in a server queue.',ERR_PARAM_INVALIDGAMEID:'This server is no longer available.',ERR_RATE_LIMIT_EXCEEDED:'Too many requests. Wait before trying again.',ERR_CONFIG_MISSMATCH:'The game and server versions do not match.',ERR_LOGIN_MISSING_TFA_AUTH:'Complete EA account verification on the official page.'};
-  listen('error.generic',(_e,g,p,code)=>{if(matches(g,p))finish('error',errors[code]||'Battlelog reported a join error. Check its launch panel for details.');});
+  listen('error.generic',(_e,g,p,code)=>{if(matches(g,p))finish('error',errors[code]||'Battlelog reported a join error. Check its launch panel for details.',code==='ERR_LOGIN_INVALIDTOKEN'?'ea-sign-in':undefined);});
   for(const[event,message]of Object.entries({'error.gameNotInstalled':'Battlefield 4 is not installed or not ready in EA app.','error.gameNotLaunched':'EA app could not start BF4. Check installation and sign-in.','error.gameUpdateRequired':'Update Battlefield 4 in EA app.','error.gameCrashed':'Battlefield 4 closed unexpectedly.','error.anotherGameRunning':'Another Battlelog game is running. Close it before retrying.','error.gameNotResponding':'Battlefield 4 is not responding. Check the game window.'}))listen(event,(_e,g)=>{if(matches(g))finish('error',message);});
   w.__rebornJoin03={nonce,guid:guid.toLowerCase(),snapshot,cancel,finish,dispose};
   timer=setTimeout(()=>finish('unavailable','Monitoring timed out. Check Battlelog for the current game state.'),2*60*60*1000);

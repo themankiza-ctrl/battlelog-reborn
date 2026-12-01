@@ -9,7 +9,7 @@ const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export function installBridge(api=chrome,verify=verifyRequest) {
   let queue=Promise.resolve();
   api.runtime.onMessage.addListener((message,sender,respond)=>{
-    if(!['inspect','join','watch','poll','cancel','stop','resume','open-browser','inspect-browser','join-browser'].includes(message?.action))return false;
+    if(!['inspect','join','watch','poll','cancel','stop','resume','open-browser','inspect-browser','join-browser','diagnose'].includes(message?.action))return false;
     queue=queue.catch(()=>{}).then(async()=>{
       try {
         if(sender.id!==api.runtime.id||!sender.tab?.id||sender.frameId!==0||!sender.url)throw new Error('Unsupported bridge caller.');
@@ -19,6 +19,12 @@ export function installBridge(api=chrome,verify=verifyRequest) {
         const sessions=Object.fromEntries(Object.entries(saved.sessions||{}).filter(([,s])=>s.until>now));
         let t,s,nonce=message.nonce;
         const doc=sender.documentId||null;
+        function report(session, result = session.last || {}) {
+          const battlelogTab = result.issue === 'tab-lost' ? 'unavailable'
+            : session.officialDoc ? 'checked'
+              : session.officialTab ? 'opened' : 'waiting';
+          return { nonce: session.nonce, server: session.server, ...result, battlelogTab };
+        }
         async function save(){await api.storage.session.set({sessions});}
         async function execute(session,action){
           if(!session.officialTab)return {phase:'waiting',message:'Waiting for Windows confirmation and the official Battlelog tab…',terminal:false,canCancel:false};
@@ -28,7 +34,7 @@ export function installBridge(api=chrome,verify=verifyRequest) {
             const result=results[0]?.result;
             if(!result)throw new Error('No result');
             return result;
-          }catch{return {phase:'unavailable',message:'The Battlelog tab closed, navigated or reloaded. Check its launch panel.',terminal:true,canCancel:false};}
+          }catch{return {phase:'unavailable',message:'The Battlelog tab closed, navigated or reloaded. Check its launch panel.',issue:'tab-lost',terminal:true,canCancel:false};}
         }
         if (message.action === 'open-browser') {
           if (!isSite || !uuid.test(message.server || '')) throw new Error('Invalid Reborn BF4 server.');
@@ -40,7 +46,7 @@ export function installBridge(api=chrome,verify=verifyRequest) {
           if (pending) {
             try {
               await api.tabs.update(pending.officialTab, { active: true });
-              return respond({ nonce: pending.nonce, server, ...pending.last });
+              return respond(report(pending));
             } catch {
               delete sessions[pending.nonce];
             }
@@ -58,7 +64,7 @@ export function installBridge(api=chrome,verify=verifyRequest) {
           sessions[nonce] = s;
           if (Object.keys(sessions).length > 20) delete sessions[Object.keys(sessions)[0]];
           await save();
-          return respond({ nonce, server, ...s.last });
+          return respond(report(s));
         }
         if (message.action === 'inspect-browser' || message.action === 'join-browser') {
           if (!isOfficial || (sender.documentLifecycle && sender.documentLifecycle !== 'active')) {
@@ -74,7 +80,7 @@ export function installBridge(api=chrome,verify=verifyRequest) {
             const result = await execute(s, 'inspect');
             s.last = result.ready
               ? { phase: 'ready', persona: result.persona, message: 'Confirm the join on Battlelog.' }
-              : { phase: 'waiting', message: result.error || result.message };
+              : { phase: 'waiting', message: result.error || result.message, issue: result.issue || 'battlelog-unready' };
             await save();
             return respond({ ...result, nonce: s.nonce, server: s.server, expires: s.ticketExpires });
           }
@@ -89,11 +95,27 @@ export function installBridge(api=chrome,verify=verifyRequest) {
           s.until = Date.now() + 2 * 60 * 60 * 1000;
           s.last = s.submitted ? result : { ...result, phase: result.phase || 'error', terminal: true };
           await save();
-          return respond({ ...s.last, nonce: s.nonce, server: s.server });
+          return respond(report(s));
+        }
+        if (message.action === 'diagnose') {
+          if (!isSite) throw new Error('Open Launch Doctor in Reborn.');
+          s = Object.values(sessions).findLast(x => x.siteTab === sender.tab.id && x.siteDoc === doc);
+          if (!s?.officialTab) return respond({ battlelogTab: s ? 'waiting' : null });
+          try {
+            const tab = await api.tabs.get(s.officialTab);
+            if (!tab.url) return respond({ battlelogTab: s.officialDoc ? 'unavailable' : 'waiting' });
+            const page = new URL(tab.url);
+            const expected = officialOrigin + '/bf4/servers/show/pc/' + s.server.toLowerCase();
+            const activePage = (page.origin + page.pathname).toLowerCase().replace(/\/$/, '');
+            const matches = activePage === expected || activePage.startsWith(expected + '/');
+            return respond({ battlelogTab: matches ? (s.officialDoc ? 'checked' : 'opened') : s.officialDoc ? 'unavailable' : 'waiting' });
+          } catch {
+            return respond({ battlelogTab: 'unavailable' });
+          }
         }
         if(message.action==='resume'){
           s=Object.values(sessions).findLast(x=>isSite?x.siteTab===sender.tab.id&&x.siteDoc===doc:x.officialTab===sender.tab.id&&x.officialDoc===doc);
-          return respond(s?{nonce:s.nonce,server:s.server,...(s.last||{})}:{empty:true});
+          return respond(s?report(s):{empty:true});
         }
         if(['watch','inspect','join'].includes(message.action)){
           if(message.action==='watch'?!isSite:!isOfficial)throw new Error('This action is not available on this page.');
@@ -112,7 +134,7 @@ export function installBridge(api=chrome,verify=verifyRequest) {
           if(message.action==='watch'){
             s.siteTab=sender.tab.id;s.siteDoc=doc;sessions[nonce]=s;
             if(Object.keys(sessions).length>20)delete sessions[Object.keys(sessions)[0]];
-            await save();return respond({nonce,server:s.server,phase:'waiting',message:'Waiting for Windows confirmation and Battlelog…'});
+            await save();return respond(report(s,{phase:'waiting',message:'Waiting for Windows confirmation and Battlelog…'}));
           }
           if(s.officialTab&&(s.officialTab!==sender.tab.id||s.officialDoc!==doc))throw new Error('This request is already attached to another Battlelog tab.');
           s.officialTab=sender.tab.id;s.officialDoc=doc;sessions[nonce]=s;
@@ -128,12 +150,12 @@ export function installBridge(api=chrome,verify=verifyRequest) {
         if(message.action!=='poll'&&!s.submitted)throw new Error('No active join to control.');
         if(!s.submitted){
           if(now>=s.ticketExpires&&!s.last?.terminal)s.last={phase:'expired',message:'The join request expired. Prepare a new request in Reborn.',terminal:true,canCancel:false};
-          return respond({nonce,server:s.server,...(s.last||{phase:'waiting',message:'Waiting for Windows confirmation and Battlelog…'})});
+          return respond(report(s,s.last||{phase:'waiting',message:'Waiting for Windows confirmation and Battlelog…'}));
         }
-        if(s.last?.terminal)return respond({nonce,server:s.server,...s.last});
+        if(s.last?.terminal)return respond(report(s));
         const result=await execute(s,message.action);
         if(!result.error)s.last=result;
-        await save();respond({nonce,server:s.server,...result});
+        await save();respond(report(s,result));
       }catch(error){respond({error:error.message||'Join bridge failed. Prepare a new request.'});}
     });return true;
   });

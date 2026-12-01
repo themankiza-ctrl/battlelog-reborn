@@ -1,7 +1,7 @@
 import { JoinServer } from '../components/join-server';
 import { ChevronDown, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { BF4_MAPS, BF4_MODES, BF4_PRESETS } from "../../api/lib/bf4meta";
 import { Empty, ErrorBox, Img, Loader } from "../components/bits";
 import { useGame } from "../components/provider";
@@ -42,7 +42,8 @@ export default function Servers() {
   const game = useGame();
   const [tab, setTab] = useState<"browser" | "favorites" | "recent">("browser");
   const [recent, setRecent] = useState(() => readRecentServers(game));
-  const [qIn, setQIn] = useState("");
+  const search = useSearch();
+  const [qIn, setQIn] = useState(() => new URLSearchParams(search).get('q')?.slice(0, 80) ?? '');
   const q = useDebounced(qIn.trim());
   const [showFilters, setShowFilters] = useState(false);
   const [mode, setMode] = useState("");
@@ -66,6 +67,20 @@ export default function Servers() {
     setSort(game === "bf4" ? "name" : "players");
     setDir(game === "bf4" ? 1 : -1);
   }, [game]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    const mapCode = params.get('map') ?? '';
+    setQIn(params.get('q')?.slice(0, 80) ?? '');
+    if (game === 'bf4' && Object.hasOwn(BF4_MAPS, mapCode)) {
+      setSource('battlelog');
+      setShowFilters(true);
+      setMap(mapCode);
+    } else {
+      setMap('');
+    }
+    setTab('browser');
+  }, [search, game]);
 
   const bf4bl = game === "bf4" && source === "battlelog";
   const list = useServers(game, { q, mode: bf4bl ? mode : "", map: bf4bl ? map : "", preset: bf4bl ? preset : "", source, autoRefresh, enabled: tab === "browser" });
@@ -142,7 +157,7 @@ export default function Servers() {
                 <label className="flex flex-1 items-center gap-2 px-3">
                   <Search className="size-4 shrink-0 text-dim" />
                   <span className="hidden shrink-0 font-display text-xs uppercase sm:inline">Search for servers :</span>
-                  <input aria-label="Search servers" value={qIn} onChange={(e) => setQIn(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="name, tag, community…" />
+                  <input aria-label="Search servers" maxLength={80} value={qIn} onChange={(e) => setQIn(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="name, tag, community…" />
                 </label>
                 <button
                   type="button"

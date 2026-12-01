@@ -19,7 +19,7 @@ export interface GameInfo {
   cover: string;
 }
 
-const ALL = ["servers", "soldier", "weapons", "compare", "mechanics", "leaderboards", "databrowser", "ranks", "themes", "connections", "community", "analyst"];
+const ALL = ["servers", "soldier", "weapons", "compare", "loadout-lab", "mechanics", "leaderboards", "databrowser", "ranks", "themes", "connections", "community", "analyst"];
 
 export const GAMES: Record<Game, GameInfo> = {
   bf4: {
@@ -29,7 +29,7 @@ export const GAMES: Record<Game, GameInfo> = {
     year: 2013,
     accent: "#ff7a00",
     logo: "/bl/header-logo-bf4.png",
-    sections: [...ALL, "battlescreen"],
+    sections: [...ALL, "battlescreen", "launch-doctor"],
     rankCap: 140,
     serverSource: "Battlelog (live)",
     statsSource: "Battlelog + gametools.network",
@@ -73,6 +73,8 @@ export const NAV: { section: string; label: string }[] = [
   { section: "battlescreen", label: "Battlescreen" },
   { section: "weapons", label: "Weapons" },
   { section: "compare", label: "Compare" },
+  { section: "loadout-lab", label: "Loadout Lab" },
+  { section: "launch-doctor", label: "Launch Doctor" },
   { section: "analyst", label: "Combat Analyst" },
   { section: "mechanics", label: "Mechanics" },
   { section: "leaderboards", label: "Leaderboards" },

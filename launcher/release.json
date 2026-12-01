@@ -6,7 +6,7 @@
     "steam"
   ],
   "join": "browser-first-official-battlelog",
-  "bridge_version": "0.4.1",
+  "bridge_version": "0.4.2",
   "windows_version": "0.3.0",
   "battlescreen": "official-battlelog-scoped-websocket-relay",
   "battlescreen_runtime_tested": false,
