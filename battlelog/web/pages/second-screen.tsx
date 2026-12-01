@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Maximize, Minimize, Settings2 } from 'lucide-react';
-import { Link, useSearch } from 'wouter';
+import { Link, useSearchParams } from 'wouter';
 import { BattlescreenViewer } from '../components/battlescreen-viewer';
 import { Panel } from '../components/bits';
+import { LoadoutCards } from '../components/loadout-cards';
+import { UnlockReminders } from '../components/unlock-reminders';
+import { WeaponProgressPanel } from '../components/weapon-progress-panel';
 import { useScreenSettings } from '../components/layout-settings';
 import { useGame } from '../components/provider';
 import { useSecondScreenStatus } from '../hooks/use-second-screen-status';
@@ -28,8 +31,15 @@ function SecondScreen() {
   const [fullscreen, setFullscreen] = useState(false);
   const [error, setError] = useState('');
   const status = useSecondScreenStatus(game);
-  const search = useSearch();
-  const requested = new URLSearchParams(search).get('server');
+  const [params, setParams] = useSearchParams();
+  const loadoutsOpen = params.get('view') === 'loadouts';
+  const requested = params.get('server');
+  function choose(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
   const serverId = requested && /^[a-z0-9][\w.:-]{0,79}$/i.test(requested) ? requested
     : !requested && status?.server && /^[a-f0-9-]{36}$/i.test(status.server) ? status.server : null;
   const trackedStatus = !requested || status?.server.toLowerCase() === serverId?.toLowerCase() ? status : null;
@@ -70,6 +80,20 @@ function SecondScreen() {
           </button>
         </div>
       </header>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Second-screen panels">
+        <button type="button" className={loadoutsOpen ? 'btn' : 'btn btn-accent'} aria-pressed={!loadoutsOpen}
+          onClick={() => choose('view', '')}>{game === 'bf4' ? 'Server and Battlescreen' : 'Server status'}</button>
+        <button type="button" className={loadoutsOpen ? 'btn btn-accent' : 'btn'} aria-pressed={loadoutsOpen}
+          onClick={() => choose('view', 'loadouts')}>Loadouts and progress</button>
+      </div>
+      {loadoutsOpen && <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <LoadoutCards game={game} selectedName={params.get('loadout')} onSelect={name => choose('loadout', name)}/>
+        <div className="min-w-0 space-y-4">
+          <UnlockReminders game={game} compact/>
+          <WeaponProgressPanel game={game}/>
+        </div>
+      </div>}
+      <div hidden={loadoutsOpen} className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 text-sm text-dim">
         {game === 'bf4' && <label className="flex flex-wrap items-center gap-2">View
           <select className="bl-input" value={settings.view}
@@ -113,6 +137,7 @@ function SecondScreen() {
               : 'Open a BF4 server with Bridge in another Reborn tab in this browser.'}</p>}
           </Panel>}
         </div>}
+      </div>
       </div>
     </div>
   </main>;

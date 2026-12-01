@@ -1,5 +1,11 @@
 # Battlelog Reborn changes
 
+## 0.7.5
+
+- Browse existing saved loadouts with weapons, attachment selections, class labels and notes. Open any card in Loadout Lab or on the second screen.
+- Chart reported kills, accuracy and time used from existing Combat Analyst snapshots. Add local unlock reminders with optional dates and mark them complete from the main page or second screen.
+- Switch the second screen between server information and loadout tools.
+
 ## 0.7.4
 
 - Open a server on a second screen from the server browser or server page. BF4 supports the shared Battlelog Battlescreen tab, recent Bridge join status from another Reborn tab and configurable panels. BF6 shows selected server status.

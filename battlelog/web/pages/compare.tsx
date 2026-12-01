@@ -7,6 +7,7 @@ import { CHART_METRICS, WeaponChart, type ChartMetric } from "../components/weap
 import { COMPARE_MAX, useCompare } from "../lib/compare";
 import { GAMES } from "../lib/games";
 import { PALETTE, applyVariant, btk, damageAt, rpmOf, ttk, variantLabel } from "../lib/weapons";
+import { useSavedLoadouts } from "../lib/saved-loadouts";
 import { useWeapons } from "../queries/weapons";
 import { LoadoutLab } from "../components/loadout-lab";
 import { readScenario, type LoadoutScenario } from "../lib/loadout-scenario";
@@ -37,12 +38,7 @@ function Comparison({ lab }: { lab: boolean }) {
   const [variants, setVariants] = useState<Record<string, string>>({});
   const [loadoutName, setLoadoutName] = useState('');
   const [shareStatus, setShareStatus] = useState('');
-  const [saved, setSaved] = useState<{ name: string; ids: string[]; variants: Record<string, string> }[]>(() => {
-    try {
-      const data: unknown = JSON.parse(localStorage.getItem(`bl.loadouts.${game}`) || '[]');
-      return Array.isArray(data) ? data.filter(x => x && typeof x.name === 'string' && Array.isArray(x.ids) && x.ids.every((id: unknown) => typeof id === 'string') && x.variants && typeof x.variants === 'object').slice(0, 10) : [];
-    } catch { return []; }
-  });
+  const [saved, setSaved] = useSavedLoadouts(game);
   useEffect(() => {
     const params = new URLSearchParams(shared);
     setScenario(readScenario(params));
@@ -62,13 +58,14 @@ function Comparison({ lab }: { lab: boolean }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, shared]);
   function persist(next: typeof saved) {
-    try { localStorage.setItem(`bl.loadouts.${game}`, JSON.stringify(next)); setSaved(next); return true; }
-    catch { setShareStatus('Browser storage unavailable.'); return false; }
+    const persisted = setSaved(next);
+    if (!persisted) setShareStatus('Browser storage unavailable. Changes apply for this visit.');
+    return persisted;
   }
   function saveLoadout() {
     const name = loadoutName.trim().slice(0, 40);
     if (!name || !compare.ids.length) return;
-    const next = [{ name, ids: compare.ids, variants }, ...saved.filter(x => x.name !== name)].slice(0, 10);
+    const next = [{ ...saved.find(x => x.name === name), name, ids: compare.ids, variants }, ...saved.filter(x => x.name !== name)].slice(0, 10);
     if (persist(next)) { setLoadoutName(''); setShareStatus(`Saved ${name} on this device.`); }
   }
   async function shareComparison() {
@@ -98,7 +95,7 @@ function Comparison({ lab }: { lab: boolean }) {
   return <div className="reveal">
     <PageHeader title={lab ? "Loadout Lab" : "Weapon comparison"}
       sub={lab ? `${GAMES[game].name} · Compare the same shot scenario across multiple weapons.` : `${GAMES[game].name} · Up to eight weapons.`}
-      right={<Link className="btn" to={`/${game}/${lab ? "compare" : "loadout-lab"}`}>{lab ? 'Weapon comparison' : 'Open Loadout Lab'}</Link>} />
+      right={<><Link className="btn" to={`/${game}/loadouts`}>Saved loadouts</Link><Link className="btn" to={`/${game}/${lab ? "compare" : "loadout-lab"}`}>{lab ? 'Weapon comparison' : 'Open Loadout Lab'}</Link></>} />
     {query.isLoading ? <Loader label="Loading weapon data" /> : query.error ? <><ErrorBox error={query.error} /><button className="btn mt-3" onClick={() => query.refetch()}>Retry</button></> : <>
       <Panel title={`Your selection · ${selected.length}/${COMPARE_MAX}`} right={<button className="btn" disabled={!compare.ids.length} onClick={() => { compare.set([]); setVariants({}); }}><RotateCcw size={12} /> Clear all</button>}>
         <div className="border-b border-line p-3 space-y-3">

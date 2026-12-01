@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { Activity, Crosshair, RefreshCw, Shield, Trophy } from 'lucide-react';
 import { useCommunityState } from '../components/community';
+import { ChartLine, WeaponTrend } from '../components/weapon-progress';
 import { Empty, ErrorBox, Loader, PageHeader, Panel } from '../components/bits';
 import { useGame } from '../components/provider';
 import { client } from '../lib/api';
@@ -80,21 +81,10 @@ function AnalystDashboard({data}:{data:DashboardData}){
 }
 
 function SessionDetails({before,after}:{before:Reading;after:Reading}){const report=sessionReport(before,after);return <p className="text-sm text-dim mt-1">Kills {change(report?.kills??null)} · Deaths {change(report?.deaths??null)} · {report?.weapons[0]?`Top: ${report.weapons[0].name} +${report.weapons[0].kills}`:'Weapon change unavailable'}</p>;}
-function ChartLine({values,color,min,max}:{values:(number|null)[];color:string;min:number;max:number}){
- const x=(i:number)=>values.length>1?20+i*560/(values.length-1):300;
- const y=(v:number)=>160-(v-min)/(max-min||1)*120;
- let connected=false;const path=values.map((v,i)=>{if(v==null){connected=false;return '';}const command=connected?'L':'M';connected=true;return `${command}${x(i)} ${y(v)}`;}).join(' ');
- return <><path d={path} fill="none" stroke={color} strokeWidth="3"/>{values.map((v,i)=>v==null?null:<circle key={i} cx={x(i)} cy={y(v)} r="4" fill={color}/>)}</>;
-}
 function Trend({points}:{points:{label:string;kills:number|null;kd:number|null;spm:number|null}[]}){
  const [metric,setMetric]=useState<'kills'|'kd'|'spm'>('kills');const values=points.map(p=>p[metric]),known=values.filter((v):v is number=>v!=null);
  const min=Math.min(...known),max=Math.max(...known);
  return <><div className="flex gap-2">{(['kills','kd','spm'] as const).map(m=><button key={m} className={'chip '+(metric===m?'on':'')} onClick={()=>setMetric(m)}>{m.toUpperCase()}</button>)}</div>{known.length<2?<p className="text-sm text-dim mt-3">At least two recorded values are needed for a chart.</p>:<><svg viewBox="0 0 600 180" role="img" aria-label={`${metric} across recorded snapshots`} className="mt-3 w-full h-44"><path d="M20 160H580" stroke="currentColor" opacity="0.3"/><ChartLine values={values} color="var(--bl-accent)" min={min} max={max}/></svg><p className="text-xs text-dim">Range: {fmt(min,2)}–{fmt(max,2)} · {known.length} recorded values. Each position is a saved date, in order; missing values break the line.</p></>}<div className="overflow-x-auto mt-4"><table className="w-full text-sm"><thead><tr className="text-left text-dim"><th>Date (UTC)</th><th>Kills</th><th>K/D</th><th>SPM</th></tr></thead><tbody>{points.map(p=><tr className="border-t border-line" key={p.label}><td className="py-2">{p.label}</td><td>{fmt(p.kills)}</td><td>{fmt(p.kd,2)}</td><td>{fmt(p.spm)}</td></tr>)}</tbody></table></div></>;
-}
-function WeaponTrend({snapshots,selected,second}:{snapshots:DashboardData['snapshots'];selected:WeaponReading;second?:WeaponReading}){
- const points=snapshots.map(s=>({day:s.day,kills:s.data.weapons.find(w=>keyOf(w)===keyOf(selected))?.kills??null,other:second?s.data.weapons.find(w=>keyOf(w)===keyOf(second))?.kills??null:null}));
- const all=points.flatMap(p=>[p.kills,p.other].filter((x):x is number=>x!=null)),min=Math.min(...all),max=Math.max(...all);
- return <div className="mt-4 overflow-x-auto">{points.length>=2&&all.length>=2&&<><svg viewBox="0 0 600 180" role="img" aria-label={`${selected.name}${second?' and '+second.name:''} cumulative kills over recorded dates`} className="w-full h-44"><path d="M20 160H580" stroke="currentColor" opacity="0.3"/><ChartLine values={points.map(p=>p.kills)} color="var(--bl-accent)" min={min} max={max}/>{second&&<ChartLine values={points.map(p=>p.other)} color="#54bce5" min={min} max={max}/>}</svg><p className="text-xs text-dim">{selected.name} · {second?`${second.name} (blue) · `:''}{fmt(min)}–{fmt(max)} recorded kills. Each position is a saved date; missing values break the line.</p></>}<table className="w-full text-sm mt-3"><thead><tr className="text-left text-dim"><th>Date (UTC)</th><th>{selected.name}</th>{second&&<th>{second.name}</th>}<th>Change from prior</th></tr></thead><tbody>{points.map((p,i)=><tr key={p.day} className="border-t border-line"><td className="py-2">{p.day}</td><td>{fmt(p.kills)}</td>{second&&<td>{fmt(p.other)}</td>}<td>{i?change(counterChange(points[i-1].kills,p.kills)):'—'}</td></tr>)}</tbody></table></div>;
 }
 function FriendCompare({current}:{current:Reading}){
  const [input,setInput]=useState(''),[name,setName]=useState('');const friend=useProfile(current.game,name||null);

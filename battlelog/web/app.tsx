@@ -15,6 +15,7 @@ const CombatAnalyst = lazy(() => import("./pages/combat-analyst"));
 const Weapons = lazy(() => import("./pages/weapons"));
 const WeaponPage = lazy(() => import("./pages/weapon"));
 const Compare = lazy(() => import("./pages/compare"));
+const Loadouts = lazy(() => import("./pages/loadouts"));
 const LoadoutLabPage = lazy(() => import("./pages/compare").then(module => ({ default: module.LoadoutLabPage })));
 const LaunchDoctor = lazy(() => import("./pages/launch-doctor"));
 const Mechanics = lazy(() => import("./pages/mechanics"));
@@ -52,6 +53,7 @@ function GameRoutes() {
       <Route path="/:game/weapons" component={Weapons} />
       <Route path="/:game/weapons/:id" component={WeaponPage} />
       <Route path="/:game/compare" component={Compare} />
+      <Route path="/:game/loadouts" component={Loadouts} />
       <Route path="/:game/loadout-lab" component={LoadoutLabPage} />
       <Route path="/bf4/launch-doctor" component={LaunchDoctor} />
       <Route path="/:game/mechanics" component={Mechanics} />

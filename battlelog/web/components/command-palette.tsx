@@ -20,6 +20,7 @@ const PAGE_KEYWORDS: Record<string, string> = {
   connections: 'settings account steam profile',
   'launch-doctor': 'launcher settings troubleshoot bridge EA App',
   'loadout-lab': 'weapon attachments range damage',
+  loadouts: 'saved kit attachments unlock reminders weapon progress',
 };
 
 export function CommandPalette() {

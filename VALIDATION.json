@@ -1,7 +1,7 @@
 {
-  "release": "0.7.4-cpanel.1",
+  "release": "0.7.5-cpanel.1",
   "bridge_version": "0.4.2",
-  "verified_on": "2026-12-01",
+  "verified_on": "2026-12-02",
   "node": "24.22.3",
   "production_build": "passed",
   "typecheck": "passed",
@@ -25,9 +25,10 @@
     }
   },
   "chromium": [
-    "Homepage theme, widget order and visibility, column selection, reload, separate BF4 and BF6 settings, and reset",
-    "Mobile CFG import, duplicate settings, reference differences, edit, original and edited download, and undo",
-    "Second-screen server links, BF4 and BF6 provider fixtures, simulated cross-tab Bridge status and Battlescreen feed, fullscreen, cross-tab preferences and mobile layout"
+    "Legacy saved loadouts, weapon details and attachment round trip through Loadout Lab",
+    "Class and notes, due reminders and completion across two same-origin tabs",
+    "Authenticated weapon chart with saved fixture snapshots for kills, accuracy and time used",
+    "Second-screen navigation, narrow viewport layout and separate BF4 and BF6 storage"
   ],
   "windows_bf4_game_join_verified": false,
   "cpanel_hosting_verified": false,
