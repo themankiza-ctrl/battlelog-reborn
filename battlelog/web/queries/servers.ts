@@ -41,10 +41,12 @@ export function useServers(game: Game, f: ServerFilters) {
   });
 }
 
-export function useServerDetail(game: Game, id: string | null) {
+export function useServerDetail(game: Game, id: string | null, refetchInterval: number | false = false) {
   return useQuery({
     ...orpc.servers.detail.queryOptions({ input: { game, id: id ?? "" } }),
     enabled: !!id,
+    refetchInterval,
+    refetchIntervalInBackground: !!refetchInterval,
     staleTime: 30_000,
     ...(game === "bf6" ? { retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false } : {}),
   });

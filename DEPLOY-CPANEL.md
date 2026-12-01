@@ -2,7 +2,7 @@
 
 Ovaj direktorijum je koren repozitorijuma: `app.js` i `package.json` treba da
 budu odmah vidljivi na GitHubu. Sadrži kompletne izvore i gotove browser/server
-fajlove iz verzije 0.7.3. BF4 i BF6 su aktivni; BF1 ostaje work in progress.
+fajlove iz verzije 0.7.4. BF4 i BF6 su aktivni; BF1 ostaje work in progress.
 
 ## GitHub
 

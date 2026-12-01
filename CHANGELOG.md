@@ -1,5 +1,11 @@
 # Battlelog Reborn changes
 
+## 0.7.4
+
+- Open a server on a second screen from the server browser or server page. BF4 supports the shared Battlelog Battlescreen tab, recent Bridge join status from another Reborn tab and configurable panels. BF6 shows selected server status.
+- Settings groups appearance, second-screen preferences and per-game homepage layouts. Rearrange, hide or reset homepage panels.
+- Import a BF4 `user.cfg` or `PROFSAVE_profile`, compare against a reference, and download an original or edited copy. Files are processed in the browser.
+
 ## 0.7.3
 
 - Search from any page using the header or Ctrl+K / Command+K. Search across game sections for pages, weapons, live servers and BF4 maps, and exact soldier names.

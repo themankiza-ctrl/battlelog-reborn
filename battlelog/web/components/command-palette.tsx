@@ -14,7 +14,9 @@ import { useWeapons } from '../queries/weapons';
 type Result = { href: string; label: string; description: string; keywords?: string };
 
 const PAGE_KEYWORDS: Record<string, string> = {
-  themes: 'settings appearance background performance',
+  themes: 'appearance background performance',
+  settings: 'preferences layout customization configuration cfg import',
+  'second-screen': 'monitor fullscreen battlescreen',
   connections: 'settings account steam profile',
   'launch-doctor': 'launcher settings troubleshoot bridge EA App',
   'loadout-lab': 'weapon attachments range damage',
@@ -126,7 +128,7 @@ function SearchPanel({ initialGame, labelId, onClose }: { initialGame: Game; lab
     results.push({ href: direct('soldier/' + encodeURIComponent(query)), label: `Find soldier “${query}”`, description: `Exact name · ${tag}` });
   }
   if (!query && !category) {
-    results.push(...pages.filter(r => /(\/servers|\/soldier|\/weapons|\/loadout-lab|\/launch-doctor)$/.test(r.href)));
+    results.push(...pages.filter(r => /(\/servers|\/soldier|\/weapons|\/loadout-lab|\/launch-doctor|\/settings|\/second-screen)$/.test(r.href)));
   }
   const selected = Math.min(activeIndex, results.length - 1);
 

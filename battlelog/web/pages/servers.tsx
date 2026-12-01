@@ -435,6 +435,8 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
         <FavoriteButton game={game} s={row} />
       </div>
       <JoinServer key={row.id} server={row} />
+      <a href={`/${game}/second-screen?${new URLSearchParams({ server: row.id })}`} className="btn w-full justify-center"
+        target="_blank" rel="noopener noreferrer">Open on second screen <ExternalLink className="size-3.5" /></a>
       {board.data && board.data.teams.length > 0 && (
         <div className="panel max-h-[420px] overflow-y-auto">
           <ScoreboardTables game={game} board={board.data} compact />

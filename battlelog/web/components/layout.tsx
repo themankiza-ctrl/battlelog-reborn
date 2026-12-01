@@ -126,6 +126,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     window.scrollTo(0, 0);
   }, [location]);
 
+  if (section === 'second-screen') return <>{children}</>;
+
   return (
     <div className={cn("battlelog-shell flex min-h-screen flex-col", performanceMode && "performance-mode")}>
       <div className="bl-backdrop" style={customBackground ? { backgroundImage: `linear-gradient(rgba(0,0,0,${backgroundDim / 100}),rgba(0,0,0,${backgroundDim / 100})),url(${customBackground})` } : undefined} />

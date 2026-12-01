@@ -27309,7 +27309,7 @@ var app = createApp(router);
 var api_default = app;
 
 // package.json
-var version3 = "0.7.3-cpanel.1";
+var version3 = "0.7.4-cpanel.1";
 
 // launcher/bridge/manifest.json
 var version4 = "0.4.2";

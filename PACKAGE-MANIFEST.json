@@ -1,5 +1,5 @@
 {
-  "release": "0.7.3-cpanel.1",
+  "release": "0.7.4-cpanel.1",
   "developer": "KizaTheMan",
   "node_minimum": "22.16.0 (22.x) or 24+",
   "runtime_dependencies_bundled": true,
@@ -8,8 +8,8 @@
   "existing_hosted_accounts_included": false,
   "windows_launcher": "domain-specific source + build script",
   "build_date": "2026-12-01",
-  "base_source_commit": "7a5d22d3ca7d454ad6d70dd8692060f1e1a1eaed",
-  "adaptation": "Command Palette, BF4 Launch Doctor and archived weapon Loadout Lab",
+  "base_source_commit": "aa2bb62571eb72e79af1bc9f9498f0892238fbe7",
+  "adaptation": "Second screen with BF4 Battlescreen and Bridge status, per-game home layouts and device-local BF4 config import",
   "bf6_feed": "Live public GameTools Portal retrieval verified in Node on 2026-11-14; availability can vary",
   "combat_analyst": "Account snapshots, weapon tracking, sessions, opt-in challenges; optional model unconfigured",
   "distribution": "GitHub-ready repository root / cPanel AI App Hosting ZIP",
