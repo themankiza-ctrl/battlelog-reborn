@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { transpileModule, ModuleKind, ScriptTarget } from 'typescript';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { NodeDatabase } from '../runtime/sqlite.mjs';
 
 // Compile actual production modules, replacing only their local TS import paths.
 // Network responses below are contract fixtures, never captured/live server data.
@@ -364,4 +365,42 @@ test('redirect responses are not followed or treated as an empty success', async
   assert.equal(calls, 1);
   assert.equal(result.feed.state, 'unavailable');
   assert.deepEqual(result.servers, []);
+});
+
+test('BF6 recovers the SQLite snapshot after restart and expires or scopes it correctly', async () => {
+  const { bf6SnapshotStore } = await import(pathToFileURL(compile(join(root, 'battlelog/api/lib/bf6-snapshot-store.ts'))).href);
+  const dbFile = join(temporary, 'restart.sqlite');
+  const migrations = join(root, 'drizzle');
+  const endpoint = 'https://provider.example/servers';
+  let db = new NodeDatabase(dbFile, migrations);
+  try {
+    const fetchedAt = Date.now();
+    const feed = new BF6ServerFeed({
+      endpoint, now:() => fetchedAt,
+      store:bf6SnapshotStore(db, endpoint, 'test-token'),
+      fetcher:async () => json({servers:[fixture({prefix:'Cached server'})]}),
+    });
+    assert.equal((await feed.read()).feed.state, 'fresh');
+    db.close();
+    db = new NodeDatabase(dbFile, migrations);
+
+    const restarted = (now, token) => new BF6ServerFeed({
+      endpoint, token, now:() => now, store:bf6SnapshotStore(db, endpoint, token),
+      fetcher:async () => json({}, 503),
+    });
+    const afterRestart = restarted(fetchedAt + 1000, 'test-token');
+    const result = await afterRestart.read();
+    assert.equal(result.feed.state, 'stale');
+    assert.equal(result.feed.fetchedAt, fetchedAt);
+    assert.equal(result.servers[0].name, 'Cached server');
+    assert.equal((await afterRestart.read()).feed.state, 'stale');
+    for (const feed of [restarted(fetchedAt+300000, 'test-token'), restarted(fetchedAt+1000, 'other-scope')]) {
+      const expired = await feed.read();
+      assert.equal(expired.feed.state, 'unavailable');
+      assert.deepEqual(expired.servers, []);
+    }
+    assert.equal(db.sql.prepare('SELECT payload,scope FROM bf6_portal_snapshot').get().scope.includes('test-token'), false);
+  } finally {
+    db.close();
+  }
 });

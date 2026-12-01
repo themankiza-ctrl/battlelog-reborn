@@ -45,7 +45,11 @@
     try {
       const result = await send('join');
       if (result.empty) throw new Error('Join request is no longer active. Use the Battlelog Join button.');
-      draw(result);
+      draw(result.submitted ? result : {
+        ...result,
+        message: (result.message ? result.message + ' ' : '') + 'Use Battlelog’s Join button or start a new request in Reborn.',
+        error: result.error ? result.error + ' Use Battlelog’s Join button or reopen the server from Reborn.' : null,
+      });
       panel.primary('', false, false);
       joined = !!result.submitted;
       if (joined && !result.terminal) void poll();

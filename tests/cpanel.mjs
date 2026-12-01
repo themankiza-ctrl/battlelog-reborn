@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync,rmSync,readFileSync,existsSync,copyFileSync,readdirSync,mkdirSync } from 'node:fs';
+import { mkdtempSync,rmSync,readFileSync,existsSync,copyFileSync,readdirSync,mkdirSync,writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,7 @@ test('upgrade from 0.5.3 applies only new migrations and preserves existing reco
     db=new NodeDatabase(file,join(root,'drizzle'));
     assert.equal(db.sql.prepare('SELECT handle FROM members WHERE id=?').get('member').handle,'soldier');
     assert.equal(db.sql.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name LIKE 'community_%'").get().n,5);
-    assert.equal(db.sql.prepare('SELECT count(*) n FROM reborn_node_migrations').get().n,11);db.close();
+    assert.equal(db.sql.prepare('SELECT count(*) n FROM reborn_node_migrations').get().n,12);db.close();
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 
@@ -46,8 +46,16 @@ test('Node SQLite adapter preserves array results, commits batches and rolls bac
 test('production Node entry serves pages and protects account/chat/launcher boundaries',async t=>{
   const data=mkdtempSync(join(tmpdir(),'reborn-cpanel-'));
   let child,base,logs='';
-  const start=async()=>{
-    child=spawn(process.execPath,['app.js'],{cwd:root,env:{...process.env,NODE_ENV:'test',APP_ORIGIN:origin,REBORN_DATA_DIR:data,PORT:'0',TRUST_PROXY:'0'},stdio:['ignore','pipe','pipe']});
+  const feedFixture=join(data,'bf6-fixture.mjs');
+  writeFileSync(feedFixture, `const original=globalThis.fetch;
+    globalThis.fetch=(url,options)=>{
+      if(url !== 'https://feed.reborn.example.test/bf6')return original(url,options);
+      if(process.env.REBORN_TEST_BF6_OFFLINE === '1')return Promise.resolve(Response.json({}, {status:503}));
+      return Promise.resolve(Response.json({servers:[{serverId:'portal-one',prefix:'Portal restart fixture',playerAmount:25,maxPlayers:64}]}));
+    };`);
+  const start=async(offline=false)=>{
+    child=spawn(process.execPath,['--import',feedFixture,'app.js'],{cwd:root,env:{...process.env,NODE_ENV:'test',APP_ORIGIN:origin,REBORN_DATA_DIR:data,PORT:'0',TRUST_PROXY:'0',
+      REBORN_BF6_FEED_URL:'https://feed.reborn.example.test/bf6',REBORN_TEST_BF6_OFFLINE:offline?'1':'0'},stdio:['ignore','pipe','pipe']});
     logs='';child.stdout.on('data',b=>logs+=b);child.stderr.on('data',b=>logs+=b);
     for(let i=0;i<120;i++){const match=/; port: (\d+)/.exec(logs);if(match){base='http://127.0.0.1:'+match[1];return;}if(child.exitCode!==null)throw new Error(logs);await pause(50);}
     throw new Error('Server startup timed out: '+logs);
@@ -57,7 +65,7 @@ test('production Node entry serves pages and protects account/chat/launcher boun
   await start();
   const request=async(path,body,cookie='',extra={})=>fetch(base+path,{headers:{...(body?{'Content-Type':'application/json',Origin:origin}:{}),...(cookie?{Cookie:cookie}:{}),...extra},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
   const rpc=cookie=>createORPCClient(new RPCLink({url:base+'/api/rpc',headers:{Origin:origin,...(cookie?{Cookie:cookie}:{})}}));
-  let alice,bob,charlie,aliceMember,bobMember,privateTracker;
+  let alice,bob,charlie,aliceMember,bobMember,privateTracker,squadNight;
   await t.test('all game pages, nested routes, scripts and video ranges are served',async()=>{
     for(const path of ['/','/bf4','/bf4/servers','/bf4/analyst','/bf4/soldier/KizaTheMan','/bf4/soldier/Player.Name','/bf1','/bf1/servers','/bf6','/bf6/servers','/bf6/analyst']){
       const response=await request(path);assert.equal(response.status,200,path);assert.match(await response.text(),/id="root"/);
@@ -65,7 +73,7 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     const html=await (await request('/')).text();const script=/src="([^"]+\.js)"/.exec(html)[1];
     assert.equal((await request(script)).status,200);
     for(const path of ['/app.js','/.env','/data/reborn.sqlite','/server/index.mjs','/runtime/config.mjs','/package.json','/%2eenv','/fonts/../../.env'])assert.notEqual((await request(path)).status,200,path);
-    const health=await request('/api/health');assert.equal(health.status,200);assert.equal((await health.json()).status,'ok');
+    const health=await request('/api/health');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',version:'0.7.2-cpanel.1',bridgeVersion:'0.4.1'});
     const range=await fetch(base+'/bl/bg-video.mp4',{headers:{Range:'bytes=0-99'}});assert.equal(range.status,206);assert.equal((await range.arrayBuffer()).byteLength,100);
     assert.equal((await fetch(base+'/bl/bg-video.mp4',{method:'HEAD'})).status,200);
   });
@@ -141,17 +149,44 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     assert.equal((await (await request('/api/steam',null,alice)).json()).syncConfigured,false);
     const device=crypto.randomUUID();const response=await request('/api/launcher',{action:'pair',device,challenge:'a'.repeat(64),name:'Test PC'},alice);assert.equal(response.status,200);
     const ticket=(await response.json()).url.slice('reborn://ticket/'.length).split('.');assert.equal(JSON.parse(Buffer.from(ticket[0],'base64url')).site,origin);
-    const bridge=Buffer.from(await (await request('/downloads/Reborn-BF4-Join-Bridge-beta-0.4.0.zip')).arrayBuffer());
+    const bridge=Buffer.from(await (await request('/downloads/Reborn-BF4-Join-Bridge-beta-0.4.1.zip')).arrayBuffer());
     const bundle=Buffer.from(await (await request('/downloads/RebornLauncher-BF4-beta-0.3.2.zip')).arrayBuffer());
     const bridgeFile=join(data,'bridge.zip'),launcherFile=join(data,'launcher.zip');
     const {writeFileSync}=await import('node:fs');writeFileSync(bridgeFile,bridge);writeFileSync(launcherFile,bundle);
-    const inspection=JSON.parse(execFileSync('python3',['-c',`import json,zipfile,sys\nb=zipfile.ZipFile(sys.argv[1]);w=zipfile.ZipFile(sys.argv[2]);assert b.testzip() is None;assert w.testzip() is None\nt=b.read('RebornJoinBridge/trust.js').decode();m=json.loads(b.read('RebornJoinBridge/manifest.json'));r=json.loads(w.read('release.json'))\nassert ${JSON.stringify(origin)} in t\nassert not any(n.endswith('.exe') for n in w.namelist())\nassert 'BUILD-AND-RUN.cmd' in w.namelist()\nassert not any('https://battlelog-reborn.validibis.chatgpt.site' in b.read(n).decode() for n in b.namelist())\nassert ${JSON.stringify(origin+'/*')} in m['host_permissions'];assert m['version']=='0.4.0'\nassert ${JSON.stringify(origin)} in w.read('RebornLauncher/TrustedSite.cs').decode()\nprint(json.dumps(r))`,bridgeFile,launcherFile],{encoding:'utf8'}));
+    const inspection=JSON.parse(execFileSync('python3',['-c',`import json,zipfile,sys\nb=zipfile.ZipFile(sys.argv[1]);w=zipfile.ZipFile(sys.argv[2]);assert b.testzip() is None;assert w.testzip() is None\nt=b.read('RebornJoinBridge/trust.js').decode();m=json.loads(b.read('RebornJoinBridge/manifest.json'));r=json.loads(w.read('release.json'))\nassert ${JSON.stringify(origin)} in t\nassert not any(n.endswith('.exe') for n in w.namelist())\nassert 'BUILD-AND-RUN.cmd' in w.namelist()\nassert not any('https://battlelog-reborn.validibis.chatgpt.site' in b.read(n).decode() for n in b.namelist())\nassert ${JSON.stringify(origin+'/*')} in m['host_permissions'];assert m['version']=='0.4.1'\nassert ${JSON.stringify(origin)} in w.read('RebornLauncher/TrustedSite.cs').decode()\nprint(json.dumps(r))`,bridgeFile,launcherFile],{encoding:'utf8'}));
     assert.equal(verify('RSA-SHA256',Buffer.from(ticket[0]),{key:inspection.public_key,format:'jwk'},Buffer.from(ticket[1],'base64url')),true);
     assert.equal((await request('/api/launcher',{action:'launch',game:'bf4',store:'ea',device},bob)).status,403);
     assert.equal((await request('/api/launcher',{action:'join',game:'bf4',store:'ea',device,server:crypto.randomUUID()},alice)).status,200);
   });
-  await t.test('restart reapplies no migrations and keeps accounts, favourites and signing key',async()=>{
-    const before=readFileSync(join(data,'launcher-private.pem'),'utf8');await stop();await start();
+  await t.test('Squad Night event link and RSVP work through the built application', async () => {
+    const response = await request('/api/community', {
+      action:'event-create', game:'bf6', title:'Squad Night', description:'Portal Conquest', starts:Date.now()+86400000,
+      primaryServer:{game:'bf6',name:'Primary Portal',experienceCode:'ABC123'},
+      backupServer:{game:'bf6',name:'Backup Portal',joinCode:'LOBBY42'},
+    }, alice);
+    assert.equal(response.status, 200, await response.clone().text());
+    squadNight = (await response.json()).id;
+    assert.match(await (await request('/bf6/community/event/' + squadNight)).text(), /id="root"/);
+    assert.equal((await (await request('/api/community?event=' + squadNight)).json()).me, null);
+    assert.equal((await request('/api/community?event=' + squadNight, null, bob)).status,404);
+    const event = (await (await request('/api/community?event=' + squadNight, null, charlie)).json()).event;
+    assert.equal(event.primaryServer.experienceCode, 'ABC123');
+    assert.equal(event.backupServer.joinCode, 'LOBBY42');
+    assert.equal((await request('/api/community', {action:'event-join',target:squadNight}, charlie)).status,200);
+  });
+  await t.test('restart preserves accounts, favourites, events and the BF6 snapshot',async()=>{
+    const before=readFileSync(join(data,'launcher-private.pem'),'utf8');
+    const fresh=await rpc().servers.list({game:'bf6'});
+    assert.equal(fresh.feed.state,'fresh');
+    assert.equal(fresh.servers[0].name,'Portal restart fixture');
+    await stop();await start(true);
+    const stale=await rpc().servers.list({game:'bf6'});
+    assert.equal(stale.feed.state,'stale');
+    assert.equal(stale.feed.fetchedAt,fresh.feed.fetchedAt);
+    assert.equal(stale.servers[0].name,'Portal restart fixture');
+    const savedEvent=(await (await request('/api/community?event='+squadNight,null,charlie)).json()).event;
+    assert.equal(savedEvent.joined,1);
+    assert.equal(savedEvent.backupServer.joinCode,'LOBBY42');
     assert.equal((await (await request('/api/auth',null,alice)).json()).username,'alice_test');
     assert.equal((await rpc(alice).favorites.list({clientId:'cpanel-test-client'})).length,1);
     assert.equal((await rpc(alice).analyst.read({id:privateTracker})).snapshots[0].data.kills,100);

@@ -218,6 +218,75 @@ function makeZip(entries) {
   return Buffer.concat([...locals, directory, end]);
 }
 
+// launcher/bridge/manifest.json with { type: 'json' }
+var manifest_default = {
+  manifest_version: 3,
+  name: "Reborn BF4 Join Bridge",
+  version: "0.4.1",
+  description: "BF4 server joins, launch and queue status, and a scoped Battlescreen connection fix.",
+  minimum_chrome_version: "116",
+  permissions: [
+    "scripting",
+    "storage"
+  ],
+  host_permissions: [
+    "https://battlelog.battlefield.com/*",
+    "https://battlelog-reborn.validibis.chatgpt.site/*"
+  ],
+  background: {
+    service_worker: "background.js",
+    type: "module"
+  },
+  content_scripts: [
+    {
+      matches: [
+        "https://battlelog.battlefield.com/bf4/*"
+      ],
+      js: [
+        "battlescreen-relay.js"
+      ],
+      run_at: "document_start",
+      all_frames: false
+    },
+    {
+      matches: [
+        "https://battlelog.battlefield.com/bf4/*"
+      ],
+      js: [
+        "battlescreen-page.js"
+      ],
+      run_at: "document_start",
+      world: "MAIN",
+      all_frames: false
+    },
+    {
+      matches: [
+        "https://battlelog.battlefield.com/bf4/servers/show/pc/*"
+      ],
+      js: [
+        "panel.js",
+        "content.js"
+      ],
+      run_at: "document_idle",
+      all_frames: false
+    },
+    {
+      matches: [
+        "https://battlelog-reborn.validibis.chatgpt.site/*"
+      ],
+      js: [
+        "panel.js",
+        "site.js"
+      ],
+      run_at: "document_idle",
+      all_frames: false
+    }
+  ],
+  content_security_policy: {
+    extension_pages: "script-src 'self'; object-src 'none'; connect-src 'self' ws: wss:"
+  }
+};
+
 // runtime/downloads.mjs
 var original = "https://battlelog-reborn.validibis.chatgpt.site";
 function createDownloads(config3) {
@@ -261,9 +330,10 @@ Replace clients and pair again when moving from the old test domain.\r
 BF4 joining uses the browser bridge and the official Battlelog confirmation. The Windows companion is optional for server joining.\r
 Developed by KizaTheMan. Inspired by Better Battlelog.\r
 `]);
-  windows.push(["release.json", JSON.stringify({ version: "0.3.2-cpanel", site: config3.origin, windows_binary_included: false, requires_windows_build: true, windows_runtime_tested: false, game_join_runtime_tested: false, public_key: jwk }, null, 2)]);
+  windows.push(["release.json", JSON.stringify({ version: "0.3.2-cpanel", bridge_version: manifest_default.version, site: config3.origin, windows_binary_included: false, requires_windows_build: true, windows_runtime_tested: false, game_join_runtime_tested: false, public_key: jwk }, null, 2)]);
   const bridge = makeZip(entries), launcher2 = makeZip([...windows, ...entries]);
   return /* @__PURE__ */ new Map([
+    [`/downloads/Reborn-BF4-Join-Bridge-beta-${manifest_default.version}.zip`, bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.0.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.3.2.zip", bridge],
     ["/downloads/RebornLauncher-BF4-beta-0.3.2.zip", launcher2]
@@ -1838,10 +1908,10 @@ var nanoid = /^[a-zA-Z0-9_-]{21}$/;
 var duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
 var extendedDuration = /^[-+]?P(?!$)(?:(?:[-+]?\d+Y)|(?:[-+]?\d+[.,]\d+Y$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:(?:[-+]?\d+W)|(?:[-+]?\d+[.,]\d+W$))?(?:(?:[-+]?\d+D)|(?:[-+]?\d+[.,]\d+D$))?(?:T(?=[\d+-])(?:(?:[-+]?\d+H)|(?:[-+]?\d+[.,]\d+H$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:[-+]?\d+(?:[.,]\d+)?S)?)??$/;
 var guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
-var uuid = (version3) => {
-  if (!version3)
+var uuid = (version5) => {
+  if (!version5)
     return /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
-  return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version3}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
+  return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version5}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
 };
 var uuid4 = /* @__PURE__ */ uuid(4);
 var uuid6 = /* @__PURE__ */ uuid(6);
@@ -13997,10 +14067,10 @@ function fromJSONSchema(schema, params) {
   if (typeof schema === "boolean") {
     return schema ? z.any() : z.never();
   }
-  const version3 = detectVersion(schema, params?.defaultTarget);
+  const version5 = detectVersion(schema, params?.defaultTarget);
   const defs = schema.$defs || schema.definitions || {};
   const ctx = {
-    version: version3,
+    version: version5,
     defs,
     refs: /* @__PURE__ */ new Map(),
     processing: /* @__PURE__ */ new Set(),
@@ -14058,8 +14128,8 @@ async function hashPassword(password2) {
   return `scrypt-v1$${salt}$${(await derive(password2, salt)).toString("hex")}`;
 }
 async function verifyPassword(password2, encoded) {
-  const [version3, salt, hash2] = encoded.split("$");
-  if (version3 !== "scrypt-v1" || !salt || !hash2)
+  const [version5, salt, hash2] = encoded.split("$");
+  if (version5 !== "scrypt-v1" || !salt || !hash2)
     return false;
   const actual = await derive(password2, salt), expected = Buffer.from(hash2, "hex");
   return expected.length === actual.length && timingSafeEqual(expected, actual);
@@ -14220,7 +14290,57 @@ async function authentication(request) {
   }
 }
 
+// battlelog/social/bf4-server.ts
+var battlelog = "https://battlelog.battlefield.com";
+var guid3 = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
+var serverId = new RegExp("^" + guid3 + "$", "i");
+var serverPath = new RegExp("^/bf4/servers/show/pc/(" + guid3 + ")(?:/|$)", "i");
+function parseBf4ServerUrl(value2) {
+  try {
+    const url2 = new URL(value2);
+    if (url2.origin === battlelog && !url2.username && !url2.password) {
+      return serverPath.exec(url2.pathname)?.[1]?.toLowerCase() ?? null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 // battlelog/social/service.ts
+var eventGame = external_exports.enum(["bf4", "bf6"]);
+var portalCode = external_exports.string().trim().regex(/^[A-Za-z0-9-]{1,40}$/).optional();
+var eventServer = external_exports.discriminatedUnion("game", [
+  external_exports.object({
+    game: external_exports.literal("bf4"),
+    name: external_exports.string().trim().min(1).max(120),
+    url: external_exports.string().trim().max(2048).transform((value2, ctx) => {
+      const serverId2 = parseBf4ServerUrl(value2);
+      if (serverId2) return serverId2;
+      ctx.addIssue({ code: "custom", message: "Use an official BF4 PC Battlelog server link." });
+      return external_exports.NEVER;
+    })
+  }).transform(({ url: url2, ...server }) => ({ ...server, serverId: url2 })),
+  external_exports.object({
+    game: external_exports.literal("bf6"),
+    name: external_exports.string().trim().min(1).max(120),
+    experienceCode: portalCode,
+    joinCode: portalCode
+  })
+]);
+var eventSelect = `SELECT e.id,e.game,e.title,e.description,e.owner,e.starts,m.handle ownerHandle,
+    g.id groupId,g.name groupName,e.primary_server primaryServer,e.backup_server backupServer,
+    (SELECT count(*) FROM community_event_rsvps r WHERE r.event_id=e.id) attending,
+    EXISTS(SELECT 1 FROM community_event_rsvps r WHERE r.event_id=e.id AND r.member_id=?) joined
+    FROM community_events e JOIN members m ON m.id=e.owner LEFT JOIN community_groups g ON g.id=e.group_id`;
+var eventVisible = `NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=? AND target=e.owner) OR (owner=e.owner AND target=?))`;
+function showEvent(event) {
+  return {
+    ...event,
+    primaryServer: event.primaryServer ? JSON.parse(event.primaryServer) : null,
+    backupServer: event.backupServer ? JSON.parse(event.backupServer) : null
+  };
+}
 var game = external_exports.enum(["bf4", "bf1", "bf6"]);
 var id = external_exports.string().uuid();
 var payload = external_exports.discriminatedUnion("action", [
@@ -14231,7 +14351,16 @@ var payload = external_exports.discriminatedUnion("action", [
   external_exports.object({ action: external_exports.literal("read"), target: id, seq: external_exports.number().int().nonnegative() }),
   external_exports.object({ action: external_exports.literal("group-create"), game: external_exports.enum(["bf4", "bf6"]), name: external_exports.string().trim().min(3).max(48), description: external_exports.string().trim().max(280) }),
   external_exports.object({ action: external_exports.enum(["group-join", "group-leave", "group-delete", "event-join", "event-leave", "event-delete"]), target: id }),
-  external_exports.object({ action: external_exports.literal("event-create"), game: external_exports.enum(["bf4", "bf6"]), title: external_exports.string().trim().min(3).max(70), description: external_exports.string().trim().max(500), starts: external_exports.number().int() }),
+  external_exports.object({
+    action: external_exports.literal("event-create"),
+    game: eventGame,
+    title: external_exports.string().trim().min(3).max(70),
+    description: external_exports.string().trim().max(500),
+    starts: external_exports.number().int(),
+    groupId: id.optional(),
+    primaryServer: eventServer.optional(),
+    backupServer: eventServer.optional()
+  }),
   external_exports.object({ action: external_exports.literal("save-preferences"), theme: external_exports.string().regex(/^[a-z0-9_-]{1,64}$/), performance: external_exports.boolean(), dim: external_exports.number().int().min(20).max(90) })
 ]);
 var SocialError = class extends Error {
@@ -14275,6 +14404,12 @@ var Community = class {
       const preferences = await this.one("SELECT theme,performance,dim,updated FROM community_preferences WHERE member_id=?", me.id);
       return { preferences: preferences || null };
     }
+    if (url2.searchParams.has("event")) {
+      const eventId = id.parse(url2.searchParams.get("event"));
+      const event = await this.one(`${eventSelect} WHERE e.id=? AND ${eventVisible}`, me.id, eventId, me.id, me.id);
+      if (!event) throw new SocialError(404, "Event not found.");
+      return { me: me.id, event: showEvent(event) };
+    }
     if (url2.searchParams.has("group")) {
       const groupId = id.parse(url2.searchParams.get("group"));
       const group = await this.one(`SELECT g.id,g.game,g.name,g.description,g.owner,m.handle ownerHandle,
@@ -14282,12 +14417,14 @@ var Community = class {
                 FROM community_groups g JOIN members m ON m.id=g.owner WHERE g.id=?
                 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=? AND target=g.owner) OR (owner=g.owner AND target=?))`, me.id, groupId, me.id, me.id);
       if (!group) throw new SocialError(404, "Group not found.");
-      if (!group.joined) return { me: me.id, group, roster: [] };
+      const events = await this.rows(`${eventSelect} WHERE e.group_id=? AND e.starts>=? AND ${eventVisible}
+                ORDER BY e.starts ASC LIMIT 100`, me.id, groupId, Date.now() - 36e5, me.id, me.id);
+      if (!group.joined) return { me: me.id, group, roster: [], events: events.map(showEvent) };
       const roster = await this.rows(`SELECT m.id,m.handle,m.game,m.profiles,m.last_seen FROM community_group_members gm
                 JOIN members m ON m.id=gm.member_id WHERE gm.group_id=?
                 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=? AND target=m.id) OR (owner=m.id AND target=?))
                 ORDER BY gm.joined ASC LIMIT 100`, groupId, me.id, me.id);
-      return { me: me.id, group, roster: roster.map(publicMember) };
+      return { me: me.id, group, roster: roster.map(publicMember), events: events.map(showEvent) };
     }
     if (url2.searchParams.get("hub") === "1") {
       const g = external_exports.enum(["bf4", "bf6"]).parse(url2.searchParams.get("game"));
@@ -14297,13 +14434,9 @@ var Community = class {
                 FROM community_groups g JOIN members m ON m.id=g.owner WHERE g.game=?
                 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=? AND target=g.owner) OR (owner=g.owner AND target=?))
                 ORDER BY g.created DESC LIMIT 100`, me.id, g, me.id, me.id);
-      const events = await this.rows(`SELECT e.id,e.game,e.title,e.description,e.owner,e.starts,m.handle ownerHandle,
-                (SELECT count(*) FROM community_event_rsvps r WHERE r.event_id=e.id) attending,
-                EXISTS(SELECT 1 FROM community_event_rsvps r WHERE r.event_id=e.id AND r.member_id=?) joined
-                FROM community_events e JOIN members m ON m.id=e.owner WHERE e.game=? AND e.starts>=?
-                AND NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=? AND target=e.owner) OR (owner=e.owner AND target=?))
+      const events = await this.rows(`${eventSelect} WHERE e.game=? AND e.starts>=? AND ${eventVisible}
                 ORDER BY e.starts ASC LIMIT 100`, me.id, g, Date.now() - 36e5, me.id, me.id);
-      return { me: me.id, groups, events };
+      return { me: me.id, groups, events: events.map(showEvent) };
     }
     const target = url2.searchParams.get("target");
     if (target) {
@@ -14364,10 +14497,44 @@ var Community = class {
     }
     if (data.action === "event-create") {
       if (data.starts < now || data.starts > now + 90 * 864e5) throw new SocialError(400, "Choose a future time within 90 days.");
-      const n = await this.one("SELECT count(*) count FROM community_events WHERE owner=? AND starts>=?", me.id, now);
-      if (n.count >= 5) throw new SocialError(429, "You can have up to five upcoming events.");
+      if (data.backupServer && !data.primaryServer) throw new SocialError(400, "Choose a primary server before adding a backup.");
+      if (data.primaryServer && data.primaryServer.game !== data.game || data.backupServer && data.backupServer.game !== data.game) {
+        throw new SocialError(400, "The selected servers must match the event game.");
+      }
+      if (data.primaryServer?.game === "bf4" && data.backupServer?.game === "bf4" && data.primaryServer.serverId === data.backupServer.serverId) {
+        throw new SocialError(400, "Choose a different backup server.");
+      }
       const eventId = crypto.randomUUID();
-      await this.run("INSERT INTO community_events(id,owner,game,title,description,starts,created) VALUES(?,?,?,?,?,?,?)", eventId, me.id, data.game, data.title, data.description, data.starts, now);
+      const groupId = data.groupId ?? null;
+      const inserted = await this.run(
+        `INSERT INTO community_events
+                (id,owner,game,title,description,starts,created,group_id,primary_server,backup_server)
+                SELECT ?,?,?,?,?,?,?,?,?,?
+                WHERE (? IS NULL OR EXISTS(SELECT 1 FROM community_groups WHERE id=? AND owner=? AND game=?))
+                  AND (SELECT count(*) FROM community_events WHERE owner=? AND starts>=?)<5`,
+        eventId,
+        me.id,
+        data.game,
+        data.title,
+        data.description,
+        data.starts,
+        now,
+        groupId,
+        data.primaryServer ? JSON.stringify(data.primaryServer) : null,
+        data.backupServer ? JSON.stringify(data.backupServer) : null,
+        groupId,
+        groupId,
+        me.id,
+        data.game,
+        me.id,
+        now
+      );
+      if (!inserted.meta.changes) {
+        if (groupId && !await this.one("SELECT id FROM community_groups WHERE id=? AND owner=? AND game=?", groupId, me.id, data.game)) {
+          throw new SocialError(403, "Choose a group you organize for this game.");
+        }
+        throw new SocialError(429, "You can have up to five upcoming events.");
+      }
       return { ok: true, id: eventId };
     }
     if (data.action.startsWith("group-") || data.action.startsWith("event-")) {
@@ -25487,6 +25654,7 @@ __export(schema_exports, {
   analystSessions: () => analystSessions,
   analystSnapshots: () => analystSnapshots,
   analystTrackers: () => analystTrackers,
+  bf6PortalSnapshot: () => bf6PortalSnapshot,
   blocks: () => blocks,
   chatReads: () => chatReads,
   communityEventRsvps: () => communityEventRsvps,
@@ -25593,8 +25761,17 @@ var communityEvents = sqliteTable("community_events", {
   title: text("title").notNull(),
   description: text("description").notNull(),
   starts: integer2("starts").notNull(),
-  created: integer2("created").notNull()
-}, (t) => [index("community_events_game_starts").on(t.game, t.starts)]);
+  created: integer2("created").notNull(),
+  groupId: text("group_id").references(() => communityGroups.id, { onDelete: "set null" }),
+  primaryServer: text("primary_server"),
+  backupServer: text("backup_server")
+}, (t) => [index("community_events_game_starts").on(t.game, t.starts), index("community_events_group_starts").on(t.groupId, t.starts)]);
+var bf6PortalSnapshot = sqliteTable("bf6_portal_snapshot", {
+  id: integer2("id").primaryKey(),
+  scope: text("scope").notNull(),
+  fetchedAt: integer2("fetched_at").notNull(),
+  payload: text("payload").notNull()
+});
 var communityEventRsvps = sqliteTable("community_event_rsvps", {
   id: text("id").primaryKey(),
   eventId: text("event_id").notNull(),
@@ -25909,13 +26086,17 @@ var BF6ServerFeed = class {
   endpoint;
   token;
   provider;
+  store;
   snapshot = null;
+  restored = false;
+  storeWarningLogged = false;
   pending = null;
   failure = null;
   constructor(options = {}) {
     this.endpoint = endpointURL(options.endpoint ?? BF6_FEED_URL);
     if (options.token && (options.token.length > 4096 || /[\r\n]/.test(options.token))) throw new Error("BF6 feed token configuration is invalid.");
     this.token = options.token;
+    this.store = options.store;
     this.fetcher = options.fetcher ?? fetch;
     this.now = options.now ?? Date.now;
     this.provider = this.endpoint.origin === "https://api.gametools.network" ? "GameTools" : "Configured feed";
@@ -25936,11 +26117,11 @@ var BF6ServerFeed = class {
     };
   }
   fallback() {
-    return this.result(this.snapshot && this.now() - this.snapshot.fetchedAt <= STALE_MS ? "stale" : "unavailable");
+    return this.result(this.snapshot && this.now() - this.snapshot.fetchedAt < STALE_MS ? "stale" : "unavailable");
   }
   async read() {
-    if (this.snapshot && this.now() - this.snapshot.fetchedAt < FRESH_MS) return this.result("fresh");
     if (this.pending) return this.pending;
+    if (!this.failure && this.snapshot && this.now() - this.snapshot.fetchedAt < FRESH_MS) return this.result("fresh");
     if (this.failure && (this.failure.code === "ACCESS_DENIED" || this.now() < (this.failure.retryAt ?? 0))) return this.fallback();
     this.pending = this.refresh();
     try {
@@ -25949,7 +26130,21 @@ var BF6ServerFeed = class {
       this.pending = null;
     }
   }
+  reportStoreError() {
+    if (this.storeWarningLogged) return;
+    this.storeWarningLogged = true;
+    console.warn("BF6 snapshot storage failed. The live provider and in-memory fallback are still available.");
+  }
   async refresh() {
+    if (this.store && !this.restored) {
+      this.restored = true;
+      const now = this.now();
+      try {
+        this.snapshot = await this.store.load(now, now - STALE_MS);
+      } catch {
+        this.reportStoreError();
+      }
+    }
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 2e4);
     try {
       const headers = { Accept: "application/json" };
@@ -25983,6 +26178,13 @@ var BF6ServerFeed = class {
       const servers2 = parseBF6Servers(data);
       this.snapshot = { servers: servers2, fetchedAt: this.now() };
       this.failure = null;
+      if (this.store) {
+        try {
+          await this.store.save(this.snapshot);
+        } catch {
+          this.reportStoreError();
+        }
+      }
       return this.result("fresh");
     } catch (error48) {
       const failure = error48 instanceof FeedFailure ? error48 : error48 instanceof Error && error48.name === "AbortError" ? new FeedFailure("TIMEOUT", "The BF6 feed request timed out.") : new FeedFailure("NETWORK_ERROR", "The BF6 provider could not be reached.");
@@ -25994,6 +26196,27 @@ var BF6ServerFeed = class {
   }
 };
 
+// battlelog/api/lib/bf6-snapshot-store.ts
+function bf6SnapshotStore(db2, endpoint, token) {
+  const scope = crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([endpoint, token ?? ""]))).then((bytes) => Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, "0")).join(""));
+  return {
+    async load(now, cutoff) {
+      const row = await db2.prepare(
+        "SELECT payload, fetched_at FROM bf6_portal_snapshot WHERE id=1 AND scope=? AND fetched_at>? AND fetched_at<=?"
+      ).bind(await scope, cutoff, now).first();
+      if (!row) return null;
+      const servers2 = JSON.parse(row.payload);
+      if (!Array.isArray(servers2) || servers2.length > 250 || servers2.some((server) => server?.game !== "bf6" || typeof server.id !== "string" || typeof server.name !== "string" || !Array.isArray(server.expansions))) return null;
+      return { servers: servers2, fetchedAt: row.fetched_at };
+    },
+    async save(snapshot) {
+      await db2.prepare(`INSERT INTO bf6_portal_snapshot(id,scope,fetched_at,payload) VALUES(1,?,?,?)
+        ON CONFLICT(id) DO UPDATE SET scope=excluded.scope,fetched_at=excluded.fetched_at,payload=excluded.payload
+        WHERE excluded.fetched_at>=bf6_portal_snapshot.fetched_at`).bind(await scope, snapshot.fetchedAt, JSON.stringify(snapshot.servers)).run();
+    }
+  };
+}
+
 // battlelog/api/routes/servers.ts
 var bf6Instance;
 function bf6Feed() {
@@ -26002,7 +26225,8 @@ function bf6Feed() {
   const token = bindings.REBORN_BF6_FEED_TOKEN || void 0;
   if (!bf6Instance || bf6Instance.endpoint !== endpoint || bf6Instance.token !== token) {
     try {
-      bf6Instance = { endpoint, token, service: new BF6ServerFeed({ endpoint, token }) };
+      const store = bindings.DB ? bf6SnapshotStore(bindings.DB, endpoint ?? BF6_FEED_URL, token) : void 0;
+      bf6Instance = { endpoint, token, service: new BF6ServerFeed({ endpoint, token, store }) };
     } catch {
       throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "The BF6 feed is not configured correctly. Contact the site operator." });
     }
@@ -26083,8 +26307,8 @@ var servers = {
     return null;
   })
 };
-async function bf4Detail(guid3) {
-  const data = await getJson(`${BATTLELOG}/bf4/servers/show/pc/${encodeURIComponent(guid3)}/?json=1`, 2e4);
+async function bf4Detail(guid4) {
+  const data = await getJson(`${BATTLELOG}/bf4/servers/show/pc/${encodeURIComponent(guid4)}/?json=1`, 2e4);
   const info = data?.message?.SERVER_INFO;
   if (!info) throw new ORPCError("NOT_FOUND", { message: "Server not found on Battlelog" });
   const row = fromBattlelog(info);
@@ -26141,14 +26365,14 @@ async function bf1Detail(gameId) {
     teams: [d.teams?.teamOne, d.teams?.teamTwo].filter(Boolean).map((t) => ({ name: t.name, image: t.image }))
   };
 }
-async function bf6Detail(serverId) {
+async function bf6Detail(serverId2) {
   const snapshot = await bf6Feed().read();
-  let row = snapshot.servers.find((s) => s.id === serverId);
-  const rawDetails = snapshot.feed.state === "fresh" && snapshot.feed.provider === "GameTools" ? await getJson(`${GAMETOOLS}/bf6/detailedserver/?${qs({ serverid: serverId })}`, 3e4).catch(() => null) : null;
+  let row = snapshot.servers.find((s) => s.id === serverId2);
+  const rawDetails = snapshot.feed.state === "fresh" && snapshot.feed.provider === "GameTools" ? await getJson(`${GAMETOOLS}/bf6/detailedserver/?${qs({ serverid: serverId2 })}`, 3e4).catch(() => null) : null;
   const d = rawDetails && typeof rawDetails === "object" && !Array.isArray(rawDetails) && !rawDetails.errors && !rawDetails.error ? rawDetails : null;
   if (!row && typeof d?.serverInfo?.configName === "string" && d.serverInfo.configName.trim()) {
     row = parseBF6Servers({ servers: [{
-      serverId,
+      serverId: serverId2,
       prefix: d.serverInfo.configName,
       currentMap: typeof d.game?.gameMap === "string" ? d.game.gameMap : "",
       mode: typeof d.game?.gameMode === "string" ? titleCase(d.game.gameMode.replace(/\d+$/, "")) : ""
@@ -26181,8 +26405,8 @@ async function bf6Detail(serverId) {
     owner: typeof d.owner?.name === "string" ? d.owner.name.slice(0, 120) : null
   };
 }
-async function bf4Scoreboard(guid3) {
-  const d = await getJson(`https://keeper.battlelog.com/snapshot/${encodeURIComponent(guid3)}`, 1e4);
+async function bf4Scoreboard(guid4) {
+  const d = await getJson(`https://keeper.battlelog.com/snapshot/${encodeURIComponent(guid4)}`, 1e4);
   const s = d?.snapshot;
   if (!s || s.status !== "SUCCESS") return { mode: null, map: null, roundTime: null, waiting: 0, teams: [] };
   const tickets = s.conquest ?? s.rush ?? s.deathmatch ?? s.domination ?? s.obliteration ?? s.carrierassault ?? {};
@@ -27083,6 +27307,12 @@ var router = {
 var app = createApp(router);
 var api_default = app;
 
+// package.json
+var version3 = "0.7.2-cpanel.1";
+
+// launcher/bridge/manifest.json
+var version4 = "0.4.1";
+
 // node/application.ts
 var downloads = createDownloads(config);
 var mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".ico": "image/x-icon", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".gif": "image/gif", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".mp4": "video/mp4", ".zip": "application/zip", ".txt": "text/plain; charset=utf-8" };
@@ -27159,6 +27389,7 @@ async function dispatch(request) {
   if (!["GET", "POST", "HEAD"].includes(request.method)) return json2({ error: "Method not allowed" }, 405);
   if (path2.startsWith("/api/rpc/") && request.method !== "POST") return new Response("Use POST", { status: 405, headers: { Allow: "POST" } });
   if (request.method === "POST" && request.headers.get("origin") !== config.origin) return json2({ error: "Invalid request origin" }, 403);
+  if (path2 === "/api/health" && request.method === "GET") return json2({ status: "ok", version: version3, bridgeVersion: version4 });
   if (path2 === "/api/auth") return authentication(request);
   if (path2 === "/api/community") return community(request);
   if (path2 === "/api/launcher") return launcher(request);

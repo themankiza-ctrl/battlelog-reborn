@@ -75,7 +75,13 @@ export const communityGroupMembers = sqliteTable('community_group_members', {
 export const communityEvents = sqliteTable('community_events', {
  id:text('id').primaryKey(), owner:text('owner').notNull(), game:text('game').notNull(), title:text('title').notNull(),
  description:text('description').notNull(), starts:integer('starts').notNull(), created:integer('created').notNull(),
-}, t => [index('community_events_game_starts').on(t.game,t.starts)]);
+ groupId:text('group_id').references(() => communityGroups.id, {onDelete:'set null'}),
+ primaryServer:text('primary_server'), backupServer:text('backup_server'),
+}, t => [index('community_events_game_starts').on(t.game,t.starts), index('community_events_group_starts').on(t.groupId,t.starts)]);
+export const bf6PortalSnapshot = sqliteTable('bf6_portal_snapshot', {
+ id:integer('id').primaryKey(), scope:text('scope').notNull(),
+ fetchedAt:integer('fetched_at').notNull(), payload:text('payload').notNull(),
+});
 export const communityEventRsvps = sqliteTable('community_event_rsvps', {
  id:text('id').primaryKey(), eventId:text('event_id').notNull(), memberId:text('member_id').notNull(), created:integer('created').notNull(),
 }, t => [index('community_event_rsvps_event').on(t.eventId)]);

@@ -435,16 +435,24 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
 function FavoritesList({ game, onPick, selectedId }: { game: Game; onPick: (s: ServerRow) => void; selectedId?: string }) {
   const favs = useFavorites();
   const toggle = useToggleFavorite();
+  const [search, setSearch] = useState('');
   const mine = (favs.data ?? []).filter((f) => f.game === game);
+  const matching = mine.filter(f => game !== 'bf6' || f.name.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="panel">
       <div className="panel-head flex h-8 items-center px-3">Favourite {GAMES[game].short} servers</div>
+      {game === 'bf6' && mine.length > 0 && <div className="p-3">
+        <input type="search" aria-label="Search saved BF6 servers" placeholder="Search saved server names"
+          className="bl-input w-full" value={search} onChange={event => setSearch(event.target.value)} />
+      </div>}
       {favs.isLoading ? (
         <Loader />
       ) : !mine.length ? (
         <Empty>No favourites yet. Sign in through Com Center, then select a server and press the star. Favourites are saved to your account.</Empty>
+      ) : !matching.length ? (
+        <Empty>No saved servers match that name.</Empty>
       ) : (
-        mine.map((f) => (
+        matching.map((f) => (
           <div
             key={f.id}
             className={cn("bl-row flex h-12 items-center gap-3 px-3", selectedId === f.serverId && "is-active")}

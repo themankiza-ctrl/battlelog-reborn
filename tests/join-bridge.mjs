@@ -80,6 +80,7 @@ test('browser join opens the selected BF4 tab and needs confirmation in that exa
   let listener;
   let saved = {};
   let ready = false;
+  let refuseJoin = false;
   const opened = [];
   const focused = [];
   const executed = [];
@@ -90,7 +91,7 @@ test('browser join opens the selected BF4 tab and needs confirmation in that exa
       set: async data => { saved = structuredClone(data); },
     } },
     tabs: {
-      create: async properties => { opened.push(properties); return { id: 7 }; },
+      create: async properties => { opened.push(properties); return { id: opened.length + 6 }; },
       update: async id => { focused.push(id); },
     },
     scripting: {
@@ -99,6 +100,7 @@ test('browser join opens the selected BF4 tab and needs confirmation in that exa
         if (args[1] === 'inspect') {
           return [{ result: ready ? { ready: true, persona: 'EA-Soldier' } : { error: 'Sign in to EA' } }];
         }
+        if (args[1] === 'join' && refuseJoin) return [{ result: { error:'EA sign-in expired' } }];
         return [{ result: args[1] === 'join' ? { submitted: true, phase: 'submitted' } : { phase: 'queued', queue: 2 } }];
       },
     },
@@ -134,4 +136,16 @@ test('browser join opens the selected BF4 tab and needs confirmation in that exa
   ]);
   assert.equal((await send(reborn, 'poll', { nonce })).queue, 2);
   assert.ok((await send({ ...reborn, tab: { id: 11 } }, 'poll', { nonce })).error);
+
+  const second = await send(reborn, 'open-browser', { server });
+  const secondTab = { ...official, tab:{ id:8 }, documentId:'second-tab' };
+  await send(secondTab, 'inspect-browser');
+  refuseJoin = true;
+  const failed = await send(secondTab, 'join-browser', { nonce:second.nonce });
+  assert.equal(failed.terminal, true);
+  assert.equal((await send(reborn, 'poll', { nonce:second.nonce })).phase, 'error');
+  const retry = await send(reborn, 'open-browser', { server });
+  assert.notEqual(retry.nonce, second.nonce);
+  assert.equal(opened.length, 3);
+  assert.equal((await send(secondTab, 'join-browser', { nonce:second.nonce })).empty, true);
 });

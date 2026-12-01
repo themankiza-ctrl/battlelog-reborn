@@ -2,7 +2,7 @@
 
 Ovaj direktorijum je koren repozitorijuma: `app.js` i `package.json` treba da
 budu odmah vidljivi na GitHubu. Sadrži kompletne izvore i gotove browser/server
-fajlove iz verzije 0.7.1. BF4 i BF6 su aktivni; BF1 ostaje work in progress.
+fajlove iz verzije 0.7.2. BF4 i BF6 su aktivni; BF1 ostaje work in progress.
 
 ## GitHub
 
@@ -58,7 +58,7 @@ ostaje sačuvan i dostupan aplikaciji posle redeploya. Ako je dostupan, postavi
 obećanje da hosting čuva stanje kroz zamenu kontejnera ili izvora. Sačuvaj
 SQLite bazu i `launcher-private.pem`; ne smeju biti u `public/`.
 6. Deploy, zatim proveri status Running, `/api/health`, `/bf4`, `/bf6/servers`,
-   registraciju/prijavu i da nalog ostaje dostupan posle restarta. Pre daljih
+   registraciju/prijavu i da nalog ostaje dostupan posle restarta. Na /api/health proveri verzije aplikacije i Bridge-a. Pre daljih
    redeploya napravi backup: `node scripts/backup.mjs`.
 
 Za promene environment podešavanja koristi **Redeploy**; običan Restart ih

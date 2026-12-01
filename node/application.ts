@@ -11,6 +11,8 @@ import { community } from '../battlelog/social/handler';
 import { launcher } from '../battlelog/launcher/handler';
 import { steamAccount } from '../battlelog/steam/handler';
 import api from '../battlelog/api';
+import { version } from '../package.json';
+import { version as bridgeVersion } from '../launcher/bridge/manifest.json';
 
 const downloads=createDownloads(config);
 const mime:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.ico':'image/x-icon','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.gif':'image/gif','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.mp4':'video/mp4','.zip':'application/zip','.txt':'text/plain; charset=utf-8'};
@@ -70,6 +72,7 @@ export async function dispatch(request:Request) {
   if(!['GET','POST','HEAD'].includes(request.method))return json({error:'Method not allowed'},405);
   if(path.startsWith('/api/rpc/')&&request.method!=='POST')return new Response('Use POST',{status:405,headers:{Allow:'POST'}});
   if(request.method==='POST'&&request.headers.get('origin')!==config.origin)return json({error:'Invalid request origin'},403);
+  if(path==='/api/health'&&request.method==='GET')return json({status:'ok',version,bridgeVersion});
   if(path==='/api/auth')return authentication(request);
   if(path==='/api/community')return community(request);
   if(path==='/api/launcher')return launcher(request);

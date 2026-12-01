@@ -6,6 +6,19 @@ import { useSettings } from './provider';
 import { type Game } from '../lib/games';
 import { MessageCircle, X, Send, Users, Shield } from 'lucide-react';
 import { useProfile } from '../queries/players';
+function messageContent(body: string) {
+    return body.split(/(https?:\/\/[^\s<>]+)/g).map((part, index) => {
+        if (index % 2 === 0) return part;
+        try {
+            const link = new URL(part);
+            if (link.origin === window.location.origin && !link.username && !link.password &&
+                !link.search && !link.hash && /^\/(bf4|bf6)\/community\/event\/[a-f0-9-]{36}$/.test(link.pathname)) {
+                return <Link key={index} className="underline" to={link.pathname}>View Squad Night</Link>;
+            }
+        } catch { /* Leave malformed URLs as message text. */ }
+        return part;
+    });
+}
 type Member = {
     id: string;
     handle: string;
@@ -163,7 +176,7 @@ export function CommunitySidebar() {
     {selected.profiles.bf4 && <><button className="text-xs text-accent underline" onClick={() => setShowActivity(v => !v)}>{showActivity ? 'Hide' : 'Check'} BF4 server</button>{showActivity && <FriendBattlelog name={selected.profiles.bf4}/>}</>}
     {chat.isPending ? <p>Loading messages…</p> : chat.isError ? <p role="alert">{chat.error.message}</p> : <>
     {(chat.data?.hasMore || older.length > 0) && <button disabled={busy} onClick={loadOlder}>Load older messages</button>}
-    <div className="chat-messages" aria-label="Conversation">{!all.length && <p className="text-dim">Start your conversation.</p>}{all.map(m => <div key={m.seq} className={'chat-bubble ' + (m.sender === me.id ? 'mine' : '')}><p>{m.body}</p><time dateTime={new Date(m.created).toISOString()}>{new Date(m.created).toLocaleString()}</time></div>)}</div>
+    <div className="chat-messages" aria-label="Conversation">{!all.length && <p className="text-dim">Start your conversation.</p>}{all.map(m => <div key={m.seq} className={'chat-bubble ' + (m.sender === me.id ? 'mine' : '')}><p>{messageContent(m.body)}</p><time dateTime={new Date(m.created).toISOString()}>{new Date(m.created).toLocaleString()}</time></div>)}</div>
     </>}
     <form onSubmit={async (e) => { e.preventDefault(); if (!draft.trim())
                     return; const body = draft.trim(); if (!nonce.current || nonce.current.body !== body || nonce.current.target !== selected.id)

@@ -1,5 +1,12 @@
 # Battlelog Reborn changes
 
+## 0.7.2
+
+- BF4 Bridge 0.4.1 removes a duplicate legacy click handler and creates a fresh request after a failed join. Server cards include an explicit manual Battlelog link.
+- BF6 restores the latest scoped Portal snapshot from SQLite after restart and labels it stale while the provider is unavailable. Saved BF6 server names remain searchable independently of the feed.
+- Squad Night extends BF4 and BF6 community events with a group, primary and backup servers, RSVPs, and a shareable event link. BF4 uses Bridge or official Battlelog; BF6 supports copying Portal experience and lobby codes.
+- The standalone /api/health endpoint reports the Reborn and Bridge versions for deployment checks.
+
 ## BF4 Bridge 0.4.0
 
 - Join server opens the selected Battlelog server in the current browser profile. The Bridge confirms the EA soldier on that tab and reports queue and launch events back to Reborn.

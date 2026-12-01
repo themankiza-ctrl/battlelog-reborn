@@ -8,6 +8,7 @@ import tailwind from '@tailwindcss/postcss';
 const root=fileURLToPath(new URL('../',import.meta.url));process.chdir(root);
 const esbuild=await import(process.env.REBORN_ESBUILD_MODULE||'esbuild');
 const packages=new Map();
+const { version } = JSON.parse(await readFile('package.json','utf8'));
 function notice(id){
   if(!id.includes('node_modules/'))return;
   let directory=dirname(resolve(root,id.split('?')[0]));
@@ -24,7 +25,7 @@ function notice(id){
 notice(join(root,'node_modules/tailwindcss/package.json'));
 notice(join(root,'node_modules/tw-animate-css/package.json'));
 await mkdir('server',{recursive:true});
-await esbuild.build({entryPoints:['node/application.ts'],outfile:'server/index.mjs',bundle:true,platform:'node',format:'esm',target:'node22.16',alias:{'cloudflare:workers':join(root,'runtime/env.mjs')},legalComments:'external',banner:{js:"import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);"},metafile:true}).then(result=>{Object.keys(result.metafile.inputs).forEach(notice);return writeFile('server/build-info.json',JSON.stringify({version:'0.7.1-cpanel.1',runtime:'node',bundled:true,inputs:Object.keys(result.metafile.inputs).length},null,2)+'\n');});
+await esbuild.build({entryPoints:['node/application.ts'],outfile:'server/index.mjs',bundle:true,platform:'node',format:'esm',target:'node22.16',alias:{'cloudflare:workers':join(root,'runtime/env.mjs')},legalComments:'external',banner:{js:"import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);"},metafile:true}).then(result=>{Object.keys(result.metafile.inputs).forEach(notice);return writeFile('server/build-info.json',JSON.stringify({version,runtime:'node',bundled:true,inputs:Object.keys(result.metafile.inputs).length},null,2)+'\n');});
 await rm('public/assets',{recursive:true,force:true});
 await clientBuild({root,configFile:false,publicDir:'public',plugins:[react(),{name:'reborn-notices',generateBundle(){for(const id of this.getModuleIds())notice(id);}}],css:{postcss:{plugins:[tailwind()]}},build:{outDir:'.build/client',emptyOutDir:true,target:'es2022',sourcemap:false}});
 await cp('.build/client','public',{recursive:true});

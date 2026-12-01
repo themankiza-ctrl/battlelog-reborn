@@ -13,7 +13,7 @@ function stream(surface='browser'){
 }
 test('status parser allowlists display fields and never accepts credentials or arbitrary phases',()=>{
  const value={channel:STATUS_CHANNEL,type:'status',bridge:'0.3.2',status:{phase:'queued',message:'Queue\n2',queue:2,nonce:'secret-nonce',token:'secret-token',proof:'secret-proof'}};
- const result=parseLaunchStatus(value);assert.equal(result.phase,'queued');assert.equal(result.message,'Queue 2');assert.equal(result.queue,2);assert.equal(parseLaunchStatus({...value,bridge:'0.4.0'}).phase,'queued');assert.equal(JSON.stringify(result).includes('secret'),false);
+ const result=parseLaunchStatus(value);assert.equal(result.phase,'queued');assert.equal(result.message,'Queue 2');assert.equal(result.queue,2);assert.equal(parseLaunchStatus({...value,bridge:'0.4.1'}).phase,'queued');assert.equal(JSON.stringify(result).includes('secret'),false);
  for(const change of [{channel:'other'},{type:'command'},{bridge:'malformed'},{status:{phase:'invented'}}])assert.equal(parseLaunchStatus({...value,...change}),null);
  assert.deepEqual(['idle','submitted','queued','connecting','loading','playing','error'].map(launchStage),[0,1,1,2,3,4,0]);
 });
@@ -38,4 +38,24 @@ test('extension publishes only display status and page messages cannot issue lau
  const before=messages.length;handlers.message({source:win,origin:'https://evil.test',data:{channel:STATUS_CHANNEL,type:'status-request'}});assert.equal(messages.length,before);
  handlers.message({source:win,origin:context.location.origin,data:{channel:STATUS_CHANNEL,type:'status-request',action:'cancel'}});assert.equal(messages.length,before+1);assert.equal(calls.length,1);
  handlers.message({source:win,origin:context.location.origin,data:{channel:STATUS_CHANNEL,type:'cancel',nonce:'private-nonce'}});assert.equal(calls.length,1);
+});
+
+test('one legacy launch click sends one watch message', async () => {
+  const clickHandlers = [];
+  const messages = [];
+  const token = Buffer.from(JSON.stringify({action:'join'})).toString('base64');
+  class Element {
+    closest(selector) { return selector.includes('reborn://ticket/') ? this : null; }
+    getAttribute() { return 'reborn://ticket/' + token; }
+  }
+  const context = {
+    Element, atob, setTimeout, clearTimeout,
+    location:{origin:'https://reborn.example'},
+    window:{postMessage(){},addEventListener(){}},
+    document:{querySelector:() => true, addEventListener(type,fn) { if (type === 'click') clickHandlers.push(fn); }},
+    chrome:{runtime:{id:'bridge',sendMessage:async message => { messages.push(message); return {error:'stop test polling'}; }}},
+  };
+  vm.runInNewContext(readFileSync('launcher/bridge/site.js','utf8'), context);
+  await Promise.all(clickHandlers.map(handle => handle({target:new Element()})));
+  assert.equal(messages.filter(message => message.action === 'watch').length, 1);
 });

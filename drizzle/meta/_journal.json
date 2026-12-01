@@ -78,6 +78,13 @@
       "when": 1794647706840,
       "tag": "0010_cute_blockbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796124659669,
+      "tag": "0011_squad_night_and_bf6_cache",
+      "breakpoints": true
     }
   ]
 }

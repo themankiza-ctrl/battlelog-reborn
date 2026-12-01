@@ -17,15 +17,19 @@ import {
 } from "../lib/normalize";
 import { BF4_PRESETS } from "../lib/bf4meta";
 import { recordSightings } from "../lib/soldiers";
-import { BF6ServerFeed, parseBF6Servers, type BF6FeedMeta } from "../lib/bf6-feed";
+import { BF6_FEED_URL, BF6ServerFeed, parseBF6Servers, type BF6FeedMeta } from "../lib/bf6-feed";
+import { bf6SnapshotStore } from "../lib/bf6-snapshot-store";
 
 let bf6Instance: { endpoint?: string; token?: string; service: BF6ServerFeed } | undefined;
 function bf6Feed() {
-  const bindings = env as { REBORN_BF6_FEED_URL?: string; REBORN_BF6_FEED_TOKEN?: string };
+  const bindings = env as typeof env & { REBORN_BF6_FEED_URL?: string; REBORN_BF6_FEED_TOKEN?: string };
   const endpoint = bindings.REBORN_BF6_FEED_URL?.trim() || undefined;
   const token = bindings.REBORN_BF6_FEED_TOKEN || undefined;
   if (!bf6Instance || bf6Instance.endpoint !== endpoint || bf6Instance.token !== token) {
-    try { bf6Instance = { endpoint, token, service: new BF6ServerFeed({ endpoint, token }) }; }
+    try {
+      const store = bindings.DB ? bf6SnapshotStore(bindings.DB, endpoint ?? BF6_FEED_URL, token) : undefined;
+      bf6Instance = { endpoint, token, service: new BF6ServerFeed({ endpoint, token, store }) };
+    }
     catch { throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "The BF6 feed is not configured correctly. Contact the site operator." }); }
   }
   return bf6Instance.service;
