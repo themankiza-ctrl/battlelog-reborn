@@ -1,21 +1,35 @@
 {
-  "release": "0.7.3-cpanel.1",
+  "release": "0.7.4-cpanel.1",
   "bridge_version": "0.4.2",
   "verified_on": "2026-12-01",
   "node": "24.22.3",
   "production_build": "passed",
   "typecheck": "passed",
   "test_suites": {
-    "cpanel": { "passed": 14, "failed": 0 },
-    "services": { "passed": 75, "failed": 0, "skipped": 1 },
-    "servers": { "passed": 70, "failed": 0 },
-    "analyst": { "passed": 8, "failed": 0 }
+    "cpanel": {
+      "passed": 14,
+      "failed": 0
+    },
+    "services": {
+      "passed": 78,
+      "failed": 0,
+      "skipped": 1
+    },
+    "servers": {
+      "passed": 70,
+      "failed": 0
+    },
+    "analyst": {
+      "passed": 8,
+      "failed": 0
+    }
   },
   "chromium": [
-    "Command Palette hotkey, focus restoration, BF4 map search with fixture, and weapon navigation",
-    "Mobile Loadout Lab route, archived weapon data, shared scenario and hit pattern",
-    "Launch Doctor deployment versions, simulated Bridge status and privacy-safe clipboard report"
+    "Homepage theme, widget order and visibility, column selection, reload, separate BF4 and BF6 settings, and reset",
+    "Mobile CFG import, duplicate settings, reference differences, edit, original and edited download, and undo",
+    "Second-screen server links, BF4 and BF6 provider fixtures, simulated cross-tab Bridge status and Battlescreen feed, fullscreen, cross-tab preferences and mobile layout"
   ],
   "windows_bf4_game_join_verified": false,
-  "cpanel_hosting_verified": false
+  "cpanel_hosting_verified": false,
+  "windows_live_battlescreen_verified": false
 }

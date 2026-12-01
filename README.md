@@ -1,4 +1,4 @@
-# Battlelog Reborn — cPanel / Node.js 0.7.3-cpanel.1
+# Battlelog Reborn — cPanel / Node.js 0.7.4-cpanel.1
 
 For **GitHub → cPanel AI App Hosting** (the Git/ZIP/MCP interface), start with
 **[DEPLOY-CPANEL.md](DEPLOY-CPANEL.md)**. This repository has `app.js` at its root
@@ -159,9 +159,9 @@ The main BF6 browser now uses a validated backend Portal feed with shared cachin
 
 Original main-project design, with server/browser recovery fixes. See docs/MAIN-APP-RECOVERY.md.
 
-## 0.7.3 changes
+## 0.7.4 changes
 
-See `CHANGELOG.md`. Version 0.7.3 adds search, Launch Doctor and Loadout Lab. Existing migrations run on startup. Back up `data/` before updating. BF6 Portal retrieval was verified through Node in 0.7.1; actual Windows/game joining remains unverified.
+See `CHANGELOG.md`. Version 0.7.4 adds a second-screen view, customizable homepages and BF4 config import under Settings. Existing migrations run on startup. Back up `data/` before updating. BF6 Portal retrieval was verified through Node in 0.7.1; actual Windows/game joining remains unverified.
 
 Combat Analyst adds private account-backed BF4/BF6 snapshots, weapon reports, sessions, free coaching and opt-in squad challenges. Optional model integration is not configured. See docs/COMBAT-ANALYST.md for setup, privacy and provider limits. BF1 remains work in progress.
 

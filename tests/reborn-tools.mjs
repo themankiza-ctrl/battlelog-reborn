@@ -63,3 +63,62 @@ test('Launch Doctor exports bounded versions and enums without identity or provi
   assert.equal(parseLaunchHealth({version:'my token here',bridgeVersion:'0.4.2'}), null);
   assert.match(launchDoctorReport({...status,battlelogTab:'unavailable'}, health).next, /Reopen the server/);
 });
+
+const { configDiff, configEntries, configExport, configFilename, decodeConfig } = await bundled('battlelog/web/lib/bf4-config.ts');
+const { DEFAULT_HOME_ORDER, homeLayoutKey, isDefaultHomeLayout, normalizeHomeLayout, normalizeScreenSettings } =
+  await bundled('battlelog/web/lib/dashboard-settings.ts');
+const { parseScreenReport, screenReport, SCREEN_REPORT_TTL } = await bundled('battlelog/web/lib/second-screen-status.ts');
+
+test('BF4 config import keeps comments and original bytes, and previews effective settings', () => {
+  const source = '\uFEFF# personal config\r\nRenderDevice.VSyncEnable 1\r\nrenderdevice.vsyncenable=0 // override\r\nGstAudio.SoundSystemSize 2\r\nGst.UserName "A // B" # display name\r\n';
+  const text = decodeConfig(new TextEncoder().encode(source).buffer);
+  const entries = configEntries(text);
+  const reference = configEntries('RenderDevice.VSyncEnable = 1\nGstAudio.SoundSystemSize 2\nGstInput.MouseSensitivity .25');
+  assert.equal(text, source);
+  assert.deepEqual(entries.get('renderdevice.vsyncenable'), { name:'renderdevice.vsyncenable', value:'0', line:3, copies:2 });
+  assert.equal(entries.get('gst.username').value, '"A // B"');
+  assert.deepEqual(Object.fromEntries(configDiff(entries,reference).map(row=>[row.key,row.state])), {
+    'gst.username':'added','gstaudio.soundsystemsize':'same','gstinput.mousesensitivity':'reference-only','renderdevice.vsyncenable':'changed',
+  });
+  assert.equal(configExport(text, text), source);
+  assert.equal(configExport(text, text.replaceAll('\r\n','\n').replace('=0','=1')), source.replace('=0','=1'));
+  assert.equal(configFilename('PROFSAVE_profile'), 'PROFSAVE_profile');
+  assert.equal(configFilename('AUX.cfg'), 'user.cfg');
+  assert.equal(configFilename('../../my file.cfg'), '_.._my_file.cfg');
+  assert.throws(()=>decodeConfig(Uint8Array.from([65,0,66]).buffer),/binary/);
+  assert.throws(()=>decodeConfig(Uint8Array.from([255,254,65,0]).buffer),/UTF-8/);
+  assert.throws(()=>decodeConfig(new ArrayBuffer(262145)),/256 KB/);
+});
+
+test('local layouts recover saved preferences and retain at least one homepage panel', () => {
+  const layout = normalizeHomeLayout({order:['favorites','favorites','constructor'],hidden:[...DEFAULT_HOME_ORDER],columns:1});
+  assert.equal(layout.order[0],'favorites');
+  assert.equal(layout.order.length,DEFAULT_HOME_ORDER.length);
+  assert.equal(layout.hidden.includes('multiplayer'),false);
+  assert.equal(layout.columns,1);
+  assert.equal(isDefaultHomeLayout(normalizeHomeLayout(null)),true);
+  assert.equal(isDefaultHomeLayout(layout),false);
+  assert.notEqual(homeLayoutKey('bf4'),homeLayoutKey('bf6'));
+  assert.deepEqual(normalizeScreenSettings({view:'battlelog',arrangement:'map-right',largeText:true},'bf4'), {
+    view:'battlelog',arrangement:'map-right',largeText:true,
+  });
+  assert.deepEqual(normalizeScreenSettings({view:'combined',arrangement:'map-right'},'bf6'), {
+    view:'status',arrangement:'map-left',largeText:false,
+  });
+});
+
+test('second-screen relay carries recent display-only Bridge reports', () => {
+  const report = parseLaunchStatus({channel:STATUS_CHANNEL,type:'status',bridge:'0.4.2',status:{
+    phase:'queued',queue:3,server:'test-server',serverName:'Test server',map:'Locker',persona:'private',message:'private',ticket:'private',
+  }},1000);
+  const value = screenReport(report,2000);
+  assert.deepEqual(value.status,{phase:'queued',queue:3,server:'test-server',serverName:'Test server',map:'Locker'});
+  const result = parseScreenReport({...value,status:{...value.status,persona:'private',message:'private'}},2000);
+  assert.equal(result.receivedAt,1000);
+  assert.equal(result.queue,3);
+  assert.doesNotMatch(JSON.stringify(result),/private/);
+  assert.equal(parseScreenReport(value,1000+SCREEN_REPORT_TTL),null);
+  assert.equal(parseScreenReport(value,999),null);
+  assert.equal(parseScreenReport({...value,status:{phase:'invalid'}},2000),null);
+  assert.equal(screenReport({...report,phase:'idle'},2000),null);
+});

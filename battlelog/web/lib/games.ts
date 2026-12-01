@@ -19,7 +19,7 @@ export interface GameInfo {
   cover: string;
 }
 
-const ALL = ["servers", "soldier", "weapons", "compare", "loadout-lab", "mechanics", "leaderboards", "databrowser", "ranks", "themes", "connections", "community", "analyst"];
+const ALL = ["servers", "soldier", "weapons", "compare", "loadout-lab", "mechanics", "leaderboards", "databrowser", "ranks", "themes", "settings", "second-screen", "connections", "community", "analyst"];
 
 export const GAMES: Record<Game, GameInfo> = {
   bf4: {
@@ -82,5 +82,7 @@ export const NAV: { section: string; label: string }[] = [
   { section: "databrowser", label: "Data Browser" },
   { section: "ranks", label: "Ranks" },
   { section: "themes", label: "Themes" },
+  { section: "settings", label: "Settings" },
+  { section: "second-screen", label: "Second Screen" },
   { section: "connections", label: "Connections" },
 ];

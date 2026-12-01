@@ -1,0 +1,119 @@
+import { useEffect, useRef, useState } from 'react';
+import { ExternalLink, Maximize, Minimize, Settings2 } from 'lucide-react';
+import { Link, useSearch } from 'wouter';
+import { BattlescreenViewer } from '../components/battlescreen-viewer';
+import { Panel } from '../components/bits';
+import { useScreenSettings } from '../components/layout-settings';
+import { useGame } from '../components/provider';
+import { useSecondScreenStatus } from '../hooks/use-second-screen-status';
+import { GAMES } from '../lib/games';
+import { bf6FeedView } from '../lib/server-feed';
+import type { ScreenSettings } from '../lib/dashboard-settings';
+import { useServerDetail } from '../queries/servers';
+
+const arrangements = {
+  'map-left': 'lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]',
+  'map-right': 'lg:grid-cols-[minmax(280px,1fr)_minmax(0,2fr)]',
+  stacked: '',
+};
+
+export default function SecondScreenPage() {
+  const game = useGame();
+  return <SecondScreen key={game} />;
+}
+
+function SecondScreen() {
+  const game = useGame(), settingsRef = useRef<HTMLElement>(null);
+  const [settings, save] = useScreenSettings(game);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [error, setError] = useState('');
+  const status = useSecondScreenStatus(game);
+  const search = useSearch();
+  const requested = new URLSearchParams(search).get('server');
+  const serverId = requested && /^[a-z0-9][\w.:-]{0,79}$/i.test(requested) ? requested
+    : !requested && status?.server && /^[a-f0-9-]{36}$/i.test(status.server) ? status.server : null;
+  const trackedStatus = !requested || status?.server.toLowerCase() === serverId?.toLowerCase() ? status : null;
+  const server = useServerDetail(game, settings.view !== 'battlelog' ? serverId : null, 30_000);
+  const feedView = game === 'bf6' ? bf6FeedView(server.data?.feed, server.isError, Date.now()) : null;
+  const row = feedView?.expired ? null : server.data?.server;
+
+  useEffect(() => {
+    const update = () => setFullscreen(document.fullscreenElement === settingsRef.current);
+    document.addEventListener('fullscreenchange', update);
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
+
+  async function toggleFullscreen() {
+    setError('');
+    try {
+      if (fullscreen) await document.exitFullscreen();
+      else if (settingsRef.current?.requestFullscreen) await settingsRef.current.requestFullscreen();
+      else setError('Use your browser’s fullscreen controls.');
+    } catch {
+      setError('Fullscreen is unavailable. The second-screen view is still open.');
+    }
+  }
+
+  return <main ref={settingsRef} className="reborn-second-screen min-h-dvh bg-panel2 text-ink">
+    <div className="mx-auto max-w-[1480px] space-y-4 p-3 sm:p-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <div>
+          <p className="font-display text-xs uppercase tracking-wider text-accent">{GAMES[game].name}</p>
+          <h1 className="font-display text-2xl uppercase sm:text-3xl">Second screen</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link className="btn" to={`/${game}`}>Back to Reborn</Link>
+          <a className="btn" href={`/${game}/settings?tab=screen`} target="_blank" rel="noopener noreferrer"><Settings2 size={14}/> Settings</a>
+          <button className="btn btn-accent" type="button" onClick={() => void toggleFullscreen()}>
+            {fullscreen ? <Minimize size={15}/> : <Maximize size={15}/>}
+            {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+          </button>
+        </div>
+      </header>
+      <div className="flex flex-wrap items-center gap-3 text-sm text-dim">
+        {game === 'bf4' && <label className="flex flex-wrap items-center gap-2">View
+          <select className="bl-input" value={settings.view}
+            onChange={event => save({ ...settings, view: event.target.value as ScreenSettings['view'] })}>
+            <option value="combined">Battlescreen and status</option>
+            <option value="battlelog">Battlescreen only</option>
+            <option value="status">Status only</option>
+          </select>
+        </label>}
+        <span>Move this window to your other monitor, then choose Fullscreen.</span>
+      </div>
+      {error && <p role="alert" className="text-sm text-dim">{error}</p>}
+      <div className={'grid grid-cols-1 items-start gap-4 ' + (settings.view === 'combined' ? arrangements[settings.arrangement] : '')}>
+        {settings.view !== 'status' && <BattlescreenViewer />}
+        {settings.view !== 'battlelog' && <div className={'min-w-0 space-y-4 ' +
+          (settings.view === 'combined' && settings.arrangement === 'map-right' ? 'lg:order-first' : '')}>
+          <Panel title="Server status" bodyClass="space-y-3 p-4 sm:p-5">
+            <div className={settings.largeText ? 'text-2xl' : 'text-lg'}>
+              <strong className="break-words">{row?.name || trackedStatus?.serverName || (requested ? 'Selected server' : 'No server selected')}</strong>
+            </div>
+            {(row?.map || trackedStatus?.map) && <p className={settings.largeText ? 'text-lg' : 'text-sm'}>{row?.map || trackedStatus?.map}</p>}
+            {row && <dl className="grid grid-cols-2 gap-3 border-y border-line py-3">
+              <div><dt className="text-xs text-dim">Players</dt><dd>{row.countsKnown?.players === false ? '—' : row.players}{row.countsKnown?.maxPlayers === false || row.maxPlayers < 1 ? '' : ' / ' + row.maxPlayers}</dd></div>
+              <div><dt className="text-xs text-dim">Mode</dt><dd>{row.mode || '—'}</dd></div>
+            </dl>}
+            {serverId && server.isFetching && <p className="text-xs text-dim">Checking server data…</p>}
+            {feedView?.feed?.state === 'unavailable'
+              ? <p className="text-sm text-dim">{feedView.feed.message || 'Portal data is unavailable.'}</p>
+              : server.isError && <p className="text-sm text-dim">The provider could not refresh this server.</p>}
+            {feedView?.feed?.state === 'stale' && <p className="text-sm text-dim">Saved Portal snapshot
+              {feedView.feed.fetchedAt ? ' · ' + new Date(feedView.feed.fetchedAt).toLocaleTimeString() : ''}</p>}
+            <Link className="btn" to={`/${game}/servers`}>Server browser <ExternalLink size={13}/></Link>
+          </Panel>
+          {game === 'bf4' && <Panel title="Bridge status" bodyClass="space-y-2 p-4 sm:p-5">
+            {trackedStatus ? <>
+              <p className={settings.largeText ? 'text-xl' : 'text-base'}>{trackedStatus.phase === 'playing' ? 'Game ready' : trackedStatus.phase.replace(/^./, letter => letter.toUpperCase())}
+                {trackedStatus.queue ? ` · Queue #${trackedStatus.queue}` : ''}</p>
+              <p className="text-xs text-dim">Last report from another Reborn tab · {new Date(trackedStatus.receivedAt).toLocaleTimeString()}</p>
+            </> : <p className="text-sm text-dim">{requested
+              ? 'Start a Bridge join for this server in another Reborn tab to see its status.'
+              : 'Open a BF4 server with Bridge in another Reborn tab in this browser.'}</p>}
+          </Panel>}
+        </div>}
+      </div>
+    </div>
+  </main>;
+}

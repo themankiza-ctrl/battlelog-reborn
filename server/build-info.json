@@ -1,5 +1,5 @@
 {
-  "version": "0.7.3-cpanel.1",
+  "version": "0.7.4-cpanel.1",
   "runtime": "node",
   "bundled": true,
   "inputs": 284

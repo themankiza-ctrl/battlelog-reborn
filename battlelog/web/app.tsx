@@ -24,6 +24,8 @@ const Ranks = lazy(() => import("./pages/ranks"));
 const Themes = lazy(() => import("./pages/themes"));
 const LauncherPage = lazy(() => import("./pages/launcher"));
 const Battlescreen = lazy(() => import("./pages/battlescreen"));
+const SettingsPage = lazy(() => import("./pages/settings"));
+const SecondScreen = lazy(() => import("./pages/second-screen"));
 const Connections = lazy(() => import("./pages/connections"));
 const NotFound = lazy(() => import("./pages/not-found"));
 
@@ -34,6 +36,8 @@ function GameRoutes() {
     <Switch>
       <Route path="/:game" component={Home} />
       <Route path="/:game/battlescreen" component={Battlescreen} />
+      <Route path="/:game/second-screen" component={SecondScreen} />
+      <Route path="/:game/settings" component={SettingsPage} />
       <Route path="/:game/connections" component={Connections} />
       <Route path="/:game/community" component={CommunityHub} />
       <Route path="/:game/community/event/:eventId" component={CommunityHub} />
