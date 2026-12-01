@@ -82,6 +82,7 @@ test('browser join opens the selected BF4 tab and needs confirmation in that exa
   let ready = false;
   let refuseJoin = false;
   const opened = [];
+  let tabUrl = page;
   const focused = [];
   const executed = [];
   const api = {
@@ -93,12 +94,13 @@ test('browser join opens the selected BF4 tab and needs confirmation in that exa
     tabs: {
       create: async properties => { opened.push(properties); return { id: opened.length + 6 }; },
       update: async id => { focused.push(id); },
+      get: async () => { if (!tabUrl) throw new Error('Tab closed'); return { url:tabUrl }; },
     },
     scripting: {
       executeScript: async ({ target, args }) => {
         executed.push({ target, args });
         if (args[1] === 'inspect') {
-          return [{ result: ready ? { ready: true, persona: 'EA-Soldier' } : { error: 'Sign in to EA' } }];
+          return [{ result: ready ? { ready: true, persona: 'EA-Soldier' } : { error: 'Sign in to EA', issue:'ea-sign-in' } }];
         }
         if (args[1] === 'join' && refuseJoin) return [{ result: { error:'EA sign-in expired' } }];
         return [{ result: args[1] === 'join' ? { submitted: true, phase: 'submitted' } : { phase: 'queued', queue: 2 } }];
@@ -116,10 +118,17 @@ test('browser join opens the selected BF4 tab and needs confirmation in that exa
   assert.deepEqual(opened, [{ url: page, openerTabId: 9 }]);
   assert.equal((await send(reborn, 'open-browser', { server })).nonce, nonce);
   assert.deepEqual(focused, [7]);
+  assert.deepEqual(await send(reborn, 'diagnose'), {battlelogTab:'opened'});
+  assert.deepEqual(await send({...reborn,documentId:'other-document'}, 'diagnose'), {battlelogTab:null});
   assert.deepEqual(await send({ ...official, tab: { id: 10 } }, 'inspect-browser'), { empty: true });
   assert.deepEqual(await send({ ...official, url: page.replace(server, crypto.randomUUID()) }, 'inspect-browser'), { empty: true });
   assert.ok((await send(official, 'join-browser', { nonce })).error);
   assert.match((await send(official, 'inspect-browser')).error, /Sign in/);
+  assert.equal((await send(reborn,'poll',{nonce})).issue,'ea-sign-in');
+  assert.deepEqual(await send(reborn, 'diagnose'), {battlelogTab:'checked'});
+  tabUrl = null;
+  assert.deepEqual(await send(reborn, 'diagnose'), {battlelogTab:'unavailable'});
+  tabUrl = page;
 
   ready = true;
   const afterLogin = { ...official, documentId: 'after-login' };

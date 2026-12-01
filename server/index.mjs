@@ -222,7 +222,7 @@ function makeZip(entries) {
 var manifest_default = {
   manifest_version: 3,
   name: "Reborn BF4 Join Bridge",
-  version: "0.4.1",
+  version: "0.4.2",
   description: "BF4 server joins, launch and queue status, and a scoped Battlescreen connection fix.",
   minimum_chrome_version: "116",
   permissions: [
@@ -334,6 +334,7 @@ Developed by KizaTheMan. Inspired by Better Battlelog.\r
   const bridge = makeZip(entries), launcher2 = makeZip([...windows, ...entries]);
   return /* @__PURE__ */ new Map([
     [`/downloads/Reborn-BF4-Join-Bridge-beta-${manifest_default.version}.zip`, bridge],
+    ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.1.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.0.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.3.2.zip", bridge],
     ["/downloads/RebornLauncher-BF4-beta-0.3.2.zip", launcher2]
@@ -27308,10 +27309,10 @@ var app = createApp(router);
 var api_default = app;
 
 // package.json
-var version3 = "0.7.2-cpanel.1";
+var version3 = "0.7.3-cpanel.1";
 
 // launcher/bridge/manifest.json
-var version4 = "0.4.1";
+var version4 = "0.4.2";
 
 // node/application.ts
 var downloads = createDownloads(config);

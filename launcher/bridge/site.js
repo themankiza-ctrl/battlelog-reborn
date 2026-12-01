@@ -7,12 +7,31 @@
     const status={phase:last.phase||'idle',queue:Number.isSafeInteger(last.queue)&&last.queue>0?last.queue:null};
     for(const key of ['server','serverName','map','persona'])status[key]=typeof last[key]==='string'?last[key].replace(/[\x00-\x1f]/g,' ').slice(0,160):'';
     status.message=String(last.error||last.message||'Join Bridge connected.').replace(/[\x00-\x1f]/g,' ').slice(0,240);
+    if (['waiting','opened','checked','unavailable'].includes(last.battlelogTab)) status.battlelogTab=last.battlelogTab;
+    if (['ea-sign-in','bf4-soldier','battlelog-unready','plugin-free','battlelog-busy','tab-lost'].includes(last.issue)) status.issue=last.issue;
     if(last.error)status.phase='error';
-    window.postMessage({channel,type:'status',bridge:'0.4.1',status},location.origin);
+    window.postMessage({channel,type:'status',bridge:'0.4.2',status},location.origin);
   }
-  window.addEventListener('message',e=>{if(e.source===window&&e.origin===location.origin&&e.data?.channel===channel&&e.data?.type==='status-request')publish();});
+  let lastCheck = -Infinity;
+  window.addEventListener('message', async event => {
+    if (event.source !== window || event.origin !== location.origin || event.data?.channel !== channel) return;
+    if (event.data.type === 'status-request') return publish();
+    if (event.data.type !== 'doctor-request') return;
+    publish();
+    const now = Date.now();
+    if (now - lastCheck < 1500) return;
+    lastCheck = now;
+    const turn = generation;
+    try {
+      const result = await chrome.runtime.sendMessage({ action: 'diagnose' });
+      if (turn === generation && !result?.error) {
+        last = { ...last, battlelogTab: result?.battlelogTab ?? null };
+        publish();
+      }
+    } catch { /* Existing status remains available. */ }
+  });
   function make(){if(hasDock())return;if(panel&&!closed)return;closed=false;panel=globalThis.RebornPanel03({onClose(){closed=true;generation++;clearTimeout(pollTimer);},onCancel:cancel});}
-  function draw(r){last={...last,...(r.phase?{error:null}:{}),...r};if(hasDock()){panel?.remove();panel=null;}else panel?.render(last);publish();}
+  function draw(r){last={...last,...(r.phase?{error:null,issue:null}:{}),...r};if(hasDock()){panel?.remove();panel=null;}else panel?.render(last);publish();}
   async function poll(turn){
     if(closed||!nonce||turn!==generation)return;
     try{

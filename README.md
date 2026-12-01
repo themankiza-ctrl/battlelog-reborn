@@ -1,4 +1,4 @@
-# Battlelog Reborn — cPanel / Node.js 0.7.2-cpanel.1
+# Battlelog Reborn — cPanel / Node.js 0.7.3-cpanel.1
 
 For **GitHub → cPanel AI App Hosting** (the Git/ZIP/MCP interface), start with
 **[DEPLOY-CPANEL.md](DEPLOY-CPANEL.md)**. This repository has `app.js` at its root
@@ -54,6 +54,16 @@ selected website section, not verified gameplay. EA credentials remain in
 the EA client / official Battlelog. External Battlelog, GameTools and sym.gg
 services remain dependencies for live data.
 
+## Search and tools
+
+- Press Ctrl+K or Command+K to open search. Pick a game or type a prefix such
+  as `BF4 Locker`, `BF6 weapon M4`, or `soldier exact-name`.
+- Use `/bf4/launch-doctor` to check Bridge 0.4.2 and the current tab's last join.
+  Copied reports contain the versions, stage and diagnostic codes.
+- Open `/bf4/loadout-lab` or `/bf6/loadout-lab`, add weapons and choose target
+  health, hit pattern and range. Shared links include the scenario. Estimates
+  are based on the archived game data shown below the comparison.
+
 ## Database, keys and updates
 
 First startup creates `data/reborn.sqlite`, applies the SQL
@@ -101,7 +111,7 @@ node scripts/configure.mjs https://your-domain.example
 
 ## BF4 Bridge on your domain
 
-Open `/bf4/launcher` on your running Reborn site to download Bridge 0.4.1.
+Open `/bf4/launcher` on your running Reborn site to download Bridge 0.4.2.
 Extract it and load the RebornJoinBridge folder through **Load unpacked** in
 Chrome or Edge. Sign in to Battlelog in that same browser profile. From the
 Reborn BF4 server browser, select **Join server**, then check and confirm your
@@ -149,9 +159,9 @@ The main BF6 browser now uses a validated backend Portal feed with shared cachin
 
 Original main-project design, with server/browser recovery fixes. See docs/MAIN-APP-RECOVERY.md.
 
-## 0.7.2 changes
+## 0.7.3 changes
 
-See `CHANGELOG.md`. Version 0.7.2 adds one migration for Squad Night and the BF6 snapshot cache. Migrations run on startup. Back up `data/` before updating. BF6 Portal retrieval was verified through Node in 0.7.1; actual Windows/game joining remains unverified.
+See `CHANGELOG.md`. Version 0.7.3 adds search, Launch Doctor and Loadout Lab. Existing migrations run on startup. Back up `data/` before updating. BF6 Portal retrieval was verified through Node in 0.7.1; actual Windows/game joining remains unverified.
 
 Combat Analyst adds private account-backed BF4/BF6 snapshots, weapon reports, sessions, free coaching and opt-in squad challenges. Optional model integration is not configured. See docs/COMBAT-ANALYST.md for setup, privacy and provider limits. BF1 remains work in progress.
 

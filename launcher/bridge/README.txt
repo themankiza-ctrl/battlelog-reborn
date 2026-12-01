@@ -1,4 +1,4 @@
-REBORN BF4 JOIN BRIDGE — BETA 0.4.1
+REBORN BF4 JOIN BRIDGE — BETA 0.4.2
 Developer: KizaTheMan. Inspired by Better Battlelog.
 
 1. Extract the ZIP. In Chrome or Edge, open the Extensions page, enable
@@ -11,7 +11,8 @@ Developer: KizaTheMan. Inspired by Better Battlelog.
 
 The browser opens the selected server without pairing a Windows companion.
 The extension only offers its join panel in the exact Battlelog tab it opened.
-It displays the local queue and launch events on both pages. Use official
+It displays the local queue and launch events on both pages. Open Launch Doctor
+in Reborn for the Bridge version, tab check and copyable diagnostics. Use official
 Battlelog controls for EA sign-in, launch prompts and server passwords.
 
 To update, remove the previous unpacked extension or replace the original
@@ -31,7 +32,7 @@ Only ws://<official-client-ip>:<official-client-port>/battlescreen is relayed. T
 A browser local-network permission prompt may appear. Allow only the requested game connection; never disable browser security or the firewall as a workaround. If no map appears, verify the game/account, leave and reopen Battlescreen, and check Battlelog's own errors. The feature depends on the game exposing its Battlescreen endpoint and has NOT been tested with a real Windows match. Reborn can display the official tab through its local, user-selected Battlescreen viewer. This is a tab mirror, not a replacement map renderer.
 
 NATIVE REBORN GAME BAR — NEW IN 0.3.2
-The Reborn homepage now has a persistent bottom dock. The bridge sends only phase, message, selected server, map, soldier display name and queue position to the dock. Site messages can request a display refresh only; they cannot join, cancel, open sockets or access secrets. The official-tab panel retains queue cancellation. Four progress segments represent reported launch stages, not a percentage. A game-ready report is the last reported state, not continuous in-game presence. Refresh both pages after updating.
+The Reborn homepage now has a persistent bottom dock. The bridge sends only phase, message, selected server, map, soldier display name and queue position to the dock. Site messages can request a display refresh or check the current tracked Battlelog tab. Join and queue actions stay in the extension. The official-tab panel retains queue cancellation. Four progress segments represent reported launch stages, not a percentage. A game-ready report is the last reported state, not continuous in-game presence. Refresh both pages after updating.
 
 ON-SITE BATTLESCREEN VIEWER
 Open /bf4/battlescreen on Reborn. While BF4 runs, open the official Battlescreen map, return to Reborn and choose that browser tab using Show Battlescreen here. Browser permission is requested per session. It uses a local video stream with no audio, recording or upload; controls remain in the official tab. Stop sharing or leave the page to release the stream. Requires a desktop browser supporting tab capture; if unavailable, use the official map directly.

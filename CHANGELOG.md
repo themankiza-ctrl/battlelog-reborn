@@ -1,5 +1,11 @@
 # Battlelog Reborn changes
 
+## 0.7.3
+
+- Search from any page using the header or Ctrl+K / Command+K. Search across game sections for pages, weapons, live servers and BF4 maps, and exact soldier names.
+- Launch Doctor shows the expected and detected BF4 Bridge versions, Battlelog tab checks and a copyable diagnostic report without account or server details.
+- Loadout Lab adds shareable target health, hit patterns, distance and optional flight time to the existing comparison data. Results identify the fastest modeled time at the chosen range and flag reloads.
+
 ## 0.7.2
 
 - BF4 Bridge 0.4.1 removes a duplicate legacy click handler and creates a fresh request after a failed join. Server cards include an explicit manual Battlelog link.

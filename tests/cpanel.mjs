@@ -67,13 +67,13 @@ test('production Node entry serves pages and protects account/chat/launcher boun
   const rpc=cookie=>createORPCClient(new RPCLink({url:base+'/api/rpc',headers:{Origin:origin,...(cookie?{Cookie:cookie}:{})}}));
   let alice,bob,charlie,aliceMember,bobMember,privateTracker,squadNight;
   await t.test('all game pages, nested routes, scripts and video ranges are served',async()=>{
-    for(const path of ['/','/bf4','/bf4/servers','/bf4/analyst','/bf4/soldier/KizaTheMan','/bf4/soldier/Player.Name','/bf1','/bf1/servers','/bf6','/bf6/servers','/bf6/analyst']){
+    for(const path of ['/','/bf4','/bf4/servers','/bf4/analyst','/bf4/launch-doctor','/bf4/loadout-lab','/bf4/soldier/KizaTheMan','/bf4/soldier/Player.Name','/bf1','/bf1/servers','/bf6','/bf6/servers','/bf6/analyst','/bf6/loadout-lab']){
       const response=await request(path);assert.equal(response.status,200,path);assert.match(await response.text(),/id="root"/);
     }
     const html=await (await request('/')).text();const script=/src="([^"]+\.js)"/.exec(html)[1];
     assert.equal((await request(script)).status,200);
     for(const path of ['/app.js','/.env','/data/reborn.sqlite','/server/index.mjs','/runtime/config.mjs','/package.json','/%2eenv','/fonts/../../.env'])assert.notEqual((await request(path)).status,200,path);
-    const health=await request('/api/health');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',version:'0.7.2-cpanel.1',bridgeVersion:'0.4.1'});
+    const health=await request('/api/health');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',version:'0.7.3-cpanel.1',bridgeVersion:'0.4.2'});
     const range=await fetch(base+'/bl/bg-video.mp4',{headers:{Range:'bytes=0-99'}});assert.equal(range.status,206);assert.equal((await range.arrayBuffer()).byteLength,100);
     assert.equal((await fetch(base+'/bl/bg-video.mp4',{method:'HEAD'})).status,200);
   });
@@ -149,11 +149,11 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     assert.equal((await (await request('/api/steam',null,alice)).json()).syncConfigured,false);
     const device=crypto.randomUUID();const response=await request('/api/launcher',{action:'pair',device,challenge:'a'.repeat(64),name:'Test PC'},alice);assert.equal(response.status,200);
     const ticket=(await response.json()).url.slice('reborn://ticket/'.length).split('.');assert.equal(JSON.parse(Buffer.from(ticket[0],'base64url')).site,origin);
-    const bridge=Buffer.from(await (await request('/downloads/Reborn-BF4-Join-Bridge-beta-0.4.1.zip')).arrayBuffer());
+    const bridge=Buffer.from(await (await request('/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip')).arrayBuffer());
     const bundle=Buffer.from(await (await request('/downloads/RebornLauncher-BF4-beta-0.3.2.zip')).arrayBuffer());
     const bridgeFile=join(data,'bridge.zip'),launcherFile=join(data,'launcher.zip');
     const {writeFileSync}=await import('node:fs');writeFileSync(bridgeFile,bridge);writeFileSync(launcherFile,bundle);
-    const inspection=JSON.parse(execFileSync('python3',['-c',`import json,zipfile,sys\nb=zipfile.ZipFile(sys.argv[1]);w=zipfile.ZipFile(sys.argv[2]);assert b.testzip() is None;assert w.testzip() is None\nt=b.read('RebornJoinBridge/trust.js').decode();m=json.loads(b.read('RebornJoinBridge/manifest.json'));r=json.loads(w.read('release.json'))\nassert ${JSON.stringify(origin)} in t\nassert not any(n.endswith('.exe') for n in w.namelist())\nassert 'BUILD-AND-RUN.cmd' in w.namelist()\nassert not any('https://battlelog-reborn.validibis.chatgpt.site' in b.read(n).decode() for n in b.namelist())\nassert ${JSON.stringify(origin+'/*')} in m['host_permissions'];assert m['version']=='0.4.1'\nassert ${JSON.stringify(origin)} in w.read('RebornLauncher/TrustedSite.cs').decode()\nprint(json.dumps(r))`,bridgeFile,launcherFile],{encoding:'utf8'}));
+    const inspection=JSON.parse(execFileSync('python3',['-c',`import json,zipfile,sys\nb=zipfile.ZipFile(sys.argv[1]);w=zipfile.ZipFile(sys.argv[2]);assert b.testzip() is None;assert w.testzip() is None\nt=b.read('RebornJoinBridge/trust.js').decode();m=json.loads(b.read('RebornJoinBridge/manifest.json'));r=json.loads(w.read('release.json'))\nassert ${JSON.stringify(origin)} in t\nassert not any(n.endswith('.exe') for n in w.namelist())\nassert 'BUILD-AND-RUN.cmd' in w.namelist()\nassert not any('https://battlelog-reborn.validibis.chatgpt.site' in b.read(n).decode() for n in b.namelist())\nassert ${JSON.stringify(origin+'/*')} in m['host_permissions'];assert m['version']=='0.4.2'\nassert ${JSON.stringify(origin)} in w.read('RebornLauncher/TrustedSite.cs').decode()\nprint(json.dumps(r))`,bridgeFile,launcherFile],{encoding:'utf8'}));
     assert.equal(verify('RSA-SHA256',Buffer.from(ticket[0]),{key:inspection.public_key,format:'jwk'},Buffer.from(ticket[1],'base64url')),true);
     assert.equal((await request('/api/launcher',{action:'launch',game:'bf4',store:'ea',device},bob)).status,403);
     assert.equal((await request('/api/launcher',{action:'join',game:'bf4',store:'ea',device,server:crypto.randomUUID()},alice)).status,200);
