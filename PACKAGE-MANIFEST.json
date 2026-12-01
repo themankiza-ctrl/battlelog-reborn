@@ -1,5 +1,5 @@
 {
-  "release": "0.7.4-cpanel.1",
+  "release": "0.7.5-cpanel.1",
   "developer": "KizaTheMan",
   "node_minimum": "22.16.0 (22.x) or 24+",
   "runtime_dependencies_bundled": true,
@@ -7,13 +7,13 @@
   "private_credentials_included": false,
   "existing_hosted_accounts_included": false,
   "windows_launcher": "domain-specific source + build script",
-  "build_date": "2026-12-01",
-  "base_source_commit": "aa2bb62571eb72e79af1bc9f9498f0892238fbe7",
-  "adaptation": "Second screen with BF4 Battlescreen and Bridge status, per-game home layouts and device-local BF4 config import",
+  "build_date": "2026-12-02",
+  "base_source_commit": "d0354787e9f3080c79ad191378d61fc53580a342",
+  "adaptation": "Saved loadout cards, weapon history, unlock reminders and the second-screen loadout view",
   "bf6_feed": "Live public GameTools Portal retrieval verified in Node on 2026-11-14; availability can vary",
   "combat_analyst": "Account snapshots, weapon tracking, sessions, opt-in challenges; optional model unconfigured",
   "distribution": "GitHub-ready repository root / cPanel AI App Hosting ZIP",
-  "prepared_on": "2026-12-01",
+  "prepared_on": "2026-12-02",
   "hosting_deployed": false,
   "deploy_instructions": "DEPLOY-CPANEL.md"
 }
