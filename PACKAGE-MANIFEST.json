@@ -1,5 +1,5 @@
 {
-  "release": "0.7.6-cpanel.1",
+  "release": "0.7.7-cpanel.1",
   "developer": "KizaTheMan",
   "node_minimum": "22.16.0 (22.x) or 24+",
   "runtime_dependencies_bundled": true,
@@ -8,8 +8,8 @@
   "existing_hosted_accounts_included": false,
   "windows_launcher": "domain-specific source + build script",
   "build_date": "2026-12-03",
-  "base_source_commit": "ea9c9daaffb3ed2027ef0f818ba93b1e129812de",
-  "adaptation": "BF4 Battlescreen reconnect, saved framing, and fullscreen controls",
+  "base_source_commit": "ad093ca584437e2c8a7efc9765da599a032fef0b",
+  "adaptation": "Auto-collapsing launcher and scrollable server details",
   "bf6_feed": "Live public GameTools Portal retrieval verified in Node on 2026-11-14; availability can vary",
   "combat_analyst": "Account snapshots, weapon tracking, sessions, opt-in challenges; optional model unconfigured",
   "distribution": "GitHub-ready repository root / cPanel AI App Hosting ZIP",

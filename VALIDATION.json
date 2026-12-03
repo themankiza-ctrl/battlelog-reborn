@@ -1,5 +1,5 @@
 {
-  "release": "0.7.6-cpanel.1",
+  "release": "0.7.7-cpanel.1",
   "bridge_version": "0.4.2",
   "verified_on": "2026-12-03",
   "node": "24.22.3",
@@ -25,9 +25,9 @@
     }
   },
   "chromium": [
-    "Battlescreen wheel zoom, pointer panning, saved framing on reload and reset",
-    "Simulated tab-share interruption, cancellation and reconnect in fullscreen",
-    "Fullscreen control auto-hide, pointer reveal, server status fixture and narrow viewport"
+    "Launcher hover, idle collapse, collapse while scrolling, keyboard activation and Escape, compact queue report and touch activation",
+    "Desktop server details scroll and hit testing of the last link, with mobile page scrolling",
+    "Battlescreen viewer regression: captured-tab reconnect, saved framing, fullscreen and narrow viewport"
   ],
   "windows_bf4_game_join_verified": false,
   "cpanel_hosting_verified": false,
