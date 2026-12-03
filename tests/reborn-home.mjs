@@ -6,6 +6,7 @@ import vm from 'node:vm';
 async function load(file){const source=transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ModuleKind.ESNext,target:ScriptTarget.ES2022}}).outputText;return import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));}
 const {parseLaunchStatus,launchStage,STATUS_CHANNEL}=await load('battlelog/web/lib/launch-status.ts');
 const {createTabMirror}=await load('battlelog/web/lib/tab-mirror.ts');
+const {normalizeMapFrame,panLimits}=await load('battlelog/web/lib/battlescreen-frame.ts');
 const flush=()=>new Promise(r=>setImmediate(r));
 function stream(surface='browser'){
  const tracks=[{stopped:false,stop(){this.stopped=true;},getSettings:()=>({displaySurface:surface}),addEventListener(_event,cb){this.ended=cb;}},{stopped:false,stop(){this.stopped=true;}}];
@@ -26,8 +27,31 @@ test('tab mirror rejects screen/window capture and late permissions cannot resta
  const screen=stream('monitor');const rejected=createTabMirror(async()=>screen,()=>assert.fail('No media should attach'));await assert.rejects(()=>rejected.start(),/browser tab/);assert.ok(screen.tracks.every(t=>t.stopped));rejected.dispose();
  let resolve;const late=stream(),values=[];const mirror=createTabMirror(()=>new Promise(r=>resolve=r),s=>values.push(s));const pending=mirror.start();mirror.dispose();resolve(late);assert.equal(await pending,false);assert.ok(late.tracks.every(t=>t.stopped));assert.equal(values.length,0);
 });
-test('browser Stop sharing clears the local viewer',async()=>{
- const next=stream(),values=[];const mirror=createTabMirror(async()=>next,s=>values.push(s));await mirror.start();next.tracks[0].ended();assert.equal(values.at(-1),null);assert.ok(next.tracks.every(t=>t.stopped));mirror.dispose();
+test('interrupted sharing can reconnect and manual stop has no interruption reason',async()=>{
+ const one=stream(),two=stream(),values=[];
+ let selected=one;
+ const mirror=createTabMirror(async()=>selected,(value,reason)=>values.push([value,reason]));
+ await mirror.start();
+ one.tracks[0].ended();
+ assert.deepEqual(values.at(-1),[null,'ended']);
+ assert.ok(one.tracks.every(track=>track.stopped));
+ selected=two;
+ await mirror.start();
+ one.tracks[0].ended();
+ assert.equal(values.at(-1)[0],two);
+ mirror.stop();
+ assert.deepEqual(values.at(-1),[null,undefined]);
+ assert.ok(two.tracks.every(track=>track.stopped));
+ mirror.dispose();
+});
+test('saved map framing is normalized and panning is limited to the visible video',()=>{
+ assert.deepEqual(normalizeMapFrame({zoom:99,x:4,y:-2}),{zoom:3,x:1,y:-1});
+ assert.deepEqual(normalizeMapFrame({zoom:0,x:.5,y:-.5}),{zoom:1,x:0,y:0});
+ assert.deepEqual(normalizeMapFrame({zoom:NaN}),{zoom:1,x:0,y:0});
+ const video={width:1600,height:900};
+ assert.deepEqual(panLimits({width:800,height:450},video,2),{x:400,y:225});
+ assert.deepEqual(panLimits({width:800,height:900},video,1.5),{x:200,y:0});
+ assert.deepEqual(panLimits({width:800,height:450},{width:0,height:0},2),{x:0,y:0});
 });
 test('extension publishes only display status and page messages cannot issue launcher commands',async()=>{
  const calls=[],messages=[],handlers={};

@@ -1,5 +1,11 @@
 # Battlelog Reborn changes
 
+## 0.7.6
+
+- Detect ended BF4 Battlescreen sharing and reconnect through the browser tab picker.
+- Zoom and pan the map with mouse, touch or keyboard and save the framing to reuse it after reconnecting or reloading.
+- The map fullscreen hides controls after inactivity and offers an optional server strip on the second screen.
+
 ## 0.7.5
 
 - Browse existing saved loadouts with weapons, attachment selections, class labels and notes. Open any card in Loadout Lab or on the second screen.

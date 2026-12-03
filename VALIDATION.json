@@ -1,7 +1,7 @@
 {
-  "release": "0.7.5-cpanel.1",
+  "release": "0.7.6-cpanel.1",
   "bridge_version": "0.4.2",
-  "verified_on": "2026-12-02",
+  "verified_on": "2026-12-03",
   "node": "24.22.3",
   "production_build": "passed",
   "typecheck": "passed",
@@ -11,7 +11,7 @@
       "failed": 0
     },
     "services": {
-      "passed": 78,
+      "passed": 79,
       "failed": 0,
       "skipped": 1
     },
@@ -25,10 +25,9 @@
     }
   },
   "chromium": [
-    "Legacy saved loadouts, weapon details and attachment round trip through Loadout Lab",
-    "Class and notes, due reminders and completion across two same-origin tabs",
-    "Authenticated weapon chart with saved fixture snapshots for kills, accuracy and time used",
-    "Second-screen navigation, narrow viewport layout and separate BF4 and BF6 storage"
+    "Battlescreen wheel zoom, pointer panning, saved framing on reload and reset",
+    "Simulated tab-share interruption, cancellation and reconnect in fullscreen",
+    "Fullscreen control auto-hide, pointer reveal, server status fixture and narrow viewport"
   ],
   "windows_bf4_game_join_verified": false,
   "cpanel_hosting_verified": false,

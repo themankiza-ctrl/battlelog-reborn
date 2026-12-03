@@ -46,6 +46,10 @@ function SecondScreen() {
   const server = useServerDetail(game, settings.view !== 'battlelog' ? serverId : null, 30_000);
   const feedView = game === 'bf6' ? bf6FeedView(server.data?.feed, server.isError, Date.now()) : null;
   const row = feedView?.expired ? null : server.data?.server;
+  const serverName = row?.name || trackedStatus?.serverName;
+  const players = row && row.countsKnown?.players !== false
+    ? String(row.players) + (row.countsKnown?.maxPlayers !== false && row.maxPlayers > 0 ? ' / ' + row.maxPlayers : '')
+    : undefined;
 
   useEffect(() => {
     const update = () => setFullscreen(document.fullscreenElement === settingsRef.current);
@@ -107,7 +111,7 @@ function SecondScreen() {
       </div>
       {error && <p role="alert" className="text-sm text-dim">{error}</p>}
       <div className={'grid grid-cols-1 items-start gap-4 ' + (settings.view === 'combined' ? arrangements[settings.arrangement] : '')}>
-        {settings.view !== 'status' && <BattlescreenViewer />}
+        {settings.view !== 'status' && <BattlescreenViewer status={serverName ? { name: serverName, players } : undefined}/>}
         {settings.view !== 'battlelog' && <div className={'min-w-0 space-y-4 ' +
           (settings.view === 'combined' && settings.arrangement === 'map-right' ? 'lg:order-first' : '')}>
           <Panel title="Server status" bodyClass="space-y-3 p-4 sm:p-5">
