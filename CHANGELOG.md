@@ -1,5 +1,10 @@
 # Battlelog Reborn changes
 
+## 0.7.7
+
+- The launcher stays compact until opened. It collapses after inactivity, scrolling outside the launcher, or clicking outside it. Open it from the bottom-left button with a mouse, keyboard or tap.
+- The server details sidebar scrolls independently on desktop and uses the space available above the launcher.
+
 ## 0.7.6
 
 - Detect ended BF4 Battlescreen sharing and reconnect through the browser tab picker.

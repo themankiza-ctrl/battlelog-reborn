@@ -1,6 +1,6 @@
 import { JoinServer } from '../components/join-server';
 import { ChevronDown, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { BF4_MAPS, BF4_MODES, BF4_PRESETS } from "../../api/lib/bf4meta";
 import { Empty, ErrorBox, Img, Loader } from "../components/bits";
@@ -56,7 +56,32 @@ export default function Servers() {
   const [sort, setSort] = useState<Sort>(game === "bf4" ? "name" : "players");
   const [dir, setDir] = useState<1 | -1>(game === "bf4" ? 1 : -1);
   const [selected, setSelected] = useState<ServerRow | null>(null);
+  const detailsPane = useRef<HTMLElement>(null);
+  const selectedId = selected?.id;
   const [autoRefresh, setAutoRefresh] = useState(true);
+
+  useLayoutEffect(() => {
+    const pane = detailsPane.current;
+    if (!pane) return;
+    pane.scrollTop = 0;
+    const fit = () => pane.style.setProperty('--server-details-top', Math.ceil(pane.getBoundingClientRect().top) + 'px');
+    let frame = 0;
+    const scheduleFit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    };
+    fit();
+    const observer = new ResizeObserver(scheduleFit);
+    if (pane.parentElement) observer.observe(pane.parentElement);
+    window.addEventListener('scroll', scheduleFit, { passive: true });
+    window.addEventListener('resize', scheduleFit, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', scheduleFit);
+      window.removeEventListener('resize', scheduleFit);
+      observer.disconnect();
+    };
+  }, [selectedId]);
 
   useEffect(() => {
     setSelected(null);
@@ -318,7 +343,7 @@ export default function Servers() {
           )}
         </div>
 
-        <aside className="lg:sticky lg:top-[110px] lg:self-start">{selected ? <ServerSidebar game={game} s={selected} /> : <div className="panel h-40" />}</aside>
+        <aside ref={detailsPane} aria-label="Server details" tabIndex={selected ? 0 : undefined} className="server-browser-details">{selected ? <ServerSidebar game={game} s={selected} /> : <div className="panel h-40" />}</aside>
       </div>
     </div>
   );
@@ -438,7 +463,7 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
       <a href={`/${game}/second-screen?${new URLSearchParams({ server: row.id })}`} className="btn w-full justify-center"
         target="_blank" rel="noopener noreferrer">Open on second screen <ExternalLink className="size-3.5" /></a>
       {board.data && board.data.teams.length > 0 && (
-        <div className="panel max-h-[420px] overflow-y-auto">
+        <div className="panel max-h-[420px] overflow-y-auto lg:max-h-none lg:overflow-visible">
           <ScoreboardTables game={game} board={board.data} compact />
         </div>
       )}

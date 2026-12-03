@@ -187,8 +187,17 @@ html[data-light="1"] .bl-row:hover .inv, html[data-light="1"] .bl-row.is-active 
 .leaderboard-selected:hover .text-dim{color:var(--bl-dim)}
 
 /* Classic Battlelog home and persistent game manager. */
-:root{--reborn-dock-height:102px}
-.battlelog-shell{padding-bottom:var(--reborn-dock-height)}
+.battlelog-shell {
+  --reborn-dock-height: 48px;
+  --reborn-community-offset: var(--reborn-dock-offset);
+  --reborn-dock-expanded-height: 150px;
+  --reborn-dock-offset: env(safe-area-inset-bottom, 0px);
+  padding-bottom: calc(48px + var(--reborn-dock-offset));
+}
+.battlelog-shell:has(.game-dock[data-expanded="true"]) {
+  --reborn-dock-height: var(--reborn-dock-expanded-height);
+  --reborn-community-offset: calc(var(--reborn-dock-offset) + var(--reborn-dock-height) + 12px);
+}
 .home-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}.home-heading h1{font:700 38px/1.1 var(--font-display);text-transform:uppercase;margin-top:7px}.home-kicker{font:600 10px/1.5 var(--font-display);letter-spacing:1.7px;color:var(--bl-dim)}
 .home-account{display:flex;gap:9px;align-items:center;font:600 10px var(--font-display);letter-spacing:.6px;padding:10px 0;color:var(--bl-dim)}.home-status-dot{width:5px;height:5px;background:var(--bl-accent)}
 .home-top-grid{display:grid;grid-template-columns:minmax(255px,.85fr) minmax(0,1.8fr);gap:18px}.home-soldier .panel-head{display:flex;justify-content:space-between}.home-soldier-badge{display:flex;gap:13px;align-items:center;min-height:80px}.home-soldier-badge>svg{flex-shrink:0;color:var(--bl-accent)}.home-soldier-badge h2{font:600 20px var(--font-display);overflow-wrap:anywhere;margin:3px 0}.home-mini-stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--bl-line);border-bottom:1px solid var(--bl-line);padding:16px 0;margin:20px 0}.home-mini-stats strong{display:block;font:600 22px var(--font-display)}.home-mini-stats span{font-size:9px;color:var(--bl-dim)}.home-xp-label{display:flex;justify-content:space-between;font-size:10px;color:var(--bl-dim);gap:10px;margin-bottom:6px}.home-xp{height:5px;background:var(--bl-line)}.home-xp span{display:block;height:100%;background:var(--bl-accent)}
@@ -197,10 +206,10 @@ html[data-light="1"] .bl-row:hover .inv, html[data-light="1"] .bl-row.is-active 
 .home-lower-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,.85fr);gap:18px}.home-activity{display:flex;gap:12px;align-items:center;padding:13px 16px}.home-activity>span:nth-child(2){flex:1;min-width:0}.home-activity strong{font-size:13px;font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis}.home-activity small{font-size:10px;color:var(--bl-dim);display:block;margin-top:3px}.home-activity-rank{font:500 10px var(--font-display);white-space:nowrap;color:var(--bl-dim)}.home-favorite{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--bl-line);font-size:12px}.home-favorite svg{color:var(--bl-accent);flex-shrink:0}.home-favorite span{flex:1;overflow-wrap:anywhere}.home-update{padding:22px;border-top:2px solid var(--bl-accent)}.home-update h2{font:700 26px/1.1 var(--font-display);text-transform:uppercase;margin:12px 0}.home-update>p:not(:first-child){font-size:12px;color:var(--bl-dim);line-height:1.7}.home-update a{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--bl-accent);margin-top:20px}
 .battlescreen-stage{position:relative;aspect-ratio:16/9;background:#0c1821;overflow:hidden}.battlescreen-stage:not(.active){background-image:linear-gradient(#07121dd9,#07121ded),url('/img/themes/bg/bf4-commander.jpg');background-size:cover;background-position:center}.battlescreen-stage:not(.active):before{content:'';position:absolute;inset:0;background-image:linear-gradient(#8ab8d40a 1px,transparent 1px),linear-gradient(90deg,#8ab8d40a 1px,transparent 1px);background-size:40px 40px}.battlescreen-stage video{height:100%;width:100%;object-fit:contain;background:black}.battlescreen-stage:fullscreen{aspect-ratio:auto;height:100vh;width:100vw}.battlescreen-empty{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;height:100%;padding:22px;color:#dce7ed}.tactical-reticle{display:grid;place-items:center;width:76px;height:76px;border:1px solid #7eabb540;outline:1px solid #7eabb518;outline-offset:8px;color:#9bc4d9;margin-bottom:22px}.battlescreen-empty h2{font:600 22px var(--font-display);text-transform:uppercase}.battlescreen-empty p{font-size:12px;max-width:350px;color:#9dabb6;margin-top:10px}.battlescreen-empty>span{font:500 8px var(--font-display);letter-spacing:1.6px;color:#7892a0;margin-top:22px}.compact .battlescreen-stage{min-height:245px}.compact .tactical-reticle{width:48px;height:48px;margin-bottom:18px}.compact .battlescreen-empty h2{font-size:17px}.mirror-fullscreen{padding:8px;background:#000a;color:white;border:1px solid #ffffff30}
 .game-dock{position:fixed;bottom:0;left:0;right:0;z-index:55;background:#101b25f7;color:#e5edf4;border-top:1px solid #405b70;box-shadow:0 -5px 30px #0005;font-size:12px;backdrop-filter:blur(12px)}.dock-track{height:3px;background:#314555}.dock-track span{height:100%;display:block;background:#64b7e9;transition:width .35s}.dock-main{display:flex;gap:15px;align-items:center;min-height:96px;padding:14px 22px}.dock-icon{border:1px solid #385266;padding:12px;color:#82bce0}.dock-status{min-width:0;flex:1}.dock-eyebrow{font:500 9px var(--font-display);letter-spacing:1.1px;display:flex;gap:6px;align-items:center;color:#93afc3;margin-bottom:5px}.dock-dot{width:5px;height:5px;border-radius:50%;background:#7e8d97}.dock-dot.connected{background:#83cda2}.dock-status strong{display:block;font:600 14px var(--font-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dock-status p{font-size:10px;color:#a1b2bf;margin-top:4px;max-width:700px}.dock-actions{display:flex;gap:6px;flex-shrink:0}.dock-actions .btn{padding:9px 12px;font-size:10px}.dock-actions .btn:not(.btn-accent){border-color:#3b5263;background:#172836;color:#e5edf4}.dock-help{position:absolute;bottom:100%;right:16px;width:min(530px,calc(100vw - 32px));padding:20px;background:var(--bl-bg);color:var(--bl-text);border:1px solid var(--bl-line);box-shadow:0 -10px 35px #0008}.game-dock-error .dock-track{background:#7e4932}.game-dock-error .dock-status p{color:#eeb38c}
-.community-toggle{bottom:calc(var(--reborn-dock-height) + 12px)}.community-panel{bottom:calc(var(--reborn-dock-height) + 72px)}
-@media(min-width:1280px){.battlelog-shell:has(.community-panel) .game-dock{right:330px}.community-panel{bottom:calc(var(--reborn-dock-height) + 72px)}}
+.community-toggle{bottom:var(--reborn-community-offset)}.community-panel{bottom:calc(var(--reborn-dock-offset) + var(--reborn-dock-height) + 72px)}
+@media(min-width:1280px){.battlelog-shell:has(.community-panel) .game-dock[data-expanded="true"]{right:330px}}
 @media(max-width:900px){.home-top-grid{grid-template-columns:minmax(230px,.85fr) minmax(0,1.4fr)}.home-tools{grid-template-columns:1fr}.home-tools>a,.home-tools>button{padding:13px 16px}.home-lower-grid{grid-template-columns:1fr}.home-account{max-width:45%;font-size:8px}.dock-icon{display:none}}
-@media(max-width:620px){:root{--reborn-dock-height:154px}.home-top-grid{grid-template-columns:1fr}.home-play-column{grid-row:1}.home-heading h1{font-size:30px}.home-account span:nth-child(2){max-width:130px}.home-multiplayer{min-height:275px}.home-hero-copy h2{font-size:34px}.home-tools{margin:15px 0}.home-mini-stats strong{font-size:26px}.dock-main{flex-wrap:wrap;gap:9px;padding:12px 15px;min-height:148px}.dock-status{flex-basis:100%}.dock-status p{max-height:29px;overflow:hidden}.dock-actions{width:100%}.dock-actions .btn{flex:1}.dock-actions .dock-more{flex:0}.community-toggle{bottom:calc(var(--reborn-dock-height) + 12px);right:12px;padding:9px 12px;font-size:12px}.community-panel{bottom:calc(var(--reborn-dock-height) + 62px);top:12px}.home-data-note{text-align:left}.battlescreen-stage{min-height:275px}.home-activity-rank{font-size:9px}.home-population{gap:18px}.home-population strong{font-size:23px}}
+@media(max-width:620px){.battlelog-shell{--reborn-dock-expanded-height:198px}.home-top-grid{grid-template-columns:1fr}.home-play-column{grid-row:1}.home-heading h1{font-size:30px}.home-account span:nth-child(2){max-width:130px}.home-multiplayer{min-height:275px}.home-hero-copy h2{font-size:34px}.home-tools{margin:15px 0}.home-mini-stats strong{font-size:26px}.dock-main{flex-wrap:wrap;gap:9px;padding:12px 15px;min-height:148px}.dock-status{flex-basis:100%}.dock-status p{max-height:29px;overflow:hidden}.dock-actions{width:100%}.dock-actions .btn{flex:1}.dock-actions .dock-more{flex:0}.community-toggle{bottom:var(--reborn-community-offset);right:12px;padding:9px 12px;font-size:12px}.community-panel{bottom:calc(var(--reborn-dock-offset) + var(--reborn-dock-height) + 62px);top:12px}.home-data-note{text-align:left}.battlescreen-stage{min-height:275px}.home-activity-rank{font-size:9px}.home-population{gap:18px}.home-population strong{font-size:23px}}
 @media(prefers-reduced-motion:reduce){.dock-track span{transition:none}.bl-video{display:none}}
 
 .reborn-second-screen:fullscreen{height:100dvh;overflow-y:auto}
@@ -263,3 +272,61 @@ html[data-light="1"] .bl-row:hover .inv, html[data-light="1"] .bl-row.is-active 
 @media (prefers-reduced-motion: reduce) {
   .battlescreen-overlays { transition: none; }
 }
+
+.game-dock {
+  bottom: var(--reborn-dock-offset);
+  left: 8px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.game-dock[data-expanded="false"] { right: auto; }
+.dock-handle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 600;
+  border: 1px solid #405b70;
+  background: #101b25;
+}
+.dock-handle:focus-visible { outline: 2px solid var(--bl-accent); outline-offset: -3px; }
+.dock-handle-status { color: #9bd0f2; text-transform: capitalize; }
+.game-dock-error .dock-handle-status { color: #eeb38c; }
+.dock-content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100dvh - var(--reborn-dock-offset) - 60px);
+  overflow-y: auto;
+  background: #101b25f7;
+  border: 1px solid #405b70;
+  box-shadow: 0 -5px 30px #0005;
+}
+.dock-content[hidden] { display: none; }
+.dock-content > * { flex-shrink: 0; }
+.dock-help {
+  position: static;
+  align-self: flex-end;
+  width: min(530px, 100%);
+  box-shadow: none;
+}
+
+@media (min-width: 1024px) and (min-height: 440px) {
+  .server-browser-details {
+    position: sticky;
+    top: 110px;
+    align-self: start;
+    max-height: max(144px, calc(100dvh - max(110px, var(--server-details-top, 110px)) - var(--reborn-dock-height) - var(--reborn-dock-offset) - 12px));
+    min-width: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+}
+
+.community-toggle { min-height: 44px; }

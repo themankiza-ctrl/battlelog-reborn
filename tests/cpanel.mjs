@@ -73,7 +73,7 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     const html=await (await request('/')).text();const script=/src="([^"]+\.js)"/.exec(html)[1];
     assert.equal((await request(script)).status,200);
     for(const path of ['/app.js','/.env','/data/reborn.sqlite','/server/index.mjs','/runtime/config.mjs','/package.json','/%2eenv','/fonts/../../.env'])assert.notEqual((await request(path)).status,200,path);
-    const health=await request('/api/health');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',version:'0.7.6-cpanel.1',bridgeVersion:'0.4.2'});
+    const health=await request('/api/health');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',version:'0.7.7-cpanel.1',bridgeVersion:'0.4.2'});
     const range=await fetch(base+'/bl/bg-video.mp4',{headers:{Range:'bytes=0-99'}});assert.equal(range.status,206);assert.equal((await range.arrayBuffer()).byteLength,100);
     assert.equal((await fetch(base+'/bl/bg-video.mp4',{method:'HEAD'})).status,200);
   });
