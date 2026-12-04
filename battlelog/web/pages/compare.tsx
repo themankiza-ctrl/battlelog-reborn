@@ -3,6 +3,7 @@ import { Link, useSearch } from "wouter";
 import { Plus, X, RotateCcw } from "lucide-react";
 import { Empty, ErrorBox, Img, Loader, PageHeader, Panel, Seg, SourceNote } from "../components/bits";
 import { useGame } from "../components/provider";
+import { WeaponSectionNav } from "../components/weapon-section-nav";
 import { CHART_METRICS, WeaponChart, type ChartMetric } from "../components/weapon-charts";
 import { COMPARE_MAX, useCompare } from "../lib/compare";
 import { GAMES } from "../lib/games";
@@ -96,6 +97,7 @@ function Comparison({ lab }: { lab: boolean }) {
     <PageHeader title={lab ? "Loadout Lab" : "Weapon comparison"}
       sub={lab ? `${GAMES[game].name} · Compare the same shot scenario across multiple weapons.` : `${GAMES[game].name} · Up to eight weapons.`}
       right={<><Link className="btn" to={`/${game}/loadouts`}>Saved loadouts</Link><Link className="btn" to={`/${game}/${lab ? "compare" : "loadout-lab"}`}>{lab ? 'Weapon comparison' : 'Open Loadout Lab'}</Link></>} />
+    {!lab && <WeaponSectionNav game={game} view="compare" selected={compare.ids.length} />}
     {query.isLoading ? <Loader label="Loading weapon data" /> : query.error ? <><ErrorBox error={query.error} /><button className="btn mt-3" onClick={() => query.refetch()}>Retry</button></> : <>
       <Panel title={`Your selection · ${selected.length}/${COMPARE_MAX}`} right={<button className="btn" disabled={!compare.ids.length} onClick={() => { compare.set([]); setVariants({}); }}><RotateCcw size={12} /> Clear all</button>}>
         <div className="border-b border-line p-3 space-y-3">
