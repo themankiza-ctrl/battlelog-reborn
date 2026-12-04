@@ -3,9 +3,12 @@ import { useMemo, useState } from "react";
 import { Link, Redirect, useLocation, useParams, useSearch } from "wouter";
 import type { Profile, StatItem } from "../../api/routes/players";
 import { Empty, ErrorBox, Img, Loader, PageHeader, Panel, SourceNote, Stat } from "../components/bits";
+import { AssignmentPlanner } from "../components/assignment-planner";
 import { useCommunityState } from "../components/community";
+import { PlayerLookups } from "../components/player-lookups";
 import { useGame } from "../components/provider";
 import { RankBadge } from "../components/rank-badge";
+import { SoldierWeaponGoals } from "../components/soldier-weapon-goals";
 import { ago, compact, duration, fmt, hours, pctf } from "../lib/format";
 import { GAMES, type Game } from "../lib/games";
 import { BF4_CAP, TIERS } from "../lib/ranks";
@@ -188,9 +191,20 @@ function ProfileBody({ p, revision, refresh, refreshing }: { p: Profile; revisio
     catch { setCopyState("Copy this page's address from your browser."); }
   };
   const maxClass = Math.max(1, ...p.classes.map((c) => c.score));
+  const isBf4 = p.game === "bf4";
+  const downloadImage = () => {
+    try { downloadSoldierCard(p); setCopyState("Profile image downloaded."); }
+    catch { setCopyState("Profile image could not be generated."); }
+  };
+  const moreActions = <>
+    <button type="button" className="btn text-xs" onClick={downloadImage}>Download profile image</button>
+    <Link to={`/${p.game}/soldier-compare?a=${encodeURIComponent(p.name)}`} className="btn text-xs">Compare soldiers</Link>
+    {p.game !== "bf1" && <Link to={`/${p.game}/analyst?name=${encodeURIComponent(p.name)}`} className="btn text-xs">Combat Analyst</Link>}
+    <Link to={`/${p.game}/soldier`} className="btn text-xs"><Search className="size-3.5" /> Find soldier</Link>
+  </>;
   return (
     <div className="reveal space-y-4">
-      <div id="overview" className="panel soldier-hero grid scroll-mt-28 gap-5 p-5 xl:grid-cols-[minmax(0,1fr)_430px]">
+      <div id="overview" className="panel soldier-hero relative grid scroll-mt-28 gap-5 p-5 has-[details[open]]:z-20 xl:grid-cols-[minmax(0,1fr)_430px]">
         <div className="min-w-0 self-center">
         <div className="mb-5 flex items-center gap-2 text-xs uppercase tracking-widest text-accent"><Shield className="size-4" /> Soldier dossier</div>
         <div className="flex min-w-0 items-center gap-4">
@@ -221,18 +235,24 @@ function ProfileBody({ p, revision, refresh, refreshing }: { p: Profile; revisio
         <div className="mt-6 flex flex-wrap gap-2">
           <button type="button" onClick={refresh} disabled={refreshing} className="btn text-xs"><RefreshCw className={cn("size-3.5",refreshing && "animate-spin")} /> {refreshing ? "Refreshing…" : "Refresh stats"}</button>
           <button type="button" onClick={() => void copyProfile()} className="btn text-xs">{copyState === "Link copied" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} Share profile</button>
-          <button type="button" className="btn text-xs" onClick={() => { try { downloadSoldierCard(p); setCopyState('Profile image downloaded.'); } catch { setCopyState('Profile image could not be generated.'); } }}>Download profile image</button>
-          <Link to={`/${p.game}/soldier-compare?a=${encodeURIComponent(p.name)}`} className="btn text-xs">Compare soldiers</Link>
-          {p.game !== 'bf1' && <Link to={`/${p.game}/analyst?name=${encodeURIComponent(p.name)}`} className="btn text-xs">Combat Analyst</Link>}
-          <Link to={`/${p.game}/soldier`} className="btn text-xs"><Search className="size-3.5" /> Find soldier</Link>
+          {isBf4 ? <details className="w-full">
+            <summary className="cursor-pointer text-xs text-dim hover:text-ink">More profile actions</summary>
+            <div className="mt-2 flex flex-wrap gap-2">{moreActions}</div>
+          </details> : moreActions}
         </div>
+        {isBf4 && <div className="mt-4"><PlayerLookups name={p.name} personaId={p.personaId} /></div>}
         <p role="status" aria-live="polite" className="mt-2 min-h-4 text-xs text-dim">{copyState}</p>
         <div className="mt-3 text-xs text-dim">Sources: {p.source.join(" + ")} · PC profile</div>
         </div>
         <RankBlock p={p} />
       </div>
 
-      <nav aria-label="Soldier sections" className="flex flex-wrap gap-2">{[["overview","Overview"],["community-rankings","Rankings"],["arsenal","Weapons & vehicles"],["service-record","Service record"]].map(([id,label])=><a key={id} href={`#${id}`} className="section-tab">{label}</a>)}</nav>
+      <nav aria-label="Soldier sections" className="flex flex-wrap gap-2">{[["overview","Overview"],["community-rankings","Rankings"],["arsenal","Weapons & vehicles"],["service-record","Service record"], ...(isBf4 ? [["progress","Progress"]] : [])].map(([id,label])=><a key={id} href={`#${id}`} className="section-tab">{label}</a>)}</nav>
+
+      {isBf4 && <div id="progress" className="grid scroll-mt-28 gap-4 xl:grid-cols-2">
+        <AssignmentPlanner key={p.personaId} personaId={p.personaId} rank={p.rank} />
+        <SoldierWeaponGoals key={`weapons-${p.personaId}`} profile={p} updatedAt={revision} />
+      </div>}
 
       <CommunityStanding p={p} revision={revision} />
       <SoldierHistory profile={p} revision={revision} />

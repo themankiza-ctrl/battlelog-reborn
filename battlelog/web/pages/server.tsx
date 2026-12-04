@@ -4,6 +4,7 @@ import { Link, useParams } from "wouter";
 import { ErrorBox, Img, Loader, Panel } from "../components/bits";
 import { useGame } from "../components/provider";
 import { ScoreboardTables, TicketBar } from "../components/scoreboard";
+import { PlayerLookups } from "../components/player-lookups";
 import { ExpansionTags, Flag, battlelogUrl, serverType, serverCount, subline } from "../components/server-bits";
 import { cn } from "../lib/utils";
 import { useScoreboard, useServerDetail } from "../queries/servers";
@@ -70,6 +71,7 @@ export default function ServerPage() {
         <div className="min-w-0 space-y-4">
           <Panel
             title="Scoreboard"
+            className="relative has-[details[open]]:z-20"
             right={
               board.isFetching ? (
                 <span className="text-[10px] text-dim">updating…</span>
@@ -82,7 +84,7 @@ export default function ServerPage() {
               <div className="p-4 text-sm text-dim">This BF6 provider feed does not include player rosters or a live scoreboard.</div>
             ) : board.isLoading ? (
               <Loader label="Reading scoreboard" />
-            ) : board.error ? (
+            ) : board.error && !d.roster.length ? (
               <ErrorBox error={board.error} className="m-3" />
             ) : board.data && board.data.teams.length ? (
               <>
@@ -92,9 +94,10 @@ export default function ServerPage() {
             ) : d.roster.length ? (
               <div className="grid grid-cols-2 gap-px p-2 text-sm sm:grid-cols-3">
                 {d.roster.map((p) => (
-                  <Link key={p.personaId} to={`/${game}/soldier/${encodeURIComponent(p.name)}`} className="truncate px-2 py-1 hover:bg-hover hover:text-hoverink">
-                    {p.name}
-                  </Link>
+                  <div key={p.personaId} className="flex min-w-0 items-center justify-between gap-1 px-1 py-1">
+                    <Link to={`/${game}/soldier/${encodeURIComponent(p.name)}`} className="truncate px-1 py-1 hover:bg-hover hover:text-hoverink">{p.name}</Link>
+                    {game === "bf4" && <PlayerLookups name={p.name} personaId={p.personaId} roster />}
+                  </div>
                 ))}
               </div>
             ) : (
