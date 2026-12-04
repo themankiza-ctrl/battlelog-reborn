@@ -14296,6 +14296,11 @@ var battlelog = "https://battlelog.battlefield.com";
 var guid3 = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
 var serverId = new RegExp("^" + guid3 + "$", "i");
 var serverPath = new RegExp("^/bf4/servers/show/pc/(" + guid3 + ")(?:/|$)", "i");
+function bf4GameId(value2) {
+  const id2 = typeof value2 === "number" && Number.isSafeInteger(value2) ? String(value2) : value2;
+  if (typeof id2 !== "string" || !/^[1-9][0-9]{0,19}$/.test(id2)) return void 0;
+  return id2.length < 20 || id2 <= "18446744073709551615" ? id2 : void 0;
+}
 function parseBf4ServerUrl(value2) {
   try {
     const url2 = new URL(value2);
@@ -20073,6 +20078,7 @@ function fromBattlelog(s) {
   const slots = s.slots ?? {};
   return {
     id: s.guid,
+    gameId: bf4GameId(s.gameId),
     game: "bf4",
     name: String(s.name ?? "").replace(/\s+/g, " ").trim(),
     map: bf4MapName(map2),
@@ -20105,6 +20111,7 @@ function fromGametools(game4, s) {
   const mapCode = game4 === "bf4" ? BF4_MAP_BY_NAME[String(s.currentMap ?? "").toLowerCase()] ?? null : null;
   return {
     id: String(id2),
+    gameId: game4 === "bf4" ? bf4GameId(s.gameId) : void 0,
     game: game4,
     name: String(s.prefix ?? s.name ?? "").replace(/\s+/g, " ").trim(),
     map: scalarText(s.currentMap),

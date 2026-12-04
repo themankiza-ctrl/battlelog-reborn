@@ -1,5 +1,9 @@
 # Battlelog Reborn changes
 
+## Unreleased
+
+- Join a selected BF4 PC server from Reborn using its numeric game ID and the joinme.click Windows launcher. The Battlelog join remains available.
+
 ## 0.7.7
 
 - The launcher stays compact until opened. It collapses after inactivity, scrolling outside the launcher, or clicking outside it. Open it from the bottom-left button with a mouse, keyboard or tap.

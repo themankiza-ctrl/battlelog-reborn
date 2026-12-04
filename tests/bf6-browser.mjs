@@ -142,3 +142,11 @@ test('BF4 and BF1 retain detail precedence and the existing image fallback rules
     assert.equal(noDetailImage.image, 'list-image');
   }
 });
+
+test('BF4 joins follow the selected server and its refreshed list ID', () => {
+  const selected = row({game:'bf4', gameId:'36028797039321897'});
+  assert.equal(resolveServerRow(selected, row({game:'bf4'})).gameId, selected.gameId);
+  assert.equal(resolveServerRow(selected, row({game:'bf4', gameId:'123'})).gameId, selected.gameId);
+  assert.equal(resolveServerRow(selected, row({game:'bf4', id:'other', gameId:'999'})), selected);
+  assert.equal(resolveServerRow(row({game:'bf4'}), selected).gameId, selected.gameId);
+});
