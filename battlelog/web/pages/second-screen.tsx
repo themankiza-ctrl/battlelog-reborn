@@ -85,9 +85,9 @@ function SecondScreen() {
         </div>
       </header>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Second-screen panels">
-        <button type="button" className={loadoutsOpen ? 'btn' : 'btn btn-accent'} aria-pressed={!loadoutsOpen}
+        <button type="button" className="section-tab" aria-pressed={!loadoutsOpen}
           onClick={() => choose('view', '')}>{game === 'bf4' ? 'Server and Battlescreen' : 'Server status'}</button>
-        <button type="button" className={loadoutsOpen ? 'btn btn-accent' : 'btn'} aria-pressed={loadoutsOpen}
+        <button type="button" className="section-tab" aria-pressed={loadoutsOpen}
           onClick={() => choose('view', 'loadouts')}>Loadouts and progress</button>
       </div>
       {loadoutsOpen && <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

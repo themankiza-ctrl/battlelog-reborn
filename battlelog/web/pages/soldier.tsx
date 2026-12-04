@@ -180,7 +180,7 @@ function ProfileBody({ p, revision, refresh, refreshing }: { p: Profile; revisio
   const maxClass = Math.max(1, ...p.classes.map((c) => c.score));
   return (
     <div className="reveal space-y-4">
-      <div id="overview" className="panel soldier-hero grid gap-5 p-5 xl:grid-cols-[minmax(0,1fr)_430px]">
+      <div id="overview" className="panel soldier-hero grid scroll-mt-28 gap-5 p-5 xl:grid-cols-[minmax(0,1fr)_430px]">
         <div className="min-w-0 self-center">
         <div className="mb-5 flex items-center gap-2 text-xs uppercase tracking-widest text-accent"><Shield className="size-4" /> Soldier dossier</div>
         <div className="flex min-w-0 items-center gap-4">
@@ -222,7 +222,7 @@ function ProfileBody({ p, revision, refresh, refreshing }: { p: Profile; revisio
         <RankBlock p={p} />
       </div>
 
-      <nav aria-label="Soldier sections" className="flex flex-wrap gap-2">{[["overview","Overview"],["community-rankings","Rankings"],["arsenal","Weapons & vehicles"],["service-record","Service record"]].map(([id,label])=><a key={id} href={`#${id}`} className="chip">{label}</a>)}</nav>
+      <nav aria-label="Soldier sections" className="flex flex-wrap gap-2">{[["overview","Overview"],["community-rankings","Rankings"],["arsenal","Weapons & vehicles"],["service-record","Service record"]].map(([id,label])=><a key={id} href={`#${id}`} className="section-tab">{label}</a>)}</nav>
 
       <CommunityStanding p={p} revision={revision} />
       <SoldierHistory profile={p} revision={revision} />
