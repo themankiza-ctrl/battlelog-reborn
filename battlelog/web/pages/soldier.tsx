@@ -1,8 +1,9 @@
 import { ArrowUpRight, Check, Copy, RefreshCw, Search, Shield, Target, Trophy, Wifi } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useLocation, useParams } from "wouter";
+import { Link, Redirect, useLocation, useParams, useSearch } from "wouter";
 import type { Profile, StatItem } from "../../api/routes/players";
 import { Empty, ErrorBox, Img, Loader, PageHeader, Panel, SourceNote, Stat } from "../components/bits";
+import { useCommunityState } from "../components/community";
 import { useGame } from "../components/provider";
 import { RankBadge } from "../components/rank-badge";
 import { ago, compact, duration, fmt, hours, pctf } from "../lib/format";
@@ -23,8 +24,17 @@ const EXAMPLES: Record<Game, string[]> = {
 export default function Soldier() {
   const game = useGame();
   const { name } = useParams<{ name?: string }>();
-  if (!name) return <SoldierSearch game={game} />;
-  return <ProfileView key={`${game}:${name}`} game={game} name={decodeURIComponent(name)} />;
+  const search = useSearch();
+  if (name) return <ProfileView key={`${game}:${name}`} game={game} name={decodeURIComponent(name)} />;
+  if (new URLSearchParams(search).get("view") === "mine") return <SavedSoldier game={game} />;
+  return <SoldierSearch game={game} />;
+}
+
+function SavedSoldier({ game }: { game: Game }) {
+  const community = useCommunityState();
+  if (community.isPending) return <Loader label="Finding your soldier" />;
+  const name = community.data?.me?.profiles[game];
+  return <Redirect to={`/${game}/soldier${name ? `/${encodeURIComponent(name)}` : ""}`} replace />;
 }
 
 function SoldierSearch({ game }: { game: Game }) {
