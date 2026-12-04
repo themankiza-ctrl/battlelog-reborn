@@ -10,3 +10,6 @@ export async function launcherApi(body?: unknown): Promise<LauncherResult> {
   if (!response.ok) throw new Error(data.error || 'Launcher request failed.');
   return data;
 }
+export const WINDOWS_BRIDGE_DOWNLOAD = '/downloads/Reborn-BF4-Bridge-Windows.zip';
+export const BROWSER_BRIDGE_DOWNLOAD = '/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip';
+

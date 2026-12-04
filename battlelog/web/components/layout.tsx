@@ -114,13 +114,48 @@ function ThemePicker() {
   );
 }
 
+const mainSections = new Set(["", "servers", "community"]);
+const wideSections = new Set(["soldier", "battlescreen", "weapons", "loadouts"]);
+
+function GameNavigation({ game, section }: { game: Game; section: string }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const more = useOutside(open, () => setOpen(false));
+  const sections = NAV.filter((item) => item.section === "" || GAMES[game].sections.includes(item.section));
+  const link = (item: typeof NAV[number], inMore = false) => {
+    const current = item.section === section;
+    return <Link key={item.section} to={`/${game}${item.section ? `/${item.section}` : ""}`}
+      aria-current={current ? "page" : undefined}
+      className={cn("nav-link", current && "on", wideSections.has(item.section) && (inMore ? "nav-compact-only" : "nav-wide-only"))}
+      onClick={inMore ? () => setOpen(false) : undefined}>
+      {item.label}
+    </Link>;
+  };
+
+  return <nav className="game-navigation border-b border-line" aria-label="Game navigation">
+    <div className="game-nav mx-auto flex max-w-[1240px] flex-wrap items-stretch px-2">
+      {sections.filter((item) => mainSections.has(item.section) || wideSections.has(item.section)).map((item) => link(item))}
+      <div className="game-nav-more" ref={more} onKeyDown={(event) => {
+        if (event.key === "Escape" && open) trigger.current?.focus();
+      }}>
+        <button className="nav-link gap-1" type="button" aria-expanded={open} aria-controls={open ? "game-more-links" : undefined}
+          ref={trigger} onClick={() => setOpen(!open)}>
+          More <ChevronDown className="size-3.5" aria-hidden />
+        </button>
+        {open && <div id="game-more-links" className="game-nav-links border border-line">
+          {sections.filter((item) => !mainSections.has(item.section)).map((item) => link(item, true))}
+        </div>}
+      </div>
+    </div>
+  </nav>;
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const { game, theme, performanceMode, customBackground, backgroundDim } = useSettings();
   const [location] = useLocation();
   const video = game === "bf4" && theme.id === "default" && !performanceMode && !customBackground;
   const parts = location.split("/");
   const section = isGame(parts[1]) ? (parts[2] ?? "") : "";
-  const nav = NAV.filter((n) => n.section === "" || GAMES[game].sections.includes(n.section));
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -138,8 +173,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       )}
       <header className="sticky top-0 z-40">
         <div className="flex h-12 items-center border-b border-white/5 bg-black text-white">
-          <Link aria-label="Battlelog Reborn home" to={`/${game}`} className="flex h-full items-center gap-2 px-4">
-            <img src="/bl/battlelog-logo.png" alt="Battlelog" className="h-3 w-auto" />
+          <Link aria-label="Battlelog Reborn home" to={`/${game}`} className="flex h-full items-center gap-2 px-2.5 sm:px-4">
+            <img src="/bl/battlelog-logo.png" alt="" className="hidden h-3 w-auto min-[421px]:block" />
             <span className="bg-accent px-1 py-px font-display text-[9px] font-bold uppercase leading-none text-black">Reborn</span>
           </Link>
           <div className="mx-auto h-full">
@@ -150,15 +185,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <ThemePicker />
           </div>
         </div>
-        <nav className="h-[46px] border-b border-line bg-panel backdrop-blur-md">
-          <div className="no-scrollbar mx-auto flex h-full max-w-[1240px] overflow-x-auto px-2">
-            {nav.map((n) => (
-              <Link key={n.section} to={`/${game}${n.section ? `/${n.section}` : ""}`} className={cn("nav-link", section === n.section && "on")}>
-                {n.label}
-              </Link>
-            ))}
-          </div>
-        </nav>
+        <GameNavigation key={location} game={game} section={section} />
       </header>
       <main className="mx-auto w-full max-w-[1240px] flex-1 px-3 py-6 sm:px-5">{game === 'bf1' && <div role="status" className="panel mb-4 p-3 text-sm text-dim"><strong className="text-accent">Battlefield 1 · Work in progress.</strong> This section is still being developed; availability and data may be incomplete.</div>}{children}</main>
       <Launcher />

@@ -158,14 +158,14 @@ export default function Servers() {
     <div className="reveal">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h1 className="page-title">Multiplayer</h1>
-        <div className="flex gap-1">
-          <button type="button" className={cn("chip", tab === "browser" && "on")} onClick={() => setTab("browser")}>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Server views">
+          <button type="button" className="section-tab" aria-pressed={tab === "browser"} onClick={() => setTab("browser")}>
             Server browser
           </button>
-          <button type="button" className={cn("chip", tab === "favorites" && "on")} onClick={() => setTab("favorites")}>
+          <button type="button" className="section-tab" aria-pressed={tab === "favorites"} onClick={() => setTab("favorites")}>
             Favourites
           </button>
-          <button type="button" className={cn("chip", tab === "recent" && "on")} onClick={() => { setRecent(readRecentServers(game)); setSelected(null); setTab("recent"); }}>Recently viewed</button>
+          <button type="button" className="section-tab" aria-pressed={tab === "recent"} onClick={() => { setRecent(readRecentServers(game)); setSelected(null); setTab("recent"); }}>Recently viewed</button>
         </div>
       </div>
 

@@ -1,1 +1,0 @@
-import{Xt as e}from"./index-BOOYCYmC.js";async function t(e){let t=await fetch(`/api/launcher`,{method:e?`POST`:`GET`,credentials:`same-origin`,headers:e?{"Content-Type":`application/json`}:void 0,body:e?JSON.stringify(e):void 0}),n=await t.json();if(!t.ok)throw Error(n.error||`Launcher request failed.`);return n}var n=e((()=>{}));export{t as n,n as t};

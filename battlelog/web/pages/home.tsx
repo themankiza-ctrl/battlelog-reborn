@@ -11,6 +11,7 @@ import { useCommunityState } from '../components/community';
 import { RankBadge } from '../components/rank-badge';
 import { rankJourney } from '../lib/soldier';
 import { BattlescreenViewer } from '../components/battlescreen-viewer';
+import { BridgeQuickStart } from '../components/bridge-quick-start';
 import { useDeviceSetting } from '../hooks/use-device-setting';
 import { HOME_LAYOUT_EVENT, homeLayoutKey, isDefaultHomeLayout, normalizeHomeLayout, type HomeWidget } from '../lib/dashboard-settings';
 const count=(value:number|null|undefined)=>value==null?'—':value.toLocaleString('en-US');
@@ -35,21 +36,22 @@ export default function Home(){
     battlescreen: game==='bf4'?<BattlescreenViewer compact/>:<section className="panel p-5"><Monitor className="text-accent mb-3"/><h2 className="font-display text-xl uppercase">BF4 Battlescreen</h2><p className="text-sm text-dim mt-2">The second-screen tactical map is available for Battlefield 4 PC.</p><Link className="btn mt-4" to="/bf4/battlescreen">Open BF4 Battlescreen <ArrowRight size={13}/></Link></section>,
     activity: <section className="panel"><header className="panel-head flex justify-between px-4 py-3"><span>Recent soldier activity</span><span>Observed profiles</span></header>{recent.isLoading?<p className="p-5 text-dim text-sm">Loading activity…</p>:recent.isError?<p className="p-5 text-dim text-sm">Soldier activity is unavailable.</p>:recent.data?.rows.length?recent.data.rows.map(row=><Link key={row.id} to={`/${game}/soldier/${encodeURIComponent(row.name)}`} className="home-activity bl-row"><RankBadge game={game} rank={row.rank} score={row.score} img={row.rankImg} size={34}/><span><strong>{row.name}</strong><small>Soldier profile updated in Reborn</small></span><span className="home-activity-rank">RANK {row.rank??'—'}</span><ArrowRight size={13}/></Link>):<p className="p-5 text-dim text-sm">Search a soldier to begin building the activity list.</p>}</section>,
     favorites: <section className="panel"><header className="panel-head flex justify-between items-center px-4 py-3"><span>Favorite servers</span><Star size={13}/></header><div className="p-4">{favorites.isLoading?<p className="text-sm text-dim">Loading favorites…</p>:favorites.isError?<p className="text-sm text-dim">Favorites are unavailable. <button className="underline" onClick={()=>void favorites.refetch()}>Retry</button></p>:favs.length?favs.map(f=><Link key={f.id} to={`/${game}/servers/${encodeURIComponent(f.serverId)}`} className="home-favorite"><Star size={13}/><span>{f.name}</span><ArrowRight size={12}/></Link>):<p className="text-sm text-dim">{me?'Star a server in the browser and it will appear here.':'Sign in through Com Center to save your favorite servers.'}</p>}<Link className="btn w-full mt-4" to={`/${game}/servers`}>Browse servers <ArrowRight size={12}/></Link></div></section>,
-    bridge: <section className="panel home-update"><p className="home-kicker">REBORN UPDATE / BRIDGE 0.4.2</p><h2>The game bar<br/>is back.</h2><p>Follow your BF4 join, queue position and loading stages from the bottom of every page.</p><Link to="/bf4/launcher">Get the bridge <ArrowRight size={13}/></Link></section>,
+    bridge: <BridgeQuickStart />,
     credits: <section className="panel p-4"><p className="home-kicker">COMMUNITY BUILT</p><p className="text-sm mt-2">Developed by <strong>KizaTheMan</strong></p><p className="text-xs text-dim mt-2">Inspired by Better Battlelog and its community. Battlescreen connection approach by HumanBurger.</p></section>,
   };
   return <div className="reveal home-dashboard">
     <div className="home-heading"><div><p className="home-kicker">BATTLELOG REBORN / {info.short} / PC</p><h1>Home</h1></div><div className="flex flex-wrap items-center justify-end gap-2"><Link className="btn" to={`/${game}/settings?tab=layout`}><Settings2 size={14}/> Customize</Link><button className="home-account" onClick={openCommunity}><span className="home-status-dot"/><span>{me?'WELCOME BACK, '+me.handle:'WELCOME TO REBORN'}</span><ArrowRight size={14}/></button></div></div>
     {isDefaultHomeLayout(layout) ? <>
       <div className="home-top-grid">{widgets.soldier}{widgets.multiplayer}</div>
+      {widgets.bridge}
       {widgets.shortcuts}
       <div className="home-lower-grid">
         <div className="space-y-5">{widgets.battlescreen}{widgets.activity}</div>
-        <div className="space-y-5">{widgets.favorites}{widgets.bridge}{widgets.credits}</div>
+        <div className="space-y-5">{widgets.favorites}{widgets.credits}</div>
       </div>
     </> : <div className={layout.columns === 2 ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4'} aria-label="Custom homepage">
       {layout.order.filter(id => !layout.hidden.includes(id)).map(id =>
-        <div key={id} className={'min-w-0' + (id === 'shortcuts' && layout.columns === 2 ? ' sm:col-span-2' : '')}>{widgets[id]}</div>
+        <div key={id} className={'min-w-0' + ((id === 'shortcuts' || id === 'bridge') && layout.columns === 2 ? ' sm:col-span-2' : '')}>{widgets[id]}</div>
       )}
     </div>}
   </div>;

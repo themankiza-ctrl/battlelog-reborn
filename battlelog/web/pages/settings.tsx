@@ -22,7 +22,7 @@ export default function SettingsPage() {
       right={<Link className="btn" to={`/${game}/themes`}>Theme gallery</Link>} />
     <nav className="flex flex-wrap gap-2" aria-label="Settings sections">
       {tabs.filter(([key]) => game === 'bf4' || key !== 'cfg').map(([key, label]) =>
-        <Link key={key} className={tab === key ? 'btn btn-accent' : 'btn'} to={`/${game}/settings?tab=${key}`}
+        <Link key={key} className="section-tab" to={`/${game}/settings?tab=${key}`}
           aria-current={tab === key ? 'page' : undefined}>{label}</Link>
       )}
     </nav>
