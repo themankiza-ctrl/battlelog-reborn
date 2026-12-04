@@ -114,38 +114,29 @@ function ThemePicker() {
   );
 }
 
-const mainSections = new Set(["", "servers", "community"]);
-const wideSections = new Set(["soldier", "battlescreen", "weapons", "loadouts"]);
-
 function GameNavigation({ game, section }: { game: Game; section: string }) {
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const more = useOutside(open, () => setOpen(false));
-  const sections = NAV.filter((item) => item.section === "" || GAMES[game].sections.includes(item.section));
-  const link = (item: typeof NAV[number], inMore = false) => {
-    const current = item.section === section;
-    return <Link key={item.section} to={`/${game}${item.section ? `/${item.section}` : ""}`}
-      aria-current={current ? "page" : undefined}
-      className={cn("nav-link", current && "on", wideSections.has(item.section) && (inMore ? "nav-compact-only" : "nav-wide-only"))}
-      onClick={inMore ? () => setOpen(false) : undefined}>
-      {item.label}
-    </Link>;
-  };
+  const navigation = useRef<HTMLElement>(null);
+  const sections = NAV.filter(({ section }) => section === "" || GAMES[game].sections.includes(section));
 
-  return <nav className="game-navigation border-b border-line" aria-label="Game navigation">
-    <div className="game-nav mx-auto flex max-w-[1240px] flex-wrap items-stretch px-2">
-      {sections.filter((item) => mainSections.has(item.section) || wideSections.has(item.section)).map((item) => link(item))}
-      <div className="game-nav-more" ref={more} onKeyDown={(event) => {
-        if (event.key === "Escape" && open) trigger.current?.focus();
-      }}>
-        <button className="nav-link gap-1" type="button" aria-expanded={open} aria-controls={open ? "game-more-links" : undefined}
-          ref={trigger} onClick={() => setOpen(!open)}>
-          More <ChevronDown className="size-3.5" aria-hidden />
-        </button>
-        {open && <div id="game-more-links" className="game-nav-links border border-line">
-          {sections.filter((item) => !mainSections.has(item.section)).map((item) => link(item, true))}
-        </div>}
-      </div>
+  useEffect(() => {
+    let current = true;
+    const revealActiveTab = () => {
+      if (current) navigation.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    revealActiveTab();
+    // The final font metrics can shift a tab beyond the visible part of the row.
+    void document.fonts.ready.then(revealActiveTab);
+    return () => { current = false; };
+  }, [game, section]);
+
+  return <nav ref={navigation} className="game-navigation border-b border-line" aria-label="Game navigation">
+    <div className="game-nav-track">
+      {sections.map((item) => (
+        <Link key={item.section} to={`/${game}${item.section ? `/${item.section}` : ""}`}
+          aria-current={item.section === section ? "page" : undefined} className="nav-link">
+          {item.label}
+        </Link>
+      ))}
     </div>
   </nav>;
 }
@@ -185,7 +176,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <ThemePicker />
           </div>
         </div>
-        <GameNavigation key={location} game={game} section={section} />
+        <GameNavigation game={game} section={section} />
       </header>
       <main className="mx-auto w-full max-w-[1240px] flex-1 px-3 py-6 sm:px-5">{game === 'bf1' && <div role="status" className="panel mb-4 p-3 text-sm text-dim"><strong className="text-accent">Battlefield 1 · Work in progress.</strong> This section is still being developed; availability and data may be incomplete.</div>}{children}</main>
       <Launcher />
