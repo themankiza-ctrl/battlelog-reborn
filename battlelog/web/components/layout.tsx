@@ -116,12 +116,13 @@ function ThemePicker() {
 
 function GameNavigation({ game, section }: { game: Game; section: string }) {
   const navigation = useRef<HTMLElement>(null);
-  const sections = NAV.filter(({ section }) => section === "" || GAMES[game].sections.includes(section));
+  const activeSection = section === "compare" ? "weapons" : section;
+  const sections = NAV.filter(({ section, showInHeader }) => showInHeader !== false && (section === "" || GAMES[game].sections.includes(section)));
 
   useEffect(() => {
     let current = true;
     const revealActiveTab = () => {
-      if (current) navigation.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (current) navigation.current?.querySelector('[aria-current]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
     };
     revealActiveTab();
     // The final font metrics can shift a tab beyond the visible part of the row.
@@ -133,7 +134,7 @@ function GameNavigation({ game, section }: { game: Game; section: string }) {
     <div className="game-nav-track">
       {sections.map((item) => (
         <Link key={item.section} to={`/${game}${item.section ? `/${item.section}` : ""}${item.section === "soldier" ? "?view=mine" : ""}`}
-          aria-current={item.section === section ? "page" : undefined} className="nav-link">
+          aria-current={item.section === activeSection ? (section === "compare" ? "location" : "page") : undefined} className="nav-link">
           {item.label}
         </Link>
       ))}

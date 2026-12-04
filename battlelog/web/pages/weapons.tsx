@@ -1,8 +1,9 @@
-import { BarChart3, Check, Plus, Search, X } from "lucide-react";
+import { Check, Plus, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "wouter";
 import { Empty, ErrorBox, Img, Loader, PageHeader, SourceNote } from "../components/bits";
 import { useGame } from "../components/provider";
+import { WeaponSectionNav } from "../components/weapon-section-nav";
 import { COMPARE_MAX, useCompare } from "../lib/compare";
 import { fmt } from "../lib/format";
 import { GAMES } from "../lib/games";
@@ -76,12 +77,9 @@ export default function Weapons() {
             them on the charts.
           </>
         }
-        right={
-          <Link to={`/${game}/compare`} className="btn btn-accent">
-            <BarChart3 className="size-4" /> Charts {compare.ids.length ? `(${compare.ids.length})` : ""}
-          </Link>
-        }
       />
+
+      <WeaponSectionNav game={game} view="weapons" selected={compare.ids.length} />
 
       <div className="panel mb-4">
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-2">

@@ -66,23 +66,23 @@ export const GAMES: Record<Game, GameInfo> = {
   },
 };
 
-export const NAV: { section: string; label: string }[] = [
+export const NAV: { section: string; label: string; showInHeader?: false }[] = [
   { section: "", label: "Home" },
   { section: "servers", label: "Servers" },
   { section: "soldier", label: "Soldier" },
   { section: "battlescreen", label: "Battlescreen" },
   { section: "weapons", label: "Weapons" },
-  { section: "compare", label: "Compare" },
+  { section: "compare", label: "Compare", showInHeader: false },
   { section: "loadout-lab", label: "Loadout Lab" },
   { section: "loadouts", label: "Loadouts" },
   { section: "launch-doctor", label: "Launch Doctor" },
   { section: "analyst", label: "Combat Analyst" },
-  { section: "mechanics", label: "Mechanics" },
+  { section: "mechanics", label: "Mechanics", showInHeader: false },
   { section: "leaderboards", label: "Leaderboards" },
   { section: "community", label: "Community" },
-  { section: "databrowser", label: "Data Browser" },
+  { section: "databrowser", label: "Data Browser", showInHeader: false },
   { section: "ranks", label: "Ranks" },
-  { section: "themes", label: "Themes" },
+  { section: "themes", label: "Themes", showInHeader: false },
   { section: "settings", label: "Settings" },
   { section: "second-screen", label: "Second Screen" },
   { section: "connections", label: "Connections" },
