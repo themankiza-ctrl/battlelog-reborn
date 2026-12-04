@@ -31,5 +31,16 @@
   ],
   "windows_bf4_game_join_verified": false,
   "cpanel_hosting_verified": false,
-  "windows_live_battlescreen_verified": false
+  "windows_live_battlescreen_verified": false,
+  "direct_join": {
+    "verified_on": "2026-12-04",
+    "production_build": "passed",
+    "typecheck": "passed",
+    "server_tests_passed": 72,
+    "chromium": "Signed-out, unpaired, single-PC and multiple-PC flows, selected game IDs, details, Battlelog fallback and combined Bridge package checked against the built app using fixture servers.",
+    "windows_live_join_verified": false,
+    "windows_companion_compiled_with_mono": true,
+    "service_tests_passed": 81,
+    "cpanel_tests_passed": 14
+  }
 }

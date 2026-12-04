@@ -313,30 +313,26 @@ No EA password or private signing key is included.
   const modulus = Buffer.from(jwk.n, "base64url").toString("base64"), exponent = Buffer.from(jwk.e, "base64url").toString("base64");
   windows.push(["RebornLauncher/TrustedSite.cs", `namespace RebornLauncher { static class TrustedSite { public const string Origin = ${JSON.stringify(config3.origin)}; public const string Modulus = "${modulus}"; public const string Exponent = "${exponent}"; } }
 `]);
-  windows.push(["BUILD-AND-RUN.cmd", '@echo off\r\ncd /d "%~dp0RebornLauncher"\r\ncall build.cmd\r\nif not exist RebornLauncher.exe exit /b 1\r\nstart "" RebornLauncher.exe\r\n']);
+  windows.push(["BUILD-AND-RUN.cmd", '@echo off\r\ncd /d "%~dp0RebornLauncher"\r\ncall build.cmd\r\nif errorlevel 1 exit /b 1\r\nif not exist RebornLauncher.exe exit /b 1\r\nstart "" RebornLauncher.exe\r\n']);
   windows.push(["START-HERE.txt", `Battlelog Reborn Windows launcher for ${config3.origin}\r
 \r
 1. Extract the entire ZIP on Windows 10/11.\r
 2. Run BUILD-AND-RUN.cmd. It compiles the included C# source on your PC.\r
 3. If the compiler is missing, install the Microsoft .NET Framework 4.8 Developer Pack, then retry.\r
-4. In the launcher choose Install / register browser links.\r
-5. For EA app choose your installed bf4.exe.\r
-6. Install the included RebornJoinBridge folder via Load unpacked in Chrome/Edge.\r
-7. Pair this PC with your Reborn account at ${config3.origin}.\r
+4. Choose Install / register browser links. Pair this PC with Reborn if needed. Existing pairings carry over.\r
+5. Close BF4, select a server on Reborn and click Direct join (Windows). Confirm the game ID in Bridge. If detection fails, choose bf4.exe in Bridge and retry.\r
+6. For Battlelog joins and Battlescreen, load the included RebornJoinBridge folder as an unpacked browser extension.\r
 \r
-This package contains source and a build script, not a precompiled executable.\r
-The public trust key is pinned to this domain. The private signing key stays on the server.\r
-Replace clients and pair again when moving from the old test domain.\r
-BF4 joining uses the browser bridge and the official Battlelog confirmation. The Windows companion is optional for server joining.\r
 Developed by KizaTheMan. Inspired by Better Battlelog.\r
 `]);
-  windows.push(["release.json", JSON.stringify({ version: "0.3.2-cpanel", bridge_version: manifest_default.version, site: config3.origin, windows_binary_included: false, requires_windows_build: true, windows_runtime_tested: false, game_join_runtime_tested: false, public_key: jwk }, null, 2)]);
+  windows.push(["release.json", JSON.stringify({ version: "0.4.0-cpanel", direct_join: true, bridge_version: manifest_default.version, site: config3.origin, windows_binary_included: false, requires_windows_build: true, windows_runtime_tested: false, game_join_runtime_tested: false, public_key: jwk }, null, 2)]);
   const bridge = makeZip(entries), launcher2 = makeZip([...windows, ...entries]);
   return /* @__PURE__ */ new Map([
     [`/downloads/Reborn-BF4-Join-Bridge-beta-${manifest_default.version}.zip`, bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.1.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.0.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.3.2.zip", bridge],
+    ["/downloads/Reborn-BF4-Bridge-Windows.zip", launcher2],
     ["/downloads/RebornLauncher-BF4-beta-0.3.2.zip", launcher2]
   ]);
 }
@@ -14296,6 +14292,11 @@ var battlelog = "https://battlelog.battlefield.com";
 var guid3 = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
 var serverId = new RegExp("^" + guid3 + "$", "i");
 var serverPath = new RegExp("^/bf4/servers/show/pc/(" + guid3 + ")(?:/|$)", "i");
+function bf4GameId(value2) {
+  const id2 = typeof value2 === "number" && Number.isSafeInteger(value2) ? String(value2) : value2;
+  if (typeof id2 !== "string" || !/^[1-9][0-9]{0,19}$/.test(id2)) return void 0;
+  return id2.length < 20 || id2 <= "18446744073709551615" ? id2 : void 0;
+}
 function parseBf4ServerUrl(value2) {
   try {
     const url2 = new URL(value2);
@@ -14659,6 +14660,12 @@ var input = external_exports.discriminatedUnion("action", [
   external_exports.object({ action: external_exports.literal("pair"), device: external_exports.string().uuid(), challenge: external_exports.string().regex(/^[a-f0-9]{64}$/), name: external_exports.string().trim().min(1).max(40) }).strict(),
   external_exports.object({ action: external_exports.literal("launch"), device: external_exports.string().uuid(), game: external_exports.literal("bf4"), store: external_exports.enum(["ea", "steam"]).default("steam") }).strict(),
   external_exports.object({ action: external_exports.literal("join"), device: external_exports.string().uuid(), game: external_exports.literal("bf4"), store: external_exports.literal("ea"), server: external_exports.string().uuid().transform((s) => s.toLowerCase()) }).strict(),
+  external_exports.object({
+    action: external_exports.literal("direct-join"),
+    device: external_exports.string().uuid(),
+    game: external_exports.literal("bf4"),
+    gameId: external_exports.string().regex(/^[1-9][0-9]{0,19}$/).refine((id2) => id2.length < 20 || id2 <= "18446744073709551615")
+  }).strict(),
   external_exports.object({ action: external_exports.literal("revoke"), device: external_exports.string().uuid() }).strict()
 ]);
 var LauncherService = class {
@@ -14676,7 +14683,7 @@ var LauncherService = class {
     if (!this.key)
       throw new LauncherError(503, "Launcher signing is not configured.");
     const issued = Date.now();
-    const payload2 = { v: action === "pair" ? 1 : 2, action, device, proof, ...options, game: "bf4", account: this.account.id, username: this.account.username, site: this.origin, issued, expires: issued + 6e4, nonce: crypto.randomUUID() };
+    const payload2 = { v: action === "direct-join" ? 3 : action === "pair" ? 1 : 2, action, device, proof, ...options, game: "bf4", account: this.account.id, username: this.account.username, site: this.origin, issued, expires: issued + 6e4, nonce: crypto.randomUUID() };
     const body = Buffer.from(JSON.stringify(payload2)).toString("base64url");
     const signature = sign("RSA-SHA256", Buffer.from(body), this.key).toString("base64url");
     return { url: `reborn://ticket/${body}.${signature}`, expires: payload2.expires };
@@ -14709,6 +14716,7 @@ var LauncherService = class {
     const device = await this.db.prepare("SELECT proof FROM launcher_devices WHERE id=? AND account_id=? AND revision=? AND revoked=0").bind(data.device, account.id, account.revision).first();
     if (!device)
       throw new LauncherError(403, "Device unavailable. Pair it again or choose another device.");
+    if (data.action === "direct-join") return this.ticket(data.action, data.device, device.proof, { gameId: data.gameId });
     return this.ticket(data.action, data.device, device.proof, { store: data.store, ...data.action === "join" ? { server: data.server } : {} });
   }
 };
@@ -20073,6 +20081,7 @@ function fromBattlelog(s) {
   const slots = s.slots ?? {};
   return {
     id: s.guid,
+    gameId: bf4GameId(s.gameId),
     game: "bf4",
     name: String(s.name ?? "").replace(/\s+/g, " ").trim(),
     map: bf4MapName(map2),
@@ -20105,6 +20114,7 @@ function fromGametools(game4, s) {
   const mapCode = game4 === "bf4" ? BF4_MAP_BY_NAME[String(s.currentMap ?? "").toLowerCase()] ?? null : null;
   return {
     id: String(id2),
+    gameId: game4 === "bf4" ? bf4GameId(s.gameId) : void 0,
     game: game4,
     name: String(s.prefix ?? s.name ?? "").replace(/\s+/g, " ").trim(),
     map: scalarText(s.currentMap),

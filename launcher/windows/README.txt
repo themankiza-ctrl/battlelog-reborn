@@ -1,21 +1,18 @@
-REBORN LAUNCHER — BF4 / EA APP + STEAM BUNDLE BETA 0.3.2 (WINDOWS APP 0.3 / BRIDGE 0.3.2)
+REBORN BF4 BRIDGE FOR WINDOWS 0.4
 
 Requires Windows 10/11, Microsoft .NET Framework 4.8, an installed EA app or Steam client and a licensed installed BF4 copy. This beta is not publisher-signed and has not been game-tested on Windows. Source and build.cmd are included.
 
 Install / update
 1. Exit an older Reborn Launcher through its tray menu before updating.
-2. Extract the ZIP. Open RebornLauncher.exe in the RebornLauncher folder.
+2. Extract the ZIP. Run BUILD-AND-RUN.cmd.
 3. Click Install / register browser links. It installs for your Windows user in %LOCALAPPDATA%\RebornLauncher without administrator access or startup changes. Existing pairing survives the update.
-4. For EA app launch, use Choose BF4 installation for EA app and select your installed bf4.exe. The app reads __Installer\installerdata.xml for edition-specific EA content IDs. It does not launch this EXE directly. If the manifest is missing, choose the main BF4 installation directory or repair the game in EA app.
+4. For EA app launch, use Choose BF4 installation for EA app and select your installed bf4.exe. The app reads __Installer\installerdata.xml for edition-specific EA content IDs. If the manifest is missing, choose the main BF4 installation directory or repair the game in EA app.
 5. If not already paired, click Pair with my Reborn account. Sign in to Reborn, name the PC, authorize pairing and open the signed link before it expires. Confirm the Reborn account shown on Windows.
 6. On the Reborn launcher page, select your PC and EA app or Steam, prepare the request, open Reborn Launcher and confirm. For a nonstandard Steam path, use Choose Steam.exe.
 
-Selected-server join (BF4 PC only)
-1. Install the included RebornJoinBridge folder in your DEFAULT Chrome or Edge browser: chrome://extensions or edge://extensions, Developer mode, Load unpacked, choose RebornJoinBridge. This beta is installed locally and is not in an extension store.
-2. Log in to official BF4 Battlelog with the EA account owning BF4. Select your BF4 PC soldier and enable plugin-free game launching in Battlelog settings. Keep EA app running and signed in.
-3. On Reborn, select a server with a Battlelog GUID. Click Join server / EA app, choose your paired PC, prepare the request and open Reborn Launcher. Confirm on Windows.
-4. The default browser opens that official server page. In the Reborn bridge panel, check the displayed EA soldier and click Join with my EA account.
-5. Keep Battlelog open for server passwords and EA launch prompts. The original-style bottom bar on Battlelog and Reborn shows reported queue / loading / game-ready status when both tabs use the same browser. Cancel queue is enabled only for a matching queued reservation; it never closes BF4. The bridge invokes EA's official join flow; it does not merely leave you to select the server again. A submitted request is not proof that you entered the match.
+Direct join (BF4 PC)
+Close BF4, sign in to your game client, and select Direct join (Windows) for a server in Reborn. Confirm the request in Bridge. Bridge verifies the signed ticket and starts the local bf4.exe with the selected game ID. If auto-detection fails, select Choose bf4.exe for direct join and retry. Confirm server entry or queue in the game.
+For the Battlelog route and Battlescreen, load the included RebornJoinBridge folder as an unpacked extension in Chrome or Edge, sign in to Battlelog, and select Join via Battlelog on Reborn.
 
 The Windows status window detects the local BF4 process and offers Return to BF4 when a game window is available. Process detection is not proof of server entry. Closing or hiding a status panel does not cancel a join.
 

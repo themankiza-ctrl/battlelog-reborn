@@ -120,6 +120,7 @@ test('BF4 Battlelog observed public server shape retains slots and map normaliza
   assert.equal(result.source,'battlelog');assert.equal(result.servers.length,1);
   const server=result.servers[0];
   assert.equal(server.id,'73b3136c-6178-4752-8bb6-5190c9b6fa5e');
+  assert.equal(server.gameId,'36028797039321897');
   assert.equal(server.name,'Observed BF4 schema fixture');assert.equal(server.game,'bf4');
   assert.equal(server.map,'Lost Islands');assert.equal(server.mapCode,'XP2_001');
   assert.equal(server.players,1);assert.equal(server.maxPlayers,34);assert.equal(server.queue,0);
@@ -163,6 +164,21 @@ for(const game of ['bf4','bf1']){
     assert.equal(result.servers[0].maxPlayers,64);assert.equal(result.servers[0].queue,2);
   });
 }
+
+test('BF4 direct join preserves exact decimal IDs and omits ambiguous launch targets', async t => {
+  const ids = ['36028797039321897', 12345, Number('36028797039321897'), '0', '18446744073709551616', '42/other', null];
+  const servers = ids.map((gameId, i) => ({
+    battlelogId: `11111111-2222-4333-8444-00000000000${i}`, gameId, prefix: `Fixture ${i}`,
+    currentMap: 'Siege of Shanghai', mode: 'conquest', playerAmount: 20, maxPlayers: 64,
+  }));
+  const api = await setup(t, async () => response({servers}), {}, 'bf4');
+  const result = await api.list({source:'populated', q:'direct-join-id-fixtures'});
+  assert.equal(result.servers.length, servers.length);
+  for (const [i, server] of servers.entries()) {
+    const actual = result.servers.find(row => row.id === server.battlelogId);
+    assert.equal(actual.gameId, ['36028797039321897', '12345'][i]);
+  }
+});
 
 test('BF4 malformed country cannot escape as an object and break flag rendering',async t=>{
   const good=battlelogRow();

@@ -1,11 +1,14 @@
 import { BF4_MAPS, BF4_MODES, BF4_PRESETS, BF4_SETTINGS } from "./bf4meta";
 
+import { bf4GameId } from "../../social/bf4-server";
+
 export const BL_CDN = "https://cdn.battlelog.com/bl-cdn/cdnprefix/develop-20260605/public";
 
 export type Game = "bf4" | "bf1" | "bf6";
 
 export interface ServerRow {
   id: string;
+  gameId?: string;
   game: Game;
   name: string;
   map: string;
@@ -56,6 +59,7 @@ export function fromBattlelog(s: any): ServerRow {
   const slots = s.slots ?? {};
   return {
     id: s.guid,
+    gameId: bf4GameId(s.gameId),
     game: "bf4",
     name: String(s.name ?? "").replace(/\s+/g, " ").trim(),
     map: bf4MapName(map),
@@ -91,6 +95,7 @@ export function fromGametools(game: Game, s: any): ServerRow {
   const mapCode = game === "bf4" ? (BF4_MAP_BY_NAME[String(s.currentMap ?? "").toLowerCase()] ?? null) : null;
   return {
     id: String(id),
+    gameId: game === "bf4" ? bf4GameId(s.gameId) : undefined,
     game,
     name: String(s.prefix ?? s.name ?? "").replace(/\s+/g, " ").trim(),
     map: scalarText(s.currentMap),

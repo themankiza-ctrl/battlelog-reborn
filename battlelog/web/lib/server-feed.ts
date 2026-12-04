@@ -24,8 +24,9 @@ export function bf6FeedView(feed: BF6FeedMeta | null | undefined, transportFaile
 
 /** Live summaries refresh counters; ID-only favourite summaries defer to details. */
 export function resolveServerRow(summary: ServerRow, details: ServerRow | undefined): ServerRow {
-  if (!details) return summary;
+  if (!details || details.id !== summary.id || details.game !== summary.game) return summary;
   if (summary.isPlaceholder) return details;
   if (summary.game === "bf6") return { ...details, ...summary, image: summary.image ?? details.image };
-  return { ...summary, ...details, thumb: summary.thumb, image: details.image ?? summary.image };
+  const gameId = summary.gameId ?? details.gameId;
+  return { ...summary, ...details, gameId, thumb: summary.thumb, image: details.image ?? summary.image };
 }

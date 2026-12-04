@@ -111,10 +111,12 @@ node scripts/configure.mjs https://your-domain.example
 
 ## BF4 Bridge on your domain
 
-Open `/bf4/launcher` on your running Reborn site to download Bridge 0.4.2.
+Download **Reborn Bridge for Windows** at `/bf4/launcher#direct-join`. Exit the older companion, extract the package, run BUILD-AND-RUN.cmd and register browser links. Pair once with Reborn. With BF4 closed, choose **Direct join (Windows)** and confirm in Bridge. Bridge starts your installed bf4.exe with the selected game ID. You can choose the executable in Bridge if detection fails. The browser extension is optional for this route.
+
+For the Battlelog route, open `/bf4/launcher` on your running Reborn site to download Bridge 0.4.2.
 Extract it and load the RebornJoinBridge folder through **Load unpacked** in
 Chrome or Edge. Sign in to Battlelog in that same browser profile. From the
-Reborn BF4 server browser, select **Join server**, then check and confirm your
+Reborn BF4 server browser, select **Join via Battlelog**, then check and confirm your
 EA soldier on Battlelog. Without the extension, the link opens the same
 server for a manual join in Battlelog.
 
