@@ -132,7 +132,7 @@ function GameNavigation({ game, section }: { game: Game; section: string }) {
   return <nav ref={navigation} className="game-navigation border-b border-line" aria-label="Game navigation">
     <div className="game-nav-track">
       {sections.map((item) => (
-        <Link key={item.section} to={`/${game}${item.section ? `/${item.section}` : ""}`}
+        <Link key={item.section} to={`/${game}${item.section ? `/${item.section}` : ""}${item.section === "soldier" ? "?view=mine" : ""}`}
           aria-current={item.section === section ? "page" : undefined} className="nav-link">
           {item.label}
         </Link>
