@@ -37,7 +37,10 @@
     "production_build": "passed",
     "typecheck": "passed",
     "server_tests_passed": 72,
-    "chromium": "Verified exact bf4:// links for two selected servers, standalone server details, and Battlelog fallback for missing game IDs using local provider fixtures.",
-    "windows_live_join_verified": false
+    "chromium": "Signed-out, unpaired, single-PC and multiple-PC flows, selected game IDs, details, Battlelog fallback and combined Bridge package checked against the built app using fixture servers.",
+    "windows_live_join_verified": false,
+    "windows_companion_compiled_with_mono": true,
+    "service_tests_passed": 81,
+    "cpanel_tests_passed": 14
   }
 }

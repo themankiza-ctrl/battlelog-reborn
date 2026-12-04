@@ -47,10 +47,13 @@ test('C# verifier accepts genuine server signatures and rejects malicious/replay
  const signed=p=>{const body=Buffer.from(JSON.stringify(p)).toString('base64url');return 'reborn://ticket/'+body+'.'+sign('RSA-SHA256',Buffer.from(body),privateKey).toString('base64url');};const valid=signed(base);
  const vector=(label,link,st=state,ok=false)=>({label,link,state:st,now,valid:ok});
  const vectors=[vector('valid launch',valid,state,true),vector('valid pairing',signed({...base,action:'pair'}),{...state,Account:null},true),vector('bad signature',valid.slice(0,-5)+'AAAAA'),vector('expired',signed({...base,issued:now-61000,expires:now-1000})),vector('future',signed({...base,issued:now+60000,expires:now+120000})),vector('too long lifetime',signed({...base,expires:now+120000})),vector('wrong PC',valid,{...state,Device:crypto.randomUUID()}),vector('wrong account',valid,{...state,Account:B.id}),vector('replay',valid,{...state,Used:[base.nonce]}),vector('wrong proof',valid,{...state,Challenge:'c'.repeat(64)}),vector('wrong site',signed({...base,site:'https://attacker.test'})),vector('wrong game',signed({...base,game:'bf6'})),vector('unsigned', 'reborn://launch/bf4'),vector('extra argument','reborn://ticket/abc.def/evil'),vector('unsupported action',signed({...base,action:'exec'})),vector('EA launch',signed({...base,v:2,store:'ea'}),state,true),vector('Steam v2',signed({...base,v:2,store:'steam'}),state,true),vector('join v2',signed({...base,v:2,action:'join',store:'ea',server:crypto.randomUUID()}),state,true),vector('bad store',signed({...base,v:2,store:'cmd'})),vector('v1 EA confusion',signed({...base,store:'ea'})),vector('join wrong store',signed({...base,v:2,action:'join',store:'steam',server:crypto.randomUUID()})),vector('server URL injection',signed({...base,v:2,action:'join',store:'ea',server:'https://evil.test'})),vector('launch with server',signed({...base,v:2,store:'ea',server:crypto.randomUUID()})),vector('v1 join',signed({...base,action:'join',server:crypto.randomUUID()})),vector('join unpaired',signed({...base,v:2,action:'join',store:'ea',server:crypto.randomUUID()}),{...state,Account:null})];
+ const direct={...base,v:3,action:'direct-join',gameId:'36028797039321897'};
+ vectors.push(vector('exact direct join',signed(direct),state,true),vector('unsigned direct','reborn://join/36028797039321897'),vector('not paired',signed(direct),{...state,Account:null}),vector('wrong direct version',signed({...direct,v:2})),vector('wrong action for v3',signed({...direct,action:'launch'})),vector('extra server in v3',signed({...direct,server:crypto.randomUUID()})));
+ for(const id of ['0','01','123 -other','18446744073709551616'])vectors.push(vector('invalid direct ID '+id,signed({...direct,gameId:id})));
  writeFileSync(new URL('vectors.json',dir),JSON.stringify(vectors));const env={...process.env,MONO_PATH:root+'/usr/lib/mono/4.5',MONO_CFG_DIR:root+'/etc',LD_LIBRARY_PATH:root+'/usr/lib'};const mono=root+'/usr/bin/mono-sgen',output=new URL('CoreTests.exe',dir).pathname;
  let r=spawnSync(mono,[root+'/usr/lib/mono/4.5/mcs.exe','-out:'+output,'-r:System.Security','-r:System.Web.Extensions','-r:System.Xml',new URL('../launcher/windows/Core.cs',import.meta.url).pathname,new URL('../launcher/windows/CoreTests.cs',import.meta.url).pathname,new URL('TrustedSite.cs',dir).pathname],{env,encoding:'utf8'});assert.equal(r.status,0,r.stdout+r.stderr);
  writeFileSync(new URL('ea.json',dir),JSON.stringify([{xml:'<x><contentID>1010269</contentID><contentID>1010270</contentID><contentID>1010269</contentID></x>',offers:'1010269,1010270',valid:true},{xml:'<x xmlns="ea"><contentID>Origin.OFR.50.0001380</contentID></x>',offers:'Origin.OFR.50.0001380',valid:true},{xml:'<x/>',valid:false},{xml:'<x><contentID>123&amp;cmdParams=evil</contentID></x>',valid:false},{xml:'<!DOCTYPE x [<!ENTITY e SYSTEM "file:///secret">]><x><contentID>&e;</contentID></x>',valid:false}]));
- r=spawnSync(mono,[output,new URL('vectors.json',dir).pathname,new URL('ea.json',dir).pathname],{env,encoding:'utf8'});assert.equal(r.status,0,r.stdout+r.stderr);assert.match(r.stdout,/25\/25/);
+ r=spawnSync(mono,[output,new URL('vectors.json',dir).pathname,new URL('ea.json',dir).pathname],{env,encoding:'utf8'});assert.equal(r.status,0,r.stdout+r.stderr);assert.ok(r.stdout.includes(vectors.length+"/"+vectors.length+" signed-ticket checks passed"),r.stdout);
 });
 
 test('EA and direct-join tickets bind the requested store and exact server GUID',async()=>{
@@ -63,4 +66,17 @@ test('EA and direct-join tickets bind the requested store and exact server GUID'
  await assert.rejects(()=>x.a.act({action:'launch',device:p.device,game:'bf4',store:'ea',path:'cmd.exe'}));
  await deny(()=>x.b.act({action:'join',device:p.device,game:'bf4',store:'ea',server}),403);
  await x.a.act({action:'revoke',device:p.device});await deny(()=>x.a.act({action:'join',device:p.device,game:'bf4',store:'ea',server}),403);
+});
+
+test('direct join signs the exact decimal game ID for the paired PC',async()=>{
+ const x=services(),p=request();await x.a.act(p);
+ const join={action:'direct-join',device:p.device,game:'bf4',gameId:'36028797039321897'};
+ const ticket=await x.a.act(join);
+ const [body,sig]=ticket.url.slice('reborn://ticket/'.length).split('.');
+ assert.ok(verify('RSA-SHA256',Buffer.from(body),publicKey,Buffer.from(sig,'base64url')));
+ const data=JSON.parse(Buffer.from(body,'base64url'));
+ assert.equal(data.gameId,join.gameId);assert.equal(data.device,p.device);assert.equal(data.action,'direct-join');assert.equal(data.v,3);
+ for(const gameId of [Number(join.gameId),'42 --flag','18446744073709551616','0','01'])await assert.rejects(()=>x.a.act({...join,gameId}));
+ await assert.rejects(()=>x.a.act({...join,path:'another.exe'}));
+ await deny(()=>x.b.act(join),403);await x.a.act({action:'revoke',device:p.device});await deny(()=>x.a.act(join),403);
 });

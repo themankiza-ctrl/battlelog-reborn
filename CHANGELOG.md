@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Join a selected BF4 PC server from Reborn using its numeric game ID and the joinme.click Windows launcher. The Battlelog join remains available.
+- Join a selected BF4 PC server from Reborn using its numeric game ID and the paired Reborn Windows Bridge. The Battlelog join remains available.
 
 ## 0.7.7
 

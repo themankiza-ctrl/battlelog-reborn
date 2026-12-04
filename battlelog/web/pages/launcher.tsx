@@ -28,21 +28,31 @@ export default function LauncherPage() {
     } }
     const expired = !!ticket?.expires && ticket.expires <= now;
     return <section className="space-y-5">
+ <div id="direct-join" className="panel p-6 space-y-3">
+  <h1 className="font-display text-3xl uppercase">Reborn BF4 Bridge for Windows</h1>
+  <p>Join the selected BF4 server directly from Reborn. Use the same Bridge package for direct join, the Battlelog extension and Battlescreen.</p>
+  <a className="btn-primary" href="/downloads/Reborn-BF4-Bridge-Windows.zip" download>Download Reborn Bridge for Windows</a>
+  <ol className="list-decimal pl-5 space-y-2 text-sm">
+    <li>Exit any older companion from the system tray. Extract the ZIP and run <strong>BUILD-AND-RUN.cmd</strong>.</li>
+    <li>Choose <strong>Install / register browser links</strong>. Pair this PC with your Reborn account if needed. Existing pairings carry over.</li>
+    <li>Sign in to the game client. With BF4 closed, select a server in Reborn, click <strong>Direct join (Windows)</strong> and confirm in Bridge. If Bridge cannot find the game, use <strong>Choose bf4.exe for direct join</strong>.</li>
+  </ol>
+ </div>
  <div id="join-bridge" className="panel p-6 space-y-3">
-  <h1 className="font-display text-3xl uppercase">Reborn BF4 Bridge 0.4.2</h1>
+  <h2 className="font-display text-2xl uppercase">Battlelog browser extension</h2>
   <p className="text-dim">Choose a BF4 server in Reborn and confirm the join on official Battlelog. The Chrome or Edge extension adds queue and launch status.</p>
-  <a className="btn-primary" href="/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip" download>Download BF4 Bridge</a> <Link className="btn" to="/bf4/launch-doctor">Launch Doctor</Link>
+  <a className="btn-primary" href="/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip" download>Download extension only</a> <Link className="btn" to="/bf4/launch-doctor">Launch Doctor</Link>
   <ol className="list-decimal pl-5 space-y-2 text-sm">
    <li>Extract the ZIP. Open <strong>chrome://extensions</strong> or <strong>edge://extensions</strong>, enable Developer mode and choose <strong>Load unpacked</strong>. Select the <strong>RebornJoinBridge</strong> folder.</li>
    <li>In that browser profile, sign in to Battlelog with your EA account and select your BF4 PC soldier. Keep EA app signed in.</li>
-   <li>In Reborn, choose <strong>Join server</strong>. Check your soldier and confirm on the Battlelog tab.</li>
+   <li>In Reborn, choose <strong>Join via Battlelog</strong>. Check your soldier and confirm on the Battlelog tab.</li>
   </ol>
   <p className="text-xs text-dim">Updating? Remove the old unpacked Bridge or replace its folder and reload the extension. Refresh both tabs. If the Reborn panel is unavailable, use Battlelog’s own Join button.</p>
  </div>
  <details className="panel p-6" open={pairing || undefined}>
- <summary className="cursor-pointer font-display text-xl uppercase">Optional Windows launcher</summary>
+ <summary className="cursor-pointer font-display text-xl uppercase">PC pairing and launch settings</summary>
  <p className="text-sm text-dim mt-3">Use the companion to start BF4 through EA app or Steam and return to the game window.</p>
- <a className="btn-primary my-4" href="/downloads/RebornLauncher-BF4-beta-0.3.2.zip" download>Download Windows launcher</a>
+ <a className="btn-primary my-4" href="/downloads/Reborn-BF4-Bridge-Windows.zip" download>Download Windows Bridge</a>
  <p className="text-xs text-dim mb-4">Windows 10/11 · .NET Framework 4.8 Developer Pack · builds the companion from source on your PC.</p>
  <div className="grid lg:grid-cols-2 gap-5"><div className="panel p-6 space-y-4"><h2 className="text-xl font-display uppercase">Connect your PC</h2><ol className="list-decimal pl-5 space-y-3 text-sm"><li>Extract the ZIP and run <strong>BUILD-AND-RUN.cmd</strong>.</li><li>Click <strong>Install / register browser links</strong>. No administrator access is required.</li><li>For EA app launch, choose your installed <strong>bf4.exe</strong> in the launcher. It reads the local installer manifest; it does not run that executable directly.</li><li>Click <strong>Pair with my Reborn account</strong>. Sign in to Reborn using Com Center if needed.</li><li>Authorize below, open the signed pairing link and confirm the account name in the Windows prompt.</li></ol><p className="text-xs text-dim">Only start pairing from the launcher installed on your own PC. Sign in with your Reborn account to pair this PC.</p>
  {pairing && <form className="border-t border-line pt-4 space-y-3" onSubmit={e => { e.preventDefault(); void act({ action: 'pair', device: bootstrap.device, challenge: bootstrap.challenge, name }); }}><label className="block text-sm">Name this PC<input className="bl-input block w-full mt-2" value={name} onChange={e => setName(e.target.value)} required maxLength={40}/></label><button className="btn-primary" disabled={busy}>Authorize pairing with my account</button><p className="text-xs text-dim">If you refresh this page before pairing finishes, reopen it from the Windows launcher.</p></form>}

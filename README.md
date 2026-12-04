@@ -111,7 +111,7 @@ node scripts/configure.mjs https://your-domain.example
 
 ## BF4 Bridge on your domain
 
-For direct joins on Windows, install the [joinme.click launcher](https://github.com/cetteup/joinme.click-launcher/releases) and select **Direct join (Windows)** in the BF4 server browser. Allow your browser to open the launcher if prompted. Reborn sends the selected server's numeric game ID. The launcher can restart BF4 if it is already running. Servers without a usable game ID offer the Battlelog route.
+Download **Reborn Bridge for Windows** at `/bf4/launcher#direct-join`. Exit the older companion, extract the package, run BUILD-AND-RUN.cmd and register browser links. Pair once with Reborn. With BF4 closed, choose **Direct join (Windows)** and confirm in Bridge. Bridge starts your installed bf4.exe with the selected game ID. You can choose the executable in Bridge if detection fails. The browser extension is optional for this route.
 
 For the Battlelog route, open `/bf4/launcher` on your running Reborn site to download Bridge 0.4.2.
 Extract it and load the RebornJoinBridge folder through **Load unpacked** in

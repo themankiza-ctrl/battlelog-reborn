@@ -1,9 +1,9 @@
-REBORN LAUNCHER 0.3 — WINDOWS ACCEPTANCE CHECKS
+REBORN WINDOWS BRIDGE 0.4 — WINDOWS ACCEPTANCE CHECKS
 Developer: KizaTheMan. Inspiration: Better Battlelog.
 
 Release status: compiled; automated signature, ownership, replay and bridge state tests pass. Windows UI, browser extension installation and EA/game runtime are NOT yet verified. Use a licensed BF4 PC installation for the checks below.
 
-1. Upgrade from 0.2: exit the tray app, install 0.3, reload the 0.3 bridge and refresh both sites. Existing pairing should remain. Also test a fresh install/pair.
+1. Upgrade from the previous companion: exit the tray app, build the updated Windows Bridge and register the handler again. Existing pairing should remain. Also test a fresh install/pair.
 2. Pair a PC, restart Windows launcher and verify pairing persists. Confirm a second Reborn account cannot use that PC. Revoke it and verify new requests are denied; unpair locally to invalidate saved device secrets.
 3. Launch BF4 through EA app with the detected installer content ID. Separately test Steam launch. Check cancelled confirmations and missing installations give useful messages.
 4. Join a selected BF4 server with EA app signed in. Confirm the EA soldier and exact server. Check both browser bars progress only when official events arrive. The native window may detect a process before a server connection.
@@ -13,6 +13,9 @@ Release status: compiled; automated signature, ownership, replay and bridge stat
 8. Change EA soldier or server while monitoring; monitoring should stop. Close/reload the official tab; Reborn should report unavailable. Another tab/document must not control that session.
 9. Start BF4, use Return to BF4, then close BF4. Verify local process status updates. Windows focus restrictions may require Alt+Tab. Hiding/closing status must not stop the game.
 10. Remove the extension, unregister links and unpair. No automatic startup service or local HTTP listener should remain.
+
+Direct join acceptance
+With BF4 closed, select a populated server in Reborn and click Direct join. Confirm the Windows prompt and verify the selected server inside BF4. Repeat with a different server and with a full server. Try with BF4 already running and confirm the current session survives. Confirm cancelling the Windows prompt leaves the game closed. Test registry detection and choosing a custom installation, including a path containing spaces.
 
 Record Windows version, browser version, EA/Steam edition, launcher version, expected vs actual result and visible error text. Do not share signed links, device secrets, EA cookies or tokens in bug reports.
 

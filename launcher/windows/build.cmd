@@ -12,3 +12,4 @@ if not exist "%REBORN_CSC%" (
 if errorlevel 1 exit /b 1
 echo Build completed: RebornLauncher.exe
 pause
+exit /b 0
