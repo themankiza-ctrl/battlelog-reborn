@@ -40,10 +40,10 @@ function GameSwitcher() {
   const [open, setOpen] = useState(false);
   const ref = useOutside(open, () => setOpen(false));
   return (
-    <div ref={ref} className="relative h-full">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex h-full items-center gap-2 px-4 hover:bg-white/5" aria-haspopup="menu" aria-expanded={open}>
-        <GameMark game={game} />
-        <ChevronDown className={cn("size-4 text-dim transition-transform", open && "rotate-180")} />
+    <div ref={ref} className="h-full">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="flex h-full items-center gap-1.5 px-2 hover:bg-white/5 sm:gap-2 sm:px-4" aria-haspopup="menu" aria-expanded={open}>
+        <GameMark game={game} className={game === "bf4" ? "max-sm:h-4" : "max-sm:text-base"} />
+        <ChevronDown className={cn("size-3.5 shrink-0 text-dim transition-transform sm:size-4", open && "rotate-180")} />
       </button>
       {open && (
         <div className="absolute left-1/2 top-full z-50 w-[min(92vw,640px)] -translate-x-1/2 border border-line bg-black/95 p-2 shadow-2xl" role="menu">
@@ -163,10 +163,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       )}
       <header className="sticky top-0 z-40">
-        <div className="flex h-12 items-center border-b border-white/5 bg-black text-white">
-          <Link aria-label="Battlelog Reborn home" to={`/${game}`} className="flex h-full items-center gap-2 px-2.5 sm:px-4">
-            <img src="/bl/battlelog-logo.png" alt="" className="hidden h-3 w-auto min-[421px]:block" />
-            <span className="bg-accent px-1 py-px font-display text-[9px] font-bold uppercase leading-none text-black">Reborn</span>
+        <div className="relative flex h-12 items-center border-b border-white/5 bg-black text-white">
+          <Link aria-label="Battlelog Reborn home" to={`/${game}`} className="flex h-full shrink-0 flex-col items-start justify-center gap-1 px-2.5 max-[360px]:px-1.5 min-[520px]:flex-row min-[520px]:items-center min-[520px]:gap-2 sm:px-4">
+            <img src="/bl/battlelog-logo.png" alt="" className="h-3 w-auto min-[520px]:h-4 lg:h-[18px]" />
+            <span className="bg-accent px-1.5 py-0.5 font-display text-xs font-bold uppercase leading-none text-black lg:text-[13px]">Reborn</span>
           </Link>
           <div className="mx-auto h-full">
             <GameSwitcher />
