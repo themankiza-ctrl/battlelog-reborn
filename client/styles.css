@@ -180,8 +180,12 @@ select.bl-input option { background: #111; color: #eee; }
 .game-nav-track .nav-link {
   flex: none;
   font-family: var(--font-cond);
-  font-size: clamp(12px, 0.95vw, 14px);
-  padding-inline: clamp(5px, 0.4vw, 9px);
+  font-size: 12px;
+  min-height: 32px;
+  padding-inline: 6px;
+}
+@media (max-width: 767px) {
+  .game-nav-track .nav-link { min-height: 38px; }
 }
 
 .stat-label { font-family: var(--font-display); text-transform: uppercase; font-size: 11px; color: var(--bl-dim); letter-spacing: 0.04em; }
