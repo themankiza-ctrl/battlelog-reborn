@@ -12,6 +12,7 @@ import { RankBadge } from '../components/rank-badge';
 import { rankJourney } from '../lib/soldier';
 import { BattlescreenViewer } from '../components/battlescreen-viewer';
 import { BridgeQuickStart } from '../components/bridge-quick-start';
+import { ProfileQuickStart } from '../components/profile-quick-start';
 import { useDeviceSetting } from '../hooks/use-device-setting';
 import { HOME_LAYOUT_EVENT, homeLayoutKey, isDefaultHomeLayout, normalizeHomeLayout, type HomeWidget } from '../lib/dashboard-settings';
 const count=(value:number|null|undefined)=>value==null?'—':value.toLocaleString('en-US');
@@ -41,6 +42,7 @@ export default function Home(){
   };
   return <div className="reveal home-dashboard">
     <div className="home-heading"><div><p className="home-kicker">BATTLELOG REBORN / {info.short} / PC</p><h1>Home</h1></div><div className="flex flex-wrap items-center justify-end gap-2"><Link className="btn" to={`/${game}/settings?tab=layout`}><Settings2 size={14}/> Customize</Link><button className="home-account" onClick={openCommunity}><span className="home-status-dot"/><span>{me?'WELCOME BACK, '+me.handle:'WELCOME TO REBORN'}</span><ArrowRight size={14}/></button></div></div>
+    <ProfileQuickStart game={game} openCommunity={openCommunity} />
     {isDefaultHomeLayout(layout) ? <>
       <div className="home-top-grid">{widgets.soldier}{widgets.multiplayer}</div>
       {widgets.bridge}
