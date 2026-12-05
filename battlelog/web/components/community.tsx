@@ -60,10 +60,10 @@ function FriendBattlelog({ name }: { name: string }) {
     const p = profile.data;
     return <div className="panel p-3 text-xs"><strong>BF4 · Battlelog reported</strong><p className="text-dim mt-1">{p.online ? `${p.online.serverName} · ${p.online.map} · ${p.online.mode}` : 'No active server reported by Battlelog.'}</p>{p.online?.serverGuid && <Link className="inline-block mt-2 text-accent underline" to={`/bf4/servers/${encodeURIComponent(p.online.serverGuid)}`}>View server and join options</Link>}<p className="text-dim mt-2">Public soldier name supplied by this friend. Status may change between refreshes.</p><button className="underline mt-2" onClick={() => void profile.refetch()} disabled={profile.isFetching}>Refresh status</button></div>;
 }
-export function CommunitySidebar() {
+export function CommunitySidebar({ startCollapsed = false }: { startCollapsed?: boolean }) {
     const { game } = useSettings();
     const cache = useQueryClient();
-    const [open, setOpen] = useState(() => window.innerWidth >= 1280), [settings, setSettings] = useState(false), [selected, setSelected] = useState<Member | null>(null);
+    const [open, setOpen] = useState(() => !startCollapsed && window.innerWidth >= 1280), [settings, setSettings] = useState(false), [selected, setSelected] = useState<Member | null>(null);
     const [error, setError] = useState(''), [busy, setBusy] = useState(false), [search, setSearch] = useState(''), [results, setResults] = useState<Member[]>([]), [draft, setDraft] = useState('');
     const [older, setOlder] = useState<Message[]>([]);
     const [showActivity, setShowActivity] = useState(false);

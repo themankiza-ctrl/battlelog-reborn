@@ -181,7 +181,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </header>
       <main className="mx-auto w-full max-w-[1240px] flex-1 px-3 py-6 sm:px-5">{game === 'bf1' && <div role="status" className="panel mb-4 p-3 text-sm text-dim"><strong className="text-accent">Battlefield 1 · Work in progress.</strong> This section is still being developed; availability and data may be incomplete.</div>}{children}</main>
       <Launcher />
-      <CommunitySidebar />
+      <CommunitySidebar startCollapsed={game === 'bf4' && section === ''} />
       <footer className="border-t border-line bg-black/70 text-dim">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-4 text-[11px]">
           <span className="font-display uppercase">Battlelog Reborn — fan-made, not affiliated with EA or DICE.</span>

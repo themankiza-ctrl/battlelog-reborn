@@ -13,6 +13,7 @@ import { rankJourney } from '../lib/soldier';
 import { BattlescreenViewer } from '../components/battlescreen-viewer';
 import { BridgeQuickStart } from '../components/bridge-quick-start';
 import { ProfileQuickStart } from '../components/profile-quick-start';
+import { Bf4Landing } from '../components/bf4-landing';
 import { useDeviceSetting } from '../hooks/use-device-setting';
 import { HOME_LAYOUT_EVENT, homeLayoutKey, isDefaultHomeLayout, normalizeHomeLayout, type HomeWidget } from '../lib/dashboard-settings';
 const count=(value:number|null|undefined)=>value==null?'—':value.toLocaleString('en-US');
@@ -25,6 +26,8 @@ export default function Home(){
   const [search,setSearch]=useState('');const [,navigate]=useLocation();
   const online=community.data?.friends.filter(f=>f.online).length||0;
   const [layout] = useDeviceSetting(homeLayoutKey(game), HOME_LAYOUT_EVENT, normalizeHomeLayout);
+  const defaultLayout = isDefaultHomeLayout(layout);
+  const showLanding = game === 'bf4' && defaultLayout;
   const widgets: Record<HomeWidget, React.ReactNode> = {
     soldier: <section className="panel home-soldier"><header className="panel-head px-4 py-3">Your soldier <span>{info.short}</span></header><div className="p-5">
         <div className="home-soldier-badge">{p?<RankBadge game={game} rank={p.rank} score={p.score} img={p.rankImg} size={74}/>:<Shield size={54} strokeWidth={1}/>}<div><p className="home-kicker">{p?'PC SOLDIER':'SOLDIER PROFILE'}</p><h2>{p?.name||name||'Make it yours.'}</h2><p className="text-xs text-dim">{p?`Rank ${p.rank??'—'} · ${p.rankName||info.name}`:name?(profile.isLoading?'Loading soldier…':'Profile currently unavailable'):'Link a soldier in Com Center'}</p></div></div>
@@ -41,9 +44,23 @@ export default function Home(){
     credits: <section className="panel p-4"><p className="home-kicker">COMMUNITY BUILT</p><p className="text-sm mt-2">Developed by <strong>KizaTheMan</strong></p><p className="text-xs text-dim mt-2">Inspired by Better Battlelog and its community. Battlescreen connection approach by HumanBurger.</p></section>,
   };
   return <div className="reveal home-dashboard">
-    <div className="home-heading"><div><p className="home-kicker">BATTLELOG REBORN / {info.short} / PC</p><h1>Home</h1></div><div className="flex flex-wrap items-center justify-end gap-2"><Link className="btn" to={`/${game}/settings?tab=layout`}><Settings2 size={14}/> Customize</Link><button className="home-account" onClick={openCommunity}><span className="home-status-dot"/><span>{me?'WELCOME BACK, '+me.handle:'WELCOME TO REBORN'}</span><ArrowRight size={14}/></button></div></div>
+    {showLanding && <Bf4Landing status={status} soldierName={name} />}
+    <div className={showLanding ? 'home-heading mt-10' : 'home-heading'}>
+      {showLanding ? <h2 className="font-display text-xl font-bold uppercase sm:text-2xl">Your dashboard</h2> : <div><p className="home-kicker">BATTLELOG REBORN / {info.short} / PC</p><h1>Home</h1></div>}
+      <div className="flex flex-wrap items-center justify-end gap-2"><Link className="btn" to={`/${game}/settings?tab=layout`}><Settings2 size={14}/> Customize</Link><button className="home-account" onClick={openCommunity}><span className="home-status-dot"/><span>{me ? 'WELCOME BACK, '+me.handle : showLanding ? 'COM CENTER' : 'WELCOME TO REBORN'}</span><ArrowRight size={14}/></button></div>
+    </div>
+    {showLanding ? <>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">{widgets.soldier}{widgets.favorites}</div>
+      <ProfileQuickStart game={game} openCommunity={openCommunity} />
+      {widgets.bridge}
+      {widgets.shortcuts}
+      <div className="home-lower-grid">
+        {widgets.battlescreen}
+        <div className="space-y-5">{widgets.activity}{widgets.credits}</div>
+      </div>
+    </> : <>
     <ProfileQuickStart game={game} openCommunity={openCommunity} />
-    {isDefaultHomeLayout(layout) ? <>
+    {defaultLayout ? <>
       <div className="home-top-grid">{widgets.soldier}{widgets.multiplayer}</div>
       {widgets.bridge}
       {widgets.shortcuts}
@@ -56,5 +73,6 @@ export default function Home(){
         <div key={id} className={'min-w-0' + ((id === 'shortcuts' || id === 'bridge') && layout.columns === 2 ? ' sm:col-span-2' : '')}>{widgets[id]}</div>
       )}
     </div>}
+    </>}
   </div>;
 }
