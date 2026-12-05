@@ -4,6 +4,7 @@ import type { Game } from "../lib/games";
 import { fmt } from "../lib/format";
 import { cn } from "../lib/utils";
 import { RankBadge } from "./rank-badge";
+import { PlayerLookups } from "./player-lookups";
 
 const TEAM_COLORS = ["var(--bl-blue)", "var(--bl-red)", "var(--bl-gold)", "#7bc043"];
 
@@ -54,6 +55,7 @@ export function TicketBar({ board }: { board: SB }) {
 export function ScoreboardTables({ game, board, compact }: { game: Game; board: SB; compact?: boolean }) {
   const teams = board.teams.filter((t) => t.id !== "0" || t.players.length);
   const hasScore = teams.some((t) => t.players.some((p) => p.score != null));
+  const lookups = game === "bf4";
   return (
     <div className={cn("grid gap-px", teams.length > 1 && !compact ? "lg:grid-cols-2" : "")}>
       {teams.map((t, ti) => (
@@ -73,14 +75,15 @@ export function ScoreboardTables({ game, board, compact }: { game: Game; board: 
                 {hasScore && <th className="px-2 py-1.5 text-right">D</th>}
                 {hasScore && <th className="px-2 py-1.5 text-right">Score</th>}
                 {!hasScore && <th className="px-2 py-1.5 text-right">Ping</th>}
+                {lookups && <th scope="col" className="w-px"><span className="sr-only">Player lookups</span></th>}
               </tr>
             </thead>
             <tbody>
               {t.players.map((p, i) => (
-                <tr key={`${p.personaId ?? p.name}-${i}`} className="bl-row">
+                <tr key={p.personaId ?? `${p.name}-${i}`} className="bl-row">
                   <td className="px-2 py-1 text-dim tabnum">{i + 1}</td>
                   <td className="py-1">
-                    <Link to={`/${game}/soldier/${encodeURIComponent(p.name)}`} className="flex min-w-0 items-center gap-2">
+                    <Link to={`/${game}/soldier/${encodeURIComponent(p.name)}`} aria-label={p.name} className="flex min-w-0 items-center gap-2">
                       <RankBadge game={game} rank={p.rank} size={22} />
                       <span className="truncate">
                         {p.tag && <span className="text-dim">[{p.tag}] </span>}
@@ -92,11 +95,12 @@ export function ScoreboardTables({ game, board, compact }: { game: Game; board: 
                   {hasScore && <td className="px-2 py-1 text-right tabnum">{fmt(p.deaths)}</td>}
                   {hasScore && <td className="px-2 py-1 text-right font-display font-semibold tabnum">{fmt(p.score)}</td>}
                   {!hasScore && <td className="px-2 py-1 text-right tabnum text-dim">{p.ping ?? "—"}</td>}
+                  {lookups && <td className="px-1 py-1"><PlayerLookups name={p.name} personaId={p.personaId} roster /></td>}
                 </tr>
               ))}
               {!t.players.length && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-4 text-center text-xs text-dim">
+                  <td colSpan={2 + (hasScore ? 3 : 1) + Number(lookups)} className="px-3 py-4 text-center text-xs text-dim">
                     No players
                   </td>
                 </tr>

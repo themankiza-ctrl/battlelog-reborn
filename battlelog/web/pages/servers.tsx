@@ -18,7 +18,7 @@ import { clearRecentServers, readRecentServers, recordRecentServer } from "../li
 
 type Sort = "name" | "mode" | "map" | "players" | "ping" | "region";
 
-const MODE_FILTERS = ["64", "1", "2", "32", "8", "1024", "2097152", "16777216", "8388608", "134217728", "4194304", "67108864"].filter((m) => BF4_MODES[m]);
+const MODE_FILTERS = ["64", "1", "2", "32", "8", "1024", "2097152", "16777216", "8388608", "134217728", "4194304", "67108864", "34359738368"].filter((m) => BF4_MODES[m]);
 
 function sortRows(rows: ServerRow[], sort: Sort, dir: 1 | -1) {
   const k = (s: ServerRow) => (sort === "players" ? (s.countsKnown?.players === false ? -1 : s.players) : sort === "ping" ? (s.ping ?? 9999) : sort === "region" ? s.region ?? "" : sort === "mode" ? s.mode : sort === "map" ? s.map : s.name.toLowerCase());
@@ -96,7 +96,14 @@ export default function Servers() {
   useEffect(() => {
     const params = new URLSearchParams(search);
     const mapCode = params.get('map') ?? '';
+    const modeCode = params.get('mode') ?? '';
+    const linkedMode = game === 'bf4' && Object.hasOwn(BF4_MODES, modeCode) ? modeCode : '';
     setQIn(params.get('q')?.slice(0, 80) ?? '');
+    setMode(linkedMode);
+    if (linkedMode) {
+      setSource('battlelog');
+      setShowFilters(true);
+    }
     if (game === 'bf4' && Object.hasOwn(BF4_MAPS, mapCode)) {
       setSource('battlelog');
       setShowFilters(true);
