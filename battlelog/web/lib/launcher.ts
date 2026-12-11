@@ -10,6 +10,53 @@ export async function launcherApi(body?: unknown): Promise<LauncherResult> {
   if (!response.ok) throw new Error(data.error || 'Launcher request failed.');
   return data;
 }
-export const WINDOWS_BRIDGE_DOWNLOAD = '/downloads/Reborn-BF4-Bridge-Windows.zip';
+export const WINDOWS_BRIDGE_DOWNLOAD = '/downloads/Reborn-Bridge-Setup.exe';
 export const BROWSER_BRIDGE_DOWNLOAD = '/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip';
 
+
+const pcKey = 'reborn.quickJoin.pc';
+const destinationKey = 'reborn.quickJoin.server';
+
+function readPreference(key: string) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function setPreference(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch { /* Joining still works without persistent preferences. */ }
+}
+
+export const preferredPC = () => readPreference(pcKey) || '';
+export const rememberPC = (id: string) => setPreference(pcKey, id);
+
+export function choosePC(devices: LauncherDevice[], preferred: string) {
+  const paired = devices.filter(device => !device.needsPairing);
+  return paired.find(device => device.id === preferred) ?? (paired.length === 1 ? paired[0] : undefined);
+}
+
+export function rememberServer(id: string) {
+  setPreference(destinationKey, JSON.stringify({ id, time: Date.now() }));
+}
+export function pendingServer() {
+  try {
+    const entry = JSON.parse(readPreference(destinationKey) || 'null');
+    if (typeof entry?.id === 'string' && /^[a-z0-9_-]{1,128}$/i.test(entry.id) &&
+        Date.now() - entry.time >= 0 && Date.now() - entry.time < 3600000) {
+      return '/bf4/servers/' + encodeURIComponent(entry.id);
+    }
+  } catch { /* Ignore incomplete or obsolete storage. */ }
+  return null;
+}
+export const clearServer = () => setPreference(destinationKey, null);
+
+// Keep the Reborn page available if Windows has no registered protocol handler.
+export function openBridge(url: string) {
+  if (!url.startsWith('reborn://ticket/')) throw new Error('Invalid Bridge request.');
+  const frame = document.createElement('iframe');
+  frame.hidden = true;
+  frame.title = 'Reborn Bridge handoff';
+  frame.src = url;
+  document.body.append(frame);
+  window.setTimeout(() => frame.remove(), 60000);
+}

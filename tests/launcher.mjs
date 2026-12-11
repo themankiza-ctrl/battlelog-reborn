@@ -56,11 +56,11 @@ test('C# verifier accepts genuine server signatures and rejects malicious/replay
  r=spawnSync(mono,[output,new URL('vectors.json',dir).pathname,new URL('ea.json',dir).pathname],{env,encoding:'utf8'});assert.equal(r.status,0,r.stdout+r.stderr);assert.ok(r.stdout.includes(vectors.length+"/"+vectors.length+" signed-ticket checks passed"),r.stdout);
 });
 
-test('EA and direct-join tickets bind the requested store and exact server GUID',async()=>{
+test('EA launch binds the store and legacy Battlelog join requests retire on Reborn',async()=>{
  const x=services(),p=request();await x.a.act(p);const server=crypto.randomUUID();
  const unpack=r=>JSON.parse(Buffer.from(r.url.split('/').at(-1).split('.')[0],'base64url').toString());
  const launch=unpack(await x.a.act({action:'launch',device:p.device,game:'bf4',store:'ea'}));assert.equal(launch.v,2);assert.equal(launch.store,'ea');
- const join=unpack(await x.a.act({action:'join',device:p.device,game:'bf4',store:'ea',server:server.toUpperCase()}));assert.equal(join.action,'join');assert.equal(join.server,server);assert.equal(join.store,'ea');
+ await deny(()=>x.a.act({action:'join',device:p.device,game:'bf4',store:'ea',server:server.toUpperCase()}),410);
  await assert.rejects(()=>x.a.act({action:'join',device:p.device,game:'bf4',store:'ea',server:'127.0.0.1:25200'}));
  await assert.rejects(()=>x.a.act({action:'join',device:p.device,game:'bf4',store:'steam',server}));
  await assert.rejects(()=>x.a.act({action:'launch',device:p.device,game:'bf4',store:'ea',path:'cmd.exe'}));

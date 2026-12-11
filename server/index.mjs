@@ -162,9 +162,27 @@ var config = loadConfig();
 var database = new NodeDatabase(join3(config.dataDir, "reborn.sqlite"), join3(root, "drizzle"));
 var env = { DB: database, REBORN_LAUNCHER_SIGNING_KEY: config.key, STEAM_WEB_API_KEY: config.steamKey, REBORN_BF6_FEED_URL: process.env.REBORN_BF6_FEED_URL, REBORN_BF6_FEED_TOKEN: process.env.REBORN_BF6_FEED_TOKEN, REBORN_ANALYST_AI_URL: process.env.REBORN_ANALYST_AI_URL, REBORN_ANALYST_AI_MODEL: process.env.REBORN_ANALYST_AI_MODEL, REBORN_ANALYST_AI_TOKEN: process.env.REBORN_ANALYST_AI_TOKEN };
 
-// runtime/downloads.mjs
-import { readFileSync as readFileSync3, readdirSync as readdirSync2 } from "node:fs";
+// runtime/installer.mjs
+import { readFileSync as readFileSync3 } from "node:fs";
 import { join as join4 } from "node:path";
+var setupPath = "/downloads/Reborn-Bridge-Setup.exe";
+function createInstallerDownload(config3) {
+  const template = readFileSync3(join4(root, "launcher/setup/RebornBridge.template.exe"));
+  const key = config3.publicKey.export({ format: "jwk" });
+  const settings = [config3.origin, ...[key.n, key.e].map((value2) => Buffer.from(value2, "base64url").toString("base64"))];
+  return function installerFor2(server) {
+    const target = typeof server === "string" && /^[a-z0-9_-]{1,128}$/i.test(server) ? server : "";
+    const payload2 = Buffer.from([...settings, target].join("\n"));
+    const footer = Buffer.alloc(8);
+    footer.writeInt32LE(payload2.length);
+    footer.write("RBQ1", 4);
+    return Buffer.concat([template, payload2, footer]);
+  };
+}
+
+// runtime/downloads.mjs
+import { readFileSync as readFileSync4, readdirSync as readdirSync2 } from "node:fs";
+import { join as join5 } from "node:path";
 
 // runtime/zip.mjs
 import { deflateRawSync } from "node:zlib";
@@ -292,9 +310,9 @@ var original = "https://battlelog-reborn.validibis.chatgpt.site";
 function createDownloads(config3) {
   const jwk = { ...config3.publicKey.export({ format: "jwk" }), alg: "RS256", ext: true };
   const entries = [];
-  for (const name of readdirSync2(join4(root, "launcher/bridge")).sort()) {
+  for (const name of readdirSync2(join5(root, "launcher/bridge")).sort()) {
     if (!/\.(js|json|txt)$/.test(name)) continue;
-    let content = readFileSync3(join4(root, "launcher/bridge", name), "utf8").replaceAll(original, config3.origin);
+    let content = readFileSync4(join5(root, "launcher/bridge", name), "utf8").replaceAll(original, config3.origin);
     if (name === "trust.js") content = `export const SITE = ${JSON.stringify(config3.origin)};
 export const KEY = ${JSON.stringify(jwk)};
 `;
@@ -302,16 +320,16 @@ export const KEY = ${JSON.stringify(jwk)};
   }
   entries.push(["RebornJoinBridge/DOMAIN-SETUP.txt", `This bridge is pinned to ${config3.origin}.
 Load this folder as an unpacked extension in Chrome or Edge.
-For normal BF4 server joins, open Reborn in this same browser profile. A Windows companion is optional.
+For BF4 direct joins, use the Windows installer on Reborn.
 No EA password or private signing key is included.
 `]);
   const windows = [];
-  for (const name of readdirSync2(join4(root, "launcher/windows")).sort()) {
+  for (const name of readdirSync2(join5(root, "launcher/windows")).sort()) {
     if (!/\.(cs|txt|cmd|config)$/.test(name) || name === "CoreTests.cs" || name === "TrustedSite.cs") continue;
-    windows.push(["RebornLauncher/" + name, readFileSync3(join4(root, "launcher/windows", name), "utf8").replaceAll(original, config3.origin)]);
+    windows.push(["RebornLauncher/" + name, readFileSync4(join5(root, "launcher/windows", name), "utf8").replaceAll(original, config3.origin)]);
   }
   const modulus = Buffer.from(jwk.n, "base64url").toString("base64"), exponent = Buffer.from(jwk.e, "base64url").toString("base64");
-  windows.push(["RebornLauncher/TrustedSite.cs", `namespace RebornLauncher { static class TrustedSite { public const string Origin = ${JSON.stringify(config3.origin)}; public const string Modulus = "${modulus}"; public const string Exponent = "${exponent}"; } }
+  windows.push(["RebornLauncher/TrustedSite.cs", `namespace RebornLauncher { static class TrustedSite { public const string SetupServer = ""; public const string Origin = ${JSON.stringify(config3.origin)}; public const string Modulus = "${modulus}"; public const string Exponent = "${exponent}"; } }
 `]);
   windows.push(["BUILD-AND-RUN.cmd", '@echo off\r\ncd /d "%~dp0RebornLauncher"\r\ncall build.cmd\r\nif errorlevel 1 exit /b 1\r\nif not exist RebornLauncher.exe exit /b 1\r\nstart "" RebornLauncher.exe\r\n']);
   windows.push(["START-HERE.txt", `Battlelog Reborn Windows launcher for ${config3.origin}\r
@@ -321,11 +339,11 @@ No EA password or private signing key is included.
 3. If the compiler is missing, install the Microsoft .NET Framework 4.8 Developer Pack, then retry.\r
 4. Choose Install / register browser links. Pair this PC with Reborn if needed. Existing pairings carry over.\r
 5. Close BF4, select a server on Reborn and click Direct join (Windows). Confirm the game ID in Bridge. If detection fails, choose bf4.exe in Bridge and retry.\r
-6. For Battlelog joins and Battlescreen, load the included RebornJoinBridge folder as an unpacked browser extension.\r
+6. For Battlescreen, load the included RebornJoinBridge folder as an unpacked browser extension.\r
 \r
 Developed by KizaTheMan. Inspired by Better Battlelog.\r
 `]);
-  windows.push(["release.json", JSON.stringify({ version: "0.4.0-cpanel", direct_join: true, bridge_version: manifest_default.version, site: config3.origin, windows_binary_included: false, requires_windows_build: true, windows_runtime_tested: false, game_join_runtime_tested: false, public_key: jwk }, null, 2)]);
+  windows.push(["release.json", JSON.stringify({ version: "0.5.0-cpanel", direct_join: true, bridge_version: manifest_default.version, site: config3.origin, windows_binary_included: false, requires_windows_build: true, windows_runtime_tested: false, game_join_runtime_tested: false, public_key: jwk }, null, 2)]);
   const bridge = makeZip(entries), launcher2 = makeZip([...windows, ...entries]);
   return /* @__PURE__ */ new Map([
     [`/downloads/Reborn-BF4-Join-Bridge-beta-${manifest_default.version}.zip`, bridge],
@@ -14677,7 +14695,7 @@ var LauncherService = class {
   }
   async list() {
     const rows = await this.db.prepare("SELECT id,name,created,revision FROM launcher_devices WHERE account_id=? AND revoked=0 ORDER BY created DESC LIMIT 10").bind(this.account.id).all();
-    return { devices: rows.results.map((d) => ({ ...d, needsPairing: d.revision !== this.account.revision })), supportedGames: ["bf4"], supportedStores: ["ea", "steam"], joinGames: ["bf4"], minimumJoinVersion: "0.2.0-beta", configured: !!this.key };
+    return { devices: rows.results.map((d) => ({ ...d, needsPairing: d.revision !== this.account.revision })), supportedGames: ["bf4"], supportedStores: ["ea", "steam"], joinGames: ["bf4"], minimumJoinVersion: "0.4.0", configured: !!this.key };
   }
   ticket(action, device, proof, options = {}) {
     if (!this.key)
@@ -14717,7 +14735,8 @@ var LauncherService = class {
     if (!device)
       throw new LauncherError(403, "Device unavailable. Pair it again or choose another device.");
     if (data.action === "direct-join") return this.ticket(data.action, data.device, device.proof, { gameId: data.gameId });
-    return this.ticket(data.action, data.device, device.proof, { store: data.store, ...data.action === "join" ? { server: data.server } : {} });
+    if (data.action === "join") throw new LauncherError(410, "Open the server in Reborn and choose Join server for a direct join.");
+    return this.ticket(data.action, data.device, device.proof, { store: data.store });
   }
 };
 
@@ -21201,7 +21220,7 @@ function sql(strings, ...params) {
     return new SQL([new StringChunk(str)]);
   }
   sql2.raw = raw2;
-  function join5(chunks, separator) {
+  function join6(chunks, separator) {
     const result = [];
     for (const [i, chunk] of chunks.entries()) {
       if (i > 0 && separator !== void 0) {
@@ -21211,7 +21230,7 @@ function sql(strings, ...params) {
     }
     return new SQL(result);
   }
-  sql2.join = join5;
+  sql2.join = join6;
   function identifier(value2) {
     return new Name(value2);
   }
@@ -23717,7 +23736,7 @@ var SQLiteSelectQueryBuilderBase = class extends TypedQueryBuilder {
       const baseTableName = this.tableName;
       const tableName = getTableLikeName(table2);
       for (const item of extractUsedTable(table2)) this.usedTables.add(item);
-      if (typeof tableName === "string" && this.config.joins?.some((join5) => join5.alias === tableName)) {
+      if (typeof tableName === "string" && this.config.joins?.some((join6) => join6.alias === tableName)) {
         throw new Error(`Alias "${tableName}" is already used in this query`);
       }
       if (!this.isPartialSelect) {
@@ -24576,7 +24595,7 @@ var SQLiteUpdateBase = class extends QueryPromise {
   createJoin(joinType) {
     return (table2, on) => {
       const tableName = getTableLikeName(table2);
-      if (typeof tableName === "string" && this.config.joins.some((join5) => join5.alias === tableName)) {
+      if (typeof tableName === "string" && this.config.joins.some((join6) => join6.alias === tableName)) {
         throw new Error(`Alias "${tableName}" is already used in this query`);
       }
       if (typeof on === "function") {
@@ -27326,6 +27345,7 @@ var version4 = "0.4.2";
 
 // node/application.ts
 var downloads = createDownloads(config);
+var installerFor = createInstallerDownload(config);
 var mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".ico": "image/x-icon", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".gif": "image/gif", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".mp4": "video/mp4", ".zip": "application/zip", ".txt": "text/plain; charset=utf-8" };
 function json2(body, status2 = 200) {
   return Response.json(body, { status: status2, headers: { "Cache-Control": "private, no-store" } });
@@ -27392,9 +27412,9 @@ async function staticResponse(request, url2) {
 }
 async function dispatch(request) {
   const url2 = new URL(request.url), path2 = url2.pathname;
-  if (downloads.has(path2) && ["GET", "HEAD"].includes(request.method)) {
-    const body = downloads.get(path2);
-    return new Response(request.method === "HEAD" ? null : body, { headers: { "Content-Type": "application/zip", "Content-Length": String(body.length), "Content-Disposition": `attachment; filename="${path2.split("/").pop()}"`, "Cache-Control": "no-store" } });
+  if ((path2 === setupPath || downloads.has(path2)) && ["GET", "HEAD"].includes(request.method)) {
+    const body = path2 === setupPath ? installerFor(url2.searchParams.get("server")) : downloads.get(path2);
+    return new Response(request.method === "HEAD" ? null : body, { headers: { "Content-Type": path2.endsWith(".exe") ? "application/octet-stream" : "application/zip", "Content-Length": String(body.length), "Content-Disposition": `attachment; filename="${path2.split("/").pop()}"`, "Cache-Control": "no-store" } });
   }
   if (!path2.startsWith("/api/")) return staticResponse(request, url2);
   if (!["GET", "POST", "HEAD"].includes(request.method)) return json2({ error: "Method not allowed" }, 405);

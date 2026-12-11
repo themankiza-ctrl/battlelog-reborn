@@ -14,9 +14,9 @@ namespace RebornLauncher {
   readonly Label processLabel;readonly Button returnButton;readonly System.Windows.Forms.Timer timer;
   readonly DateTime started=DateTime.UtcNow;bool seenRunning;
   public LaunchStatusForm(LaunchResult result){
-   Text="Reborn Bridge 0.4 — "+result.Title;ClientSize=new Size(650,470);MinimumSize=new Size(670,510);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(14,20,27);ForeColor=Color.White;Font=new Font("Segoe UI",10);
+   Text="Reborn Bridge 0.5 — "+result.Title;ClientSize=new Size(650,470);MinimumSize=new Size(670,510);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(14,20,27);ForeColor=Color.White;Font=new Font("Segoe UI",10);
    var layout=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(24),AutoScroll=true};Controls.Add(layout);
-   layout.Controls.Add(new Label{Text="BATTLELOG REBORN  /  0.4",Font=new Font("Segoe UI",17,FontStyle.Bold),ForeColor=Color.Orange,AutoSize=true});
+   layout.Controls.Add(new Label{Text="BATTLELOG REBORN  /  0.5",Font=new Font("Segoe UI",17,FontStyle.Bold),ForeColor=Color.Orange,AutoSize=true});
    layout.Controls.Add(new Label{Text=result.Title,Font=new Font("Segoe UI",13,FontStyle.Bold),AutoSize=true,Margin=new Padding(0,16,0,12)});
    layout.Controls.Add(new Label{Text=result.Message,AutoSize=true,MaximumSize=new Size(585,0)});
    processLabel=new Label{Width=585,Height=65,ForeColor=Color.LightSkyBlue,Margin=new Padding(0,20,0,4)};layout.Controls.Add(processLabel);

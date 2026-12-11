@@ -6,7 +6,7 @@
   "database": "SQLite, initialized on first startup",
   "private_credentials_included": false,
   "existing_hosted_accounts_included": false,
-  "windows_launcher": "domain-specific source + build script",
+  "windows_launcher": "prebuilt per-user Windows setup with deployment-specific public key",
   "build_date": "2026-12-03",
   "base_source_commit": "ad093ca584437e2c8a7efc9765da599a032fef0b",
   "adaptation": "Auto-collapsing launcher and scrollable server details",

@@ -150,9 +150,9 @@ export default function ServerPage() {
       <JoinServer key={s.id} server={s} />
             <a href={`/${game}/second-screen?${new URLSearchParams({ server: s.id })}`} className="btn mt-2 w-full justify-center"
               target="_blank" rel="noopener noreferrer">Open on second screen <ExternalLink className="size-3.5" /></a>
-            <a href={battlelogUrl(s)} target="_blank" rel="noreferrer" className="btn btn-accent mt-3 w-full justify-center">
+            {game !== 'bf4' && <a href={battlelogUrl(s)} target="_blank" rel="noreferrer" className="btn btn-accent mt-3 w-full justify-center">
               Open on {s.source === "battlelog" ? "Battlelog" : "gametools"} <ExternalLink className="size-3.5" />
-            </a>
+            </a>}
           </Panel>
 
           {d.settings.length > 0 && (

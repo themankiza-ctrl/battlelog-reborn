@@ -1,92 +1,86 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { launcherApi, type LauncherDevice } from '../lib/launcher';
-import { Link } from 'wouter';
+import { bf4GameId } from '../../social/bf4-server';
+import { choosePC, launcherApi, openBridge, preferredPC, rememberPC, rememberServer, type LauncherDevice } from '../lib/launcher';
 import type { ServerRow } from './server-bits';
 
-import { bf4GameId, bf4ServerUrl } from '../../social/bf4-server';
-import { BF4JoinLink } from './bf4-join-link';
-
-function DirectJoin({ gameId }: { gameId: string }) {
-  const active = useRef(false);
+function DirectJoin({ gameId, serverId }: { gameId: string; serverId: string }) {
+  const mounted = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [devices, setDevices] = useState<LauncherDevice[]>([]);
-  const [pc, setPc] = useState('');
+  const [choice, setChoice] = useState('');
+  const [choices, setChoices] = useState<LauncherDevice[]>([]);
   const [message, setMessage] = useState('');
   const [ticket, setTicket] = useState<{url: string; expires: number} | null>(null);
+  const expires = ticket?.expires ?? 0;
+  const [retry, setRetry] = useState(false);
   useLayoutEffect(() => {
-    active.current = true;
-    return () => { active.current = false; };
+    mounted.current = true;
+    return () => { mounted.current = false; };
   }, []);
   useLayoutEffect(() => {
-    if (!ticket) return;
-    const timer = window.setTimeout(() => setTicket(null), Math.max(0, ticket.expires - Date.now()));
+    if (!expires) return;
+    const timer = window.setTimeout(() => {
+      setTicket(null);
+      setMessage('The request has expired. If BF4 did not start, try again.');
+      setRetry(true);
+    }, Math.max(0, expires - Date.now()));
     return () => window.clearTimeout(timer);
-  }, [ticket]);
+  }, [expires]);
 
   async function join() {
     setBusy(true);
-    setMessage('');
     setTicket(null);
+    setMessage('');
     try {
       const listing = await launcherApi();
-      if (!active.current) return;
-      const paired = (listing.devices ?? []).filter(device => !device.needsPairing);
+      if (!mounted.current) return;
       if (!listing.configured) throw new Error('Bridge signing is unavailable on this Reborn site.');
-      if (!paired.length) throw new Error('Pair this PC in Bridge setup, then try again.');
-      setDevices(paired);
-      const device = paired.length === 1 ? paired[0].id : paired.find(device => device.id === pc)?.id;
-      if (!device) { setMessage('Choose the PC you are using.'); return; }
-      const result = await launcherApi({action: 'direct-join', device, game: 'bf4', gameId});
-      if (!active.current) return;
-      if (!result.url?.startsWith('reborn://ticket/') || !result.expires) throw new Error('Reborn could not prepare the join.');
+      const paired = (listing.devices ?? []).filter(device => !device.needsPairing);
+      const device = choosePC(paired, choice || preferredPC());
+      if (!device) {
+        setChoices(paired);
+        setMessage(paired.length ? 'Choose the PC you are using.' : 'Set up this PC to join from Reborn.');
+        return;
+      }
+      setChoices([]);
+      rememberPC(device.id);
+      const result = await launcherApi({ action: 'direct-join', game: 'bf4', device: device.id, gameId });
+      if (!mounted.current) return;
+      if (!result.url?.startsWith('reborn://ticket/') || !result.expires || result.expires <= Date.now()) {
+        throw new Error('The join request is unavailable. Try again.');
+      }
       setTicket({url: result.url, expires: result.expires});
-      window.location.assign(result.url);
+      setRetry(false);
+      setMessage('Confirm in Windows, then check BF4 for server entry or queue. If Bridge did not open, use Set up this PC.');
+      openBridge(result.url);
     } catch (error) {
-      if (active.current) setMessage(error instanceof Error ? error.message : 'Unable to open Bridge.');
+      if (mounted.current) {
+        setRetry(true);
+        setMessage(error instanceof Error ? error.message : 'Unable to open Bridge.');
+      }
     } finally {
-      if (active.current) setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
-  return <>
-    {devices.length > 1 && <select className="bl-input w-full" aria-label="Gaming PC" value={pc} disabled={busy} onChange={e => { setPc(e.target.value); setTicket(null); }}>
+  return <div className="mt-3 space-y-2">
+    {choices.length > 1 && <select className="bl-input w-full" aria-label="Gaming PC" value={choice} onChange={e => {
+      setChoice(e.target.value); rememberPC(e.target.value);
+    }}>
       <option value="">Choose this PC</option>
-      {devices.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}
+      {choices.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}
     </select>}
-    <button type="button" className="btn-primary w-full justify-center" disabled={busy} onClick={() => void join()}>{busy ? 'Opening Bridge…' : 'Direct join (Windows)'}</button>
+    <button type="button" className="btn-primary w-full justify-center" disabled={busy} onClick={() => void join()}>
+      {busy ? 'Opening Bridge…' : retry ? 'Try again' : 'Join server'}
+    </button>
+    {ticket && <button className="text-xs underline" onClick={() => openBridge(ticket.url)}>Open Bridge again</button>}
     {message && <p role="status" className="text-xs">{message}</p>}
-    {ticket && <a className="text-xs underline" href={ticket.url}>Open Reborn Bridge again</a>}
-    <p className="text-xs text-dim">Uses your paired Reborn Bridge. <a className="underline" href="/bf4/launcher#direct-join">Bridge setup</a></p>
-  </>;
+    <a className="text-xs underline" href={'/bf4/launcher?server=' + encodeURIComponent(serverId)}
+      onClick={() => rememberServer(serverId)}>Set up this PC</a>
+  </div>;
 }
 
 export function JoinServer({ server }: { server: ServerRow }) {
   if (server.game !== 'bf4') return null;
-
   const gameId = bf4GameId(server.gameId);
-  const battlelogUrl = bf4ServerUrl(server.id);
-  if (gameId) {
-    return (
-      <div className="mt-3 space-y-2">
-        <DirectJoin key={gameId} gameId={gameId} />
-        {battlelogUrl && <a className="text-xs underline" href={battlelogUrl} target="_blank" rel="noopener noreferrer" data-reborn-bf4-join>Join via Battlelog</a>}
-      </div>
-    );
-  }
-
-  if (!battlelogUrl) {
-    return (
-      <a className="btn w-full justify-center" href="https://battlelog.battlefield.com/bf4/servers/pc/" target="_blank" rel="noopener noreferrer">
-        Find this server on Battlelog
-      </a>
-    );
-  }
-
-  return (
-    <div className="mt-3 space-y-2">
-      <BF4JoinLink id={server.id} label="Join via Battlelog" />
-      <p className="text-xs text-dim">
-        Confirm the join on Battlelog. <Link className="underline" to="/bf4/launcher#join-bridge">Bridge setup</Link>
-      </p>
-    </div>
-  );
+  return gameId ? <DirectJoin key={gameId} gameId={gameId} serverId={server.id} /> :
+    <p className="mt-3 text-xs text-dim">Direct join unavailable for this server.</p>;
 }

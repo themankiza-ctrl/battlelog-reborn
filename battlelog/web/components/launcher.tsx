@@ -1,6 +1,6 @@
 import { Link } from 'wouter';
 import { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Monitor, Play, Radio, ChevronDown, ChevronUp } from 'lucide-react';
+import { Monitor, Play, Radio, ChevronDown, ChevronUp } from 'lucide-react';
 import { useSettings } from './provider';
 import { usePublishScreenStatus } from '../hooks/use-second-screen-status';
 import { useLaunchStatus } from '../hooks/use-launch-status';
@@ -69,7 +69,7 @@ export function Launcher() {
   const message = tracked ? status.message
     : steamGame === game ? 'Check Steam and the game window. Game start is not confirmed.'
     : status ? 'Select a server to begin. Join Bridge is connected.'
-    : 'Browse servers or pair your PC. Install Bridge for live join reports.';
+    : 'Browse servers or set up your PC for BF4 Quick Join.';
   const badge = status?.queue ? `Queue #${status.queue}` : tracked ? phase : '';
 
   return <section ref={dock} className={`game-dock ${error ? 'game-dock-error' : ''}`} data-reborn-launch-dock data-expanded={expanded}
@@ -111,12 +111,9 @@ export function Launcher() {
       {help && <div id="dock-help" className="dock-help">
         <strong className="font-display uppercase">Game manager</strong>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link className="btn" to={`/${game}/launcher`} onClick={close}>EA app · Pair & launch</Link>
           <a className="btn" href={`steam://run/${apps[game]}`} onClick={() => { setSteamGame(game); setHelp(false); }}>Launch {game.toUpperCase()} via Steam</a>
-          <Link className="btn" to="/bf4/launch-doctor" onClick={close}>Launch Doctor</Link>
-          <a className="btn" href="https://battlelog.battlefield.com/bf4/" target="_blank" rel="noopener noreferrer">Battlelog controls <ExternalLink size={12}/></a>
+          <Link className="btn" to="/bf4/launcher" onClick={close}>Quick Join settings</Link>
         </div>
-        <p className="mt-3 text-xs text-dim">The four segments show stages reported by Battlelog. Queue cancellation and game prompts are in the official Battlelog tab.</p>
       </div>}
     </div>
     <span className="sr-only" role="status">{!expanded && tracked ? [badge, status.message].filter(Boolean).join('. ') : ''}</span>

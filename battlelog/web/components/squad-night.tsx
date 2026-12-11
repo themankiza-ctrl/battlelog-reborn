@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
 import { parseBf4ServerUrl } from '../../social/bf4-server';
 import type { CommunityEvent, EventServer } from '../../social/service';
-import { BF4JoinLink } from './bf4-join-link';
+
 
 type EventGame = 'bf4' | 'bf6';
 type EventAction = (body: unknown) => Promise<boolean>;
@@ -98,7 +98,7 @@ function Destination({ server, backup = false, copy }: { server: EventServer; ba
   return <div className="space-y-2 rounded border border-line p-3">
     <p className="text-xs text-dim">{backup ? 'Backup server' : 'Primary server'}</p>
     <p className="break-words font-semibold">{server.name}</p>
-    {server.game === 'bf4' ? <BF4JoinLink id={server.serverId} /> : <>
+    {server.game === 'bf4' ? <a className="btn-primary" href={`/bf4/servers/${encodeURIComponent(server.serverId)}`}>View server on Reborn</a> : <>
       <p className="text-xs text-dim">Open Battlefield 6 and use Portal to find the server or lobby.</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn" onClick={() => copy(server.name, 'Server name')}>Copy server name</button>

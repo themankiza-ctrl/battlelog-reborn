@@ -83,3 +83,26 @@ test('one legacy launch click sends one watch message', async () => {
   await Promise.all(clickHandlers.map(handle => handle({target:new Element()})));
   assert.equal(messages.filter(message => message.action === 'watch').length, 1);
 });
+
+test('Quick Join remembers an eligible PC and only resumes a recent Reborn server', async t => {
+  const values = new Map();
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{ configurable:true, value:{
+    getItem:key=>values.get(key) ?? null, setItem:(key,value)=>values.set(key,value), removeItem:key=>values.delete(key)
+  }});
+  t.after(()=>{if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;});
+  const q = await load('battlelog/web/lib/launcher.ts');
+  const pcs = [{id:'a'}, {id:'b'}, {id:'stale',needsPairing:true}];
+  q.rememberPC('b');
+  assert.equal(q.choosePC(pcs,q.preferredPC()).id,'b');
+  assert.equal(q.choosePC(pcs,'revoked'),undefined);
+  assert.equal(q.choosePC(pcs.slice(1),'stale').id,'b');
+  q.rememberServer('bf4-test');
+  assert.equal(q.pendingServer(),'/bf4/servers/bf4-test');
+  q.clearServer(); assert.equal(q.pendingServer(),null);
+  q.rememberServer('//outside.example'); assert.equal(q.pendingServer(),null);
+  q.rememberServer('123');
+  const now = Date.now();
+  t.mock.method(Date,'now',()=>now+3600001);
+  assert.equal(q.pendingServer(),null);
+});

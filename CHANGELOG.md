@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Join a selected BF4 PC server from Reborn using its numeric game ID and the paired Reborn Windows Bridge. The Battlelog join remains available.
+- Join a selected BF4 PC server from Reborn using its numeric game ID and the paired Reborn Windows Bridge. The Windows installer sets up browser links and opens pairing. The server browser, server page and Squad Night use Reborn for joining and recovery.
 
 ## 0.7.7
 
