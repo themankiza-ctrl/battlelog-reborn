@@ -42,5 +42,21 @@
     "windows_companion_compiled_with_mono": true,
     "service_tests_passed": 81,
     "cpanel_tests_passed": 14
+  },
+  "cpanel_upload_package": {
+    "package_id": "reborn-cpanel-20261213-en-sr",
+    "target_origin": "https://www.reborn.prodajazlata.com",
+    "checked_on": "2026-12-13",
+    "typecheck": "passed",
+    "extracted_package_hosting_tests": {
+      "passed": 14,
+      "failed": 0
+    },
+    "packaged_pages_and_previews": "passed",
+    "personalized_installer_status": 200,
+    "installer_origin_and_public_key": "passed",
+    "zip_integrity_and_file_hashes": "passed",
+    "production_upload": "pending manual cPanel upload",
+    "windows_installation_test_in_this_session": false
   }
 }

@@ -1,5 +1,9 @@
 # Reborn — GitHub i cPanel AI App Hosting
 
+Za ažuriranje sajta https://www.reborn.prodajazlata.com prvo prati
+`START-HERE.txt` ili `CPANEL-SETUP.html`. Sačuvaj postojeću privatnu bazu,
+ključ i podešavanja okruženja.
+
 Ovaj direktorijum je koren repozitorijuma: `app.js` i `package.json` treba da
 budu odmah vidljivi na GitHubu. Sadrži kompletne izvore i gotove browser/server
 fajlove iz verzije 0.7.7. BF4 i BF6 su aktivni; BF1 ostaje work in progress.

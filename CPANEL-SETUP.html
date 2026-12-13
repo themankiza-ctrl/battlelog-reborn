@@ -1,25 +1,94 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reborn — cPanel setup</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reborn — cPanel update for www.reborn.prodajazlata.com</title><style>
 :root{color-scheme:dark;--bg:#0b1017;--panel:#131d29;--line:#2b3a4b;--text:#eaf0f6;--muted:#a7b6c6;--accent:#ff8a18}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1040px;margin:auto;padding:44px 24px 70px}header{border-top:4px solid var(--accent);padding-top:25px}.eyebrow{color:var(--accent);letter-spacing:.15em;font-size:12px;font-weight:800;text-transform:uppercase}h1{font-size:clamp(32px,5vw,54px);line-height:1.1;letter-spacing:-.045em;margin:14px 0 20px}h2{font-size:24px;line-height:1.25;margin:0 0 18px}h3{font-size:17px;margin:25px 0 10px}p{margin:12px 0;color:var(--muted)}strong{color:var(--text)}a{color:#8bcbff}code,pre{font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}code{color:#ffc789}pre{background:#080d13;border:1px solid var(--line);border-radius:8px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}section{border:1px solid var(--line);background:var(--panel);padding:26px;border-radius:10px;margin-top:22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.badge{display:inline-block;background:#1c2b39;border:1px solid #42566d;padding:4px 11px;font-size:12px;font-weight:700;border-radius:100px;margin:0 7px 7px 0}.note{border-left:3px solid var(--accent);padding:8px 17px;background:#ff8a180a;margin:20px 0}.n{color:var(--accent);font-weight:800;margin-right:10px}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}td:first-child{width:38%;color:var(--muted)}ol,ul{padding-left:24px;color:var(--muted)}li{padding:5px 0}label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}input{width:100%;padding:14px;border:1px solid #536c86;background:#0b131d;color:white;font-size:16px;border-radius:7px;outline:none}input:focus{border-color:var(--accent)}.small{font-size:13px}.error{color:#ffb06b;min-height:22px}.ok{color:#9be3b3}footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:20px}@media(max-width:700px){main{padding:25px 16px}.grid{grid-template-columns:1fr}section{padding:20px}td,th{padding:10px 7px}code{font-size:12px}}
-</style></head><body><main>
-<header><div class="eyebrow">Battlelog Reborn · cPanel release 0.7.7</div><h1>Your battlefield.<br>Your domain.</h1><p>The website and Node server are already built. Upload the package, register a Node application and set your domain. No npm install or compilation is required on cPanel.</p><div><span class="badge">Node 24.x / 22.16+</span><span class="badge">SQLite included</span><span class="badge">app.js startup</span><span class="badge">No ChatGPT login</span></div></header>
-<section><h2>Before you upload</h2><p>You need a cPanel account with <strong>Setup Node.js App</strong> or <strong>Application Manager</strong>, a supported Node version and an SSL certificate for your domain.</p><p>Use a domain or dedicated subdomain at its root, for example <code>https://battlelog.your-domain.com</code>. This package is not configured for a <code>/reborn</code> subdirectory. If your main domain already hosts another site, select a dedicated subdomain.</p><label for="domain">Your exact Reborn domain — updates the examples below, locally in this guide</label><input id="domain" placeholder="https://battlelog.your-domain.com" autocomplete="off" spellcheck="false"><div id="domain-error" class="small error" aria-live="polite"></div><p class="small">The domain input is stored only in this open guide. Nothing is sent to a server.</p></section>
-<section><h2><span class="n">01</span>Upload and extract</h2><ol><li>Open <strong>cPanel → File Manager</strong>.</li><li>Navigate to your account's <strong>home directory</strong>, one level above <code>public_html</code>.</li><li>Upload <strong>the Reborn release ZIP</strong> and choose <strong>Extract</strong>.</li><li>You should have <code>/home/YOUR_CPANEL_USER/battlelog-reborn/app.js</code>.</li></ol><div class="note"><strong>Application files belong outside the public web root.</strong><p class="small">Only <code>public/</code> contains web assets. The application creates private database and signing-key files in <code>data/</code>. Do not deploy the entire folder as an ordinary static website.</p></div></section>
-<section><h2><span class="n">02</span>Create the Node application</h2><p>Go to <strong>Software → Setup Node.js App → Create Application</strong>. If your host uses <strong>Application Manager</strong>, choose <strong>Register Application</strong> and use the equivalent fields.</p><table><thead><tr><th>cPanel field</th><th>Enter</th></tr></thead><tbody><tr><td>Node.js version</td><td><strong>24.x recommended</strong>, or 22.x version 22.16.0 or newer</td></tr><tr><td>Application mode</td><td>Production</td></tr><tr><td>Application root / path</td><td><code>battlelog-reborn</code></td></tr><tr><td>Application URL / deployment domain</td><td>Your selected domain or subdomain</td></tr><tr><td>Base application URL</td><td><code>/</code> (or empty if that means the domain root)</td></tr><tr><td>Application startup file</td><td><code>app.js</code></td></tr></tbody></table><p class="small">The package includes a CommonJS startup file for Passenger and a bundled server. Do not choose index.html or server/index.mjs as the cPanel startup file.</p></section>
-<section><h2><span class="n">03</span>Set environment and HTTPS</h2><p>In the app's <strong>Environment variables</strong> add these two values, one row per variable:</p><pre id="env">NODE_ENV=production
-APP_ORIGIN=https://YOUR-EXACT-DOMAIN</pre><p><code>APP_ORIGIN</code> must match the URL in your browser: the <code>www</code> hostname and the bare hostname are different origins. Use one canonical hostname and redirect the other.</p><ol><li>In cPanel <strong>SSL/TLS Status</strong>, enable or verify the domain certificate.</li><li>In <strong>Domains</strong>, enable the HTTPS redirect for this hostname.</li><li>Save the Node app and click <strong>Restart</strong> or <strong>Deploy</strong>.</li></ol><p class="small">If your host does not expose environment variables, copy <code>.env.example</code> to <code>.env</code> in File Manager and replace APP_ORIGIN there. Do not leave the example domain. cPanel environment values override .env.</p><div class="note"><strong>No database wizard or npm build step.</strong><p class="small">On first startup Reborn creates its SQLite database, applies migrations and generates the private launcher signing key. Normal accounts and chat need no external API key.</p></div></section>
-<section><h2><span class="n">04</span>Check the website</h2><pre id="checks">https://YOUR-EXACT-DOMAIN/api/health
-https://YOUR-EXACT-DOMAIN/bf4
-https://YOUR-EXACT-DOMAIN/bf1
-https://YOUR-EXACT-DOMAIN/bf6</pre><p>The health URL should show <code>{"status":"ok"}</code>. Then open the BF4 portal, register a Reborn account through Com Center and save your recovery code.</p><p>To check chat, register a second account in another browser, create public handles, send and accept a friend request, then exchange a message. The two accounts may use different game sections.</p><p class="small">This ZIP starts fresh. Existing accounts and messages from the test host are not included; they require a separate database migration.</p></section>
-<section><h2><span class="n">05</span>Set up the gaming PC</h2><p>Visit <code id="launcher-url">https://YOUR-EXACT-DOMAIN/bf4/launcher</code>. Downloads are personalized to the configured domain and public trust key.</p><div class="grid"><div><h3>Windows launcher</h3><ol><li>Download the <strong>Windows launcher builder</strong> and extract the entire ZIP.</li><li>Run <strong>BUILD-AND-RUN.cmd</strong>. It builds the included C# source on Windows.</li><li>If the compiler is missing, install the <strong>Microsoft .NET Framework 4.8 Developer Pack</strong> and retry.</li><li>Choose <strong>Install / register browser links</strong> in the resulting launcher.</li><li>For EA app, select your installed <strong>bf4.exe</strong>; then pair the PC with Reborn.</li></ol></div><div><h3>Chrome / Edge bridge</h3><ol><li>Download the bridge, or use RebornJoinBridge from the same launcher ZIP.</li><li>Open <code>chrome://extensions</code> or <code>edge://extensions</code>.</li><li>Enable Developer mode, choose <strong>Load unpacked</strong> and select RebornJoinBridge.</li><li>Sign in to official BF4 Battlelog and EA app.</li><li>Select a BF4 server in Reborn, prepare a join, and confirm on Windows and in the bridge.</li></ol></div></div><p class="small">The ZIP contains a builder, not a precompiled Windows EXE. Clients from the old test domain must be replaced and paired again. The private signing key stays on the server. Actual game launch and Battlescreen require a licensed Windows game session; BF1/BF6 companion joining is not implemented.</p></section>
-<section><h2>Optional Steam friend import</h2><p>Steam OpenID sign-in works without a Web API key. To enable Steam friend import, add your own <code>STEAM_WEB_API_KEY</code> to the server environment and restart. The user's Steam friend list must be accessible. Matching Reborn users opt into discoverability; imports do not automatically create accepted friendships.</p></section>
-<section><h2>Backups and later updates</h2><p>Keep <strong>data/</strong> and your real <strong>.env / cPanel environment settings</strong> when updating. Never overwrite a live database with this release's empty data folder.</p><pre>node scripts/backup.mjs</pre><p>This optional terminal command creates a consistent SQLite snapshot and a copy of the generated signing key in a private backups folder. Keep those files private and download copies. If you supplied the key through an environment variable, back it up separately.</p><p>After uploading updated code, use <strong>Restart</strong> in cPanel. Your private key must persist so previously downloaded clients can verify new launcher requests.</p></section>
-<section><h2>If something does not start</h2><table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody><tr><td>503 / Passenger error</td><td>Node version, startup file app.js, application root and APP_ORIGIN. Read the application's error log.</td></tr><tr><td>SQLite module unavailable</td><td>Your host must provide Node 22.16+ or 24+ with built-in node:sqlite.</td></tr><tr><td>Login says Invalid request origin</td><td>APP_ORIGIN must exactly match HTTPS plus the browser hostname. Restart after changing it.</td></tr><tr><td>Permission error in data/</td><td>Use a private writable app directory owned by your cPanel account, outside public_html. Do not make it publicly writable.</td></tr><tr><td>Only the homepage works</td><td>The Node application must serve the domain root. Uploading only public/ as static files does not provide the API.</td></tr><tr><td>Steam import unavailable</td><td>Set STEAM_WEB_API_KEY, check Steam privacy and outbound network access.</td></tr><tr><td>Empty live server list / upstream error</td><td>Check host outbound HTTPS access to Battlelog / GameTools. Archived weapon data remains available.</td></tr><tr><td>Old launcher rejected</td><td>Download the builder from this domain, rebuild on Windows and pair again.</td></tr></tbody></table><p class="small">The included Node build and account/chat/launcher transport were tested locally. Your specific cPanel host and a running Windows/EA game still need a hands-on acceptance check.</p></section>
-<footer><strong>Developed by KizaTheMan.</strong> Inspired by Better Battlelog. Battlescreen connection approach: HumanBurger.<p class="small">Official references: <a href="https://docs.cpanel.net/cpanel/software/application-manager/" target="_blank" rel="noopener">cPanel Application Manager</a> · <a href="https://docs.cpanel.net/knowledge-base/web-services/how-to-install-a-node.js-application/" target="_blank" rel="noopener">Node startup and restart</a> · <a href="https://nodejs.org/api/sqlite.html" target="_blank" rel="noopener">Node SQLite</a></p></footer>
-</main><script>
-const input=document.querySelector('#domain'),err=document.querySelector('#domain-error');
-input.addEventListener('input',()=>{let origin='https://YOUR-EXACT-DOMAIN';err.textContent='';if(input.value.trim()){try{const value=input.value.trim(),url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.origin!==value.replace(/\/$/,''))throw Error();origin=url.origin;}catch{err.textContent='Enter a full HTTPS origin with no path, for example https://battlelog.your-domain.com';}}
-document.querySelector('#env').textContent='NODE_ENV=production\nAPP_ORIGIN='+origin;
-document.querySelector('#checks').textContent=['/api/health','/bf4','/bf1','/bf6'].map(p=>origin+p).join('\n');document.querySelector('#launcher-url').textContent=origin+'/bf4/launcher';});
-</script></body></html>
+
+pre{font-size:15px;line-height:1.7;border-radius:0}header code{overflow-wrap:anywhere}</style></head><body><main><header><div class="eyebrow">Battlelog Reborn · cPanel update · English / Srpski</div><h1>Update your live Reborn site.</h1><p><a href="https://www.reborn.prodajazlata.com">https://www.reborn.prodajazlata.com</a></p><p>Upload the complete package into the existing Node application root. Preserve the private database, signing key and environment settings.</p></header><section><h2>Upload and verification instructions</h2><pre>BATTLELOG REBORN — CPANEL UPDATE
+Target site: https://www.reborn.prodajazlata.com
+Package: reborn-cpanel-20261213-en-sr
+
+This ZIP contains the complete production Node app, built browser files,
+prebuilt Windows Bridge template, English/Srpski Bridge panel and HTML guides.
+Open CPANEL-SETUP.html for the HTML instructions.
+
+UPDATE YOUR EXISTING LIVE APPLICATION
+
+1. In cPanel, open the existing Node application for www.reborn.prodajazlata.com.
+   Note its application root, startup file and environment settings. Keep that
+   same application root for this update.
+
+2. Back up the private SQLite data and signing key. From the application root,
+   using its configured Node environment, run:
+
+     node scripts/backup.mjs
+
+   Include the existing REBORN_DATA_DIR setting when running this command if
+   the application uses a custom private directory. Back up your .env or cPanel
+   environment settings separately. The script prints the private backup path.
+   For an offline File Manager backup, stop the app before copying its data.
+
+3. Upload this ZIP through File Manager and extract it into that existing
+   application root. app.js and package.json must be directly inside the root.
+   Replace the included code and built assets while preserving your current
+   data directory, SQLite database, launcher-private.pem and real .env.
+   The ZIP includes no database, private signing key or real .env.
+
+4. Confirm these application settings:
+
+     Node version: 24.x recommended
+     Application mode: Production
+     Startup file: app.js
+     Application URL: https://www.reborn.prodajazlata.com at /
+
+   Confirm the following environment values, preserving other current settings:
+
+     NODE_ENV=production
+     APP_ORIGIN=https://www.reborn.prodajazlata.com
+
+   Preserve REBORN_DATA_DIR and any configured signing key. The app must be able
+   to write to the same private data directory used by the current installation.
+   Use the www hostname consistently for browser access, pairing and login.
+   Configure any bare-host redirect to the www hostname through your hosting.
+
+5. Restart the Node app in Setup Node.js App or Application Manager. This
+   package includes its production build and bundled runtime dependencies.
+   For AI App Hosting, use the existing persistent data storage, HOST=0.0.0.0,
+   startup command node app.js and build command node --check server/index.mjs.
+   Let AI App Hosting assign PORT. Use Redeploy after environment changes.
+
+6. Open these URLs and verify the update:
+
+     https://www.reborn.prodajazlata.com/api/health
+     https://www.reborn.prodajazlata.com/bf4
+     https://www.reborn.prodajazlata.com/bf6/servers
+     https://www.reborn.prodajazlata.com/bf4/launcher
+     https://www.reborn.prodajazlata.com/downloads/Reborn-Bridge-Setup.exe
+
+   Health should report status ok. The BF4 home panel should offer English and
+   Srpski. The installer URL should download an EXE. Refresh the browser cache
+   after restarting. Verify that you can still sign into an existing account.
+
+WINDOWS BRIDGE
+Download Setup from your running www.reborn.prodajazlata.com site. The server
+adds that site&#x27;s origin and public verification key to the prebuilt template.
+Exit any older Bridge, run Setup, and follow pairing on Reborn. The installer
+is unsigned and needs Windows 10/11 with .NET Framework 4.8. Choose a BF4 server
+on Reborn and confirm the request on Windows. Direct joining supports BF4 PC.
+
+IF THE INSTALLER STILL RETURNS 404
+Check the application root and restart the correct Node app. Confirm that the
+uploaded server/index.mjs, runtime/installer.mjs and
+launcher/setup/RebornBridge.template.exe are present alongside the other code.
+The Node application serves the installer download dynamically.
+
+FRESH INSTALL ONLY
+Configure the same settings in a private app directory outside public_html.
+Copy .env.example to .env only if you need file-based environment settings.
+Set the persistent private data directory before first start. Existing accounts
+require a separate database migration when moving to a new data directory.
+
+HTML PREVIEWS
+Open public/bridge-preview-en.html or public/bridge-preview-sr.html locally.
+Their buttons display preview messages. On the deployed app, the Bridge panel
+performs a signed-in account pairing check.
+
+See README.md and DEPLOY-CPANEL.md for additional hosting information.
+</pre></section><footer>Developed by KizaTheMan. The package includes the production build and deployment-specific Windows installer template.</footer></main></body></html>

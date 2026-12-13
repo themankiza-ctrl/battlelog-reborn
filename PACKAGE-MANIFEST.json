@@ -7,13 +7,20 @@
   "private_credentials_included": false,
   "existing_hosted_accounts_included": false,
   "windows_launcher": "prebuilt per-user Windows setup with deployment-specific public key",
-  "build_date": "2026-12-03",
+  "build_date": "2026-12-13",
   "base_source_commit": "ad093ca584437e2c8a7efc9765da599a032fef0b",
   "adaptation": "Auto-collapsing launcher and scrollable server details",
   "bf6_feed": "Live public GameTools Portal retrieval verified in Node on 2026-11-14; availability can vary",
   "combat_analyst": "Account snapshots, weapon tracking, sessions, opt-in challenges; optional model unconfigured",
   "distribution": "GitHub-ready repository root / cPanel AI App Hosting ZIP",
-  "prepared_on": "2026-12-03",
+  "prepared_on": "2026-12-13",
   "hosting_deployed": false,
-  "deploy_instructions": "DEPLOY-CPANEL.md"
+  "deploy_instructions": "DEPLOY-CPANEL.md",
+  "package_id": "reborn-cpanel-20261213-en-sr",
+  "target_origin": "https://www.reborn.prodajazlata.com",
+  "bridge_panel_languages": [
+    "en",
+    "sr"
+  ],
+  "primary_upload_instructions": "START-HERE.txt"
 }

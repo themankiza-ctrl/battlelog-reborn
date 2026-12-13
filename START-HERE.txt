@@ -1,32 +1,90 @@
-BATTLELOG REBORN — CPANEL PACKAGE
+BATTLELOG REBORN — CPANEL UPDATE
+Target site: https://www.reborn.prodajazlata.com
+Package: reborn-cpanel-20261213-en-sr
 
-The complete Node application and production browser assets are included.
-The Windows Bridge panel defaults to English. Use English / Srpski to switch
-that panel. Other pages retain their existing language.
+This ZIP contains the complete production Node app, built browser files,
+prebuilt Windows Bridge template, English/Srpski Bridge panel and HTML guides.
+Open CPANEL-SETUP.html for the HTML instructions.
 
-HTML previews
-Open public/bridge-preview-en.html or public/bridge-preview-sr.html directly
-in your browser. They include their own styles and fonts. Language buttons
-switch between the two files. Preview action buttons display explanations.
-The live application performs account pairing checks after sign-in.
+UPDATE YOUR EXISTING LIVE APPLICATION
 
-Existing installation
-Back up your private data directory and environment settings first. Upload
-the code into the existing application directory, keeping your current data/,
-.env and launcher-private.pem. Restart the Node application after extraction.
+1. In cPanel, open the existing Node application for www.reborn.prodajazlata.com.
+   Note its application root, startup file and environment settings. Keep that
+   same application root for this update.
 
-Fresh cPanel installation
-Extract into a private application directory outside public_html. Configure
-a Node application at your domain root with startup file app.js, Node 24.x,
-and production mode. Set APP_ORIGIN to your exact HTTPS origin and NODE_ENV
-to production. The application creates its SQLite database and signing key
-in the private data directory on first start. Keep that directory persistent.
-For AI App Hosting, set HOST=0.0.0.0 and let hosting choose PORT. The build is
-included; the hosting build command can be node --check server/index.mjs.
+2. Back up the private SQLite data and signing key. From the application root,
+   using its configured Node environment, run:
 
-Verify /api/health, /bf4, /bf4/launcher and the Windows installer download.
-The installer is personalized by the running server for its configured origin
-and public signing key. Windows installation requires the .NET Framework 4.8
-runtime. The installer is unsigned. Direct server joining supports BF4 PC.
+     node scripts/backup.mjs
 
-See CPANEL-SETUP.html, README.md and DEPLOY-CPANEL.md for full setup details.
+   Include the existing REBORN_DATA_DIR setting when running this command if
+   the application uses a custom private directory. Back up your .env or cPanel
+   environment settings separately. The script prints the private backup path.
+   For an offline File Manager backup, stop the app before copying its data.
+
+3. Upload this ZIP through File Manager and extract it into that existing
+   application root. app.js and package.json must be directly inside the root.
+   Replace the included code and built assets while preserving your current
+   data directory, SQLite database, launcher-private.pem and real .env.
+   The ZIP includes no database, private signing key or real .env.
+
+4. Confirm these application settings:
+
+     Node version: 24.x recommended
+     Application mode: Production
+     Startup file: app.js
+     Application URL: https://www.reborn.prodajazlata.com at /
+
+   Confirm the following environment values, preserving other current settings:
+
+     NODE_ENV=production
+     APP_ORIGIN=https://www.reborn.prodajazlata.com
+
+   Preserve REBORN_DATA_DIR and any configured signing key. The app must be able
+   to write to the same private data directory used by the current installation.
+   Use the www hostname consistently for browser access, pairing and login.
+   Configure any bare-host redirect to the www hostname through your hosting.
+
+5. Restart the Node app in Setup Node.js App or Application Manager. This
+   package includes its production build and bundled runtime dependencies.
+   For AI App Hosting, use the existing persistent data storage, HOST=0.0.0.0,
+   startup command node app.js and build command node --check server/index.mjs.
+   Let AI App Hosting assign PORT. Use Redeploy after environment changes.
+
+6. Open these URLs and verify the update:
+
+     https://www.reborn.prodajazlata.com/api/health
+     https://www.reborn.prodajazlata.com/bf4
+     https://www.reborn.prodajazlata.com/bf6/servers
+     https://www.reborn.prodajazlata.com/bf4/launcher
+     https://www.reborn.prodajazlata.com/downloads/Reborn-Bridge-Setup.exe
+
+   Health should report status ok. The BF4 home panel should offer English and
+   Srpski. The installer URL should download an EXE. Refresh the browser cache
+   after restarting. Verify that you can still sign into an existing account.
+
+WINDOWS BRIDGE
+Download Setup from your running www.reborn.prodajazlata.com site. The server
+adds that site's origin and public verification key to the prebuilt template.
+Exit any older Bridge, run Setup, and follow pairing on Reborn. The installer
+is unsigned and needs Windows 10/11 with .NET Framework 4.8. Choose a BF4 server
+on Reborn and confirm the request on Windows. Direct joining supports BF4 PC.
+
+IF THE INSTALLER STILL RETURNS 404
+Check the application root and restart the correct Node app. Confirm that the
+uploaded server/index.mjs, runtime/installer.mjs and
+launcher/setup/RebornBridge.template.exe are present alongside the other code.
+The Node application serves the installer download dynamically.
+
+FRESH INSTALL ONLY
+Configure the same settings in a private app directory outside public_html.
+Copy .env.example to .env only if you need file-based environment settings.
+Set the persistent private data directory before first start. Existing accounts
+require a separate database migration when moving to a new data directory.
+
+HTML PREVIEWS
+Open public/bridge-preview-en.html or public/bridge-preview-sr.html locally.
+Their buttons display preview messages. On the deployed app, the Bridge panel
+performs a signed-in account pairing check.
+
+See README.md and DEPLOY-CPANEL.md for additional hosting information.
