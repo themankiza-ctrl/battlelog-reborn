@@ -50,7 +50,7 @@ export default function LauncherPage() {
       const result = await launcherApi(body);
       if (result.url?.startsWith('reborn://ticket/')) {
         setTicket(result);
-        openBridge(result.url);
+        openBridge(params.get('bridge') === 'go' ? result.url.replace('reborn://', 'bfreborn://') : result.url);
       }
       await cache.invalidateQueries({ queryKey: ['launcher-devices'] });
     } catch (e) { setError((e as Error).message); }
@@ -61,7 +61,7 @@ export default function LauncherPage() {
     <div className="panel p-6 space-y-3">
       <h1 className="font-display text-3xl uppercase">Launcher settings</h1>
       <p>Run Reborn Bridge Setup on your Windows gaming PC. It registers browser links, finds BF4 and opens pairing on Reborn.</p>
-      <a className="btn-primary" href={WINDOWS_BRIDGE_DOWNLOAD + (server ? '?server=' + encodeURIComponent(server.split('/').pop()!) : '')} download>Download Reborn Bridge Setup.exe</a>
+      <a className="btn-primary" href={WINDOWS_BRIDGE_DOWNLOAD + (server ? '?server=' + encodeURIComponent(server.split('/').pop()!) : '')} download>Download RebornBridge.exe</a>
       <p className="text-sm text-dim">Already paired? Run the installer again to update or repair Bridge. Exit an older Bridge from the tray first.</p>
       {server && <a className="btn" href={server}>Return to selected server</a>}
     </div>
@@ -95,6 +95,7 @@ export default function LauncherPage() {
               onClick={() => act({ action: 'launch', device: device!.id, game: 'bf4', store })}>Start BF4</button>
           </details>
         </> : <p>Sign in to Reborn and run the installer to pair your first PC.</p>}
+      <a className="btn" href="bfreborn://settings">Reset local Go Bridge pairing</a>
       <p className="text-sm">For a revoked PC, open the installed Bridge, unpair locally, then pair again.</p>
     </div>
   </section>;

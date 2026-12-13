@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "bridge_url": "https://www.reborn.prodajazlata.com/downloads/RebornBridge.exe",
+  "default_game": "bf4",
+  "supported_games": ["bf4"],
+  "supported_roles": ["soldier"],
+  "protocol": "bfreborn://ticket/",
+  "updates": "Download and run the current helper from your Reborn site."
+}

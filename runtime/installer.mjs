@@ -4,8 +4,10 @@ import { root } from './config.mjs';
 
 export const setupPath = '/downloads/Reborn-Bridge-Setup.exe';
 
-export function createInstallerDownload(config) {
-  const template = readFileSync(join(root, 'launcher/setup/RebornBridge.template.exe'));
+export const goSetupPath = '/downloads/RebornBridge.exe';
+
+export function createInstallerDownload(config, templateName = 'launcher/setup/RebornBridge.template.exe') {
+  const template = readFileSync(join(root, templateName));
   const key = config.publicKey.export({format: 'jwk'});
   const settings = [config.origin, ...[key.n, key.e].map(value => Buffer.from(value, 'base64url').toString('base64'))];
   return function installerFor(server) {

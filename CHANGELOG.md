@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add the paired Go Windows helper at /downloads/RebornBridge.exe and account-protected /api/launcher/join-ticket with the existing signed BF4 game ID requests.
+- Add an on-demand 3D inspector to weapon pages with bundled Three.js, a labeled generic illustration and optional licensed GLB or OBJ/MTL models.
+
+
 - Join a selected BF4 PC server from Reborn using its numeric game ID and the paired Reborn Windows Bridge. The Windows installer sets up browser links and opens pairing. The server browser, server page and Squad Night use Reborn for joining and recovery.
 
 ## 0.7.7

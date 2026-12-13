@@ -165,6 +165,28 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     const pins = installer.subarray(-8 - size, -8).toString().split('\n');
     assert.deepEqual(pins, [origin, ...['n','e'].map(k => Buffer.from(inspection.public_key[k], 'base64url').toString('base64')), 'quick-join-fixture']);
     assert.deepEqual(installer.subarray(0, -8 - size), readFileSync(join(root, 'launcher/setup/RebornBridge.template.exe')));
+    const goDownload = await request('/downloads/RebornBridge.exe');
+    assert.equal(goDownload.status, 200);
+    const goExe = Buffer.from(await goDownload.arrayBuffer());
+    assert.equal(goExe.toString('ascii', 0, 2), 'MZ');
+    const goSize = goExe.readInt32LE(goExe.length - 8);
+    assert.equal(goExe.subarray(-8 - goSize, -8).toString().split('\n')[0], origin);
+    const goManifest = await (await request('/downloads/bridge-manifest.json')).json();
+    assert.equal(goManifest.bridge_url, origin + '/downloads/RebornBridge.exe');
+    assert.equal(goManifest.bridge_sha256, (await import('node:crypto')).createHash('sha256').update(goExe).digest('hex'));
+    const directBody = {game:'bf4',device,gameId:'36028797039321897',role:'soldier'};
+    assert.equal((await request('/api/launcher/join-ticket',directBody)).status,401);
+    assert.equal((await request('/api/launcher/join-ticket',directBody,bob)).status,403);
+    for (const invalid of [{...directBody,game:'bf1'}, {...directBody,role:'commander'}, {...directBody,gameId:'123 --flag'}]) {
+      assert.equal((await request('/api/launcher/join-ticket',invalid,alice)).status,400);
+    }
+    const goJoin = await request('/api/launcher/join-ticket',directBody,alice);
+    assert.equal(goJoin.status,200);
+    const goTicket = await goJoin.json();
+    assert.ok(goTicket.protocolUri.startsWith('bfreborn://ticket/'));
+    const goParts = goTicket.protocolUri.slice('bfreborn://ticket/'.length).split('.');
+    assert.equal(JSON.parse(Buffer.from(goParts[0],'base64url')).gameId,directBody.gameId);
+    assert.equal(verify('RSA-SHA256',Buffer.from(goParts[0]),{key:inspection.public_key,format:'jwk'},Buffer.from(goParts[1],'base64url')),true);
     assert.equal(inspection.direct_join,true);
     assert.equal(verify('RSA-SHA256',Buffer.from(ticket[0]),{key:inspection.public_key,format:'jwk'},Buffer.from(ticket[1],'base64url')),true);
     assert.equal((await request('/api/launcher',{action:'launch',game:'bf4',store:'ea',device},bob)).status,403);

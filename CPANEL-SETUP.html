@@ -3,10 +3,10 @@
 
 pre{font-size:15px;line-height:1.7;border-radius:0}header code{overflow-wrap:anywhere}</style></head><body><main><header><div class="eyebrow">Battlelog Reborn · cPanel update · English / Srpski</div><h1>Update your live Reborn site.</h1><p><a href="https://www.reborn.prodajazlata.com">https://www.reborn.prodajazlata.com</a></p><p>Upload the complete package into the existing Node application root. Preserve the private database, signing key and environment settings.</p></header><section><h2>Upload and verification instructions</h2><pre>BATTLELOG REBORN — CPANEL UPDATE
 Target site: https://www.reborn.prodajazlata.com
-Package: reborn-cpanel-20261213-en-sr
+Package: reborn-cpanel-20261213-go-3d
 
 This ZIP contains the complete production Node app, built browser files,
-prebuilt Windows Bridge template, English/Srpski Bridge panel and HTML guides.
+prebuilt Go Windows Bridge, English/Srpski panel, 3D weapon inspector and HTML guides.
 Open CPANEL-SETUP.html for the HTML instructions.
 
 UPDATE YOUR EXISTING LIVE APPLICATION
@@ -60,23 +60,30 @@ UPDATE YOUR EXISTING LIVE APPLICATION
      https://www.reborn.prodajazlata.com/bf4
      https://www.reborn.prodajazlata.com/bf6/servers
      https://www.reborn.prodajazlata.com/bf4/launcher
-     https://www.reborn.prodajazlata.com/downloads/Reborn-Bridge-Setup.exe
+     https://www.reborn.prodajazlata.com/downloads/RebornBridge.exe
 
    Health should report status ok. The BF4 home panel should offer English and
    Srpski. The installer URL should download an EXE. Refresh the browser cache
    after restarting. Verify that you can still sign into an existing account.
 
 WINDOWS BRIDGE
-Download Setup from your running www.reborn.prodajazlata.com site. The server
+Download RebornBridge.exe from your running www.reborn.prodajazlata.com site. The server
 adds that site&#x27;s origin and public verification key to the prebuilt template.
-Exit any older Bridge, run Setup, and follow pairing on Reborn. The installer
-is unsigned and needs Windows 10/11 with .NET Framework 4.8. Choose a BF4 server
-on Reborn and confirm the request on Windows. Direct joining supports BF4 PC.
+Run the helper and follow pairing on Reborn. Existing paired Windows clients
+share the same protected device state. The executable is unsigned and runs on
+Windows 10/11 (64-bit). Choose a BF4 server on Reborn and confirm the request on
+Windows. Direct joining supports BF4 PC as soldier. BF1/BF6 direct joining and
+commander/spectator joining require separate game integration.
+
+For a revoked PC, use Reset local Go Bridge pairing in Launcher settings and
+then run the helper again. Download the current helper from your site for
+updates. The legacy Reborn-Bridge-Setup.exe download remains available.
 
 IF THE INSTALLER STILL RETURNS 404
 Check the application root and restart the correct Node app. Confirm that the
-uploaded server/index.mjs, runtime/installer.mjs and
-launcher/setup/RebornBridge.template.exe are present alongside the other code.
+uploaded server/index.mjs, runtime/installer.mjs,
+bridge/RebornBridge.template.exe and launcher/setup/RebornBridge.template.exe
+are present alongside the other code.
 The Node application serves the installer download dynamically.
 
 FRESH INSTALL ONLY
@@ -91,4 +98,24 @@ Their buttons display preview messages. On the deployed app, the Bridge panel
 performs a signed-in account pairing check.
 
 See README.md and DEPLOY-CPANEL.md for additional hosting information.
+
+3D WEAPON INSPECTOR
+Open a weapon detail page and choose Open 3D view. Drag to rotate, scroll or
+pinch to zoom, and use Reassemble to replay the animation. Sound starts off.
+The included model is a labeled generic illustration. To add licensed weapon
+models, follow public/models/weapons/README.txt and its manifest format.
+Three.js and the supported loaders are bundled with the site.
+
+BUILDING THE GO BRIDGE
+The compiled template is included in bridge/RebornBridge.template.exe.
+The server appends its public site configuration to the downloadable EXE.
+After source changes, GitHub Actions can build the template with build-bridge.yml.
+The artifact from Actions is the template to place in bridge/, followed by a
+Node app restart. Users download the personalized EXE from the running site.
+
+WINDOWS ACCEPTANCE
+The Go source, request verification and cross-language ticket checks were
+tested, and a Windows x64 EXE was compiled. Run a Windows installation/pairing
+and two-server BF4 join check on your PC after upload to verify the native UI
+and game interaction of this new Go build.
 </pre></section><footer>Developed by KizaTheMan. The package includes the production build and deployment-specific Windows installer template.</footer></main></body></html>

@@ -11,8 +11,8 @@ const translations = {
   en: {
     intro: 'Join BF4 servers directly from Reborn. Run the installer once and pair your PC. Installation uses your Windows account and requires no administrator access.',
     downloadStep: 'Step 1 · Download',
-    downloadTitle: 'Download Reborn Bridge Setup.exe',
-    downloadDescription: 'Prebuilt Windows installer. Requires .NET Framework 4.8 and an installed copy of Battlefield 4.',
+    downloadTitle: 'Download RebornBridge.exe',
+    downloadDescription: 'Standalone Go helper for Windows 10/11 (64-bit). Requires an installed copy of Battlefield 4.',
     pairingStep: 'Step 2 · Connect your PC',
     pairingTitle: 'Run and pair your PC',
     pairingDescription: 'Bridge registers Reborn links, finds BF4 and opens pairing on the site. If the game is not found, select bf4.exe. After pairing, choose a server and confirm the join on Windows.',
@@ -32,8 +32,8 @@ const translations = {
   sr: {
     intro: 'Direktan ulazak na BF4 servere sa Reborn sajta. Pokrenite instalacioni program jednom i uparite svoj PC. Instalacija se obavlja za vaš Windows nalog, bez administratorskih prava.',
     downloadStep: 'Korak 1 · Preuzimanje',
-    downloadTitle: 'Preuzmi Reborn Bridge Setup.exe',
-    downloadDescription: 'Gotov Windows instalacioni program. Potrebni su .NET Framework 4.8 i instaliran Battlefield 4.',
+    downloadTitle: 'Preuzmi RebornBridge.exe',
+    downloadDescription: 'Samostalni Go program za Windows 10/11 (64-bit). Potreban je instaliran Battlefield 4.',
     pairingStep: 'Korak 2 · Povezivanje računara',
     pairingTitle: 'Pokreni i upari PC',
     pairingDescription: 'Bridge registruje Reborn linkove, traži BF4 i otvara uparivanje na sajtu. Ako igra nije pronađena, izaberite bf4.exe. Posle uparivanja izaberite server i potvrdite ulazak na Windows-u.',

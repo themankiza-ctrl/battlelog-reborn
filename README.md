@@ -111,11 +111,11 @@ node scripts/configure.mjs https://your-domain.example
 
 ## BF4 Bridge on your domain
 
-From a BF4 PC server page, select **Join server**. First-time users can choose **Set up this PC** to download Reborn Bridge Setup.exe. Run it on Windows 10/11 with the .NET Framework 4.8 runtime. It registers browser links for the current user, detects BF4 and opens Reborn pairing. Confirm the account on Windows. Existing paired installations keep their device state on upgrade. Exit the older Bridge before updating.
+From a BF4 PC server page, select **Join server**. First-time users can choose **Set up this PC** to download RebornBridge.exe. Run it on Windows 10/11 (64-bit). It registers browser links for the current user, detects BF4 and opens Reborn pairing. Confirm the account on Windows. Existing paired installations keep their device state on upgrade. Exit the older Bridge before updating.
 
 Select the server on Reborn and confirm the game ID in Windows. Bridge starts the installed BF4 game with its existing direct-join command. Check BF4 for server entry or queue. If BF4 is running, close it when ready and request a fresh join. The browser extension is optional for the separate Battlescreen viewer.
 
-The server serves the installer at `/downloads/Reborn-Bridge-Setup.exe`. It attaches the configured site origin and public verification key to the compiled Windows template. The template lives outside the web root and is rebuilt using `launcher/setup/build.cmd` after Windows source changes. Preserve the private signing key across releases. Windows builds are unsigned.
+The server serves the installer at `/downloads/RebornBridge.exe`. It attaches the configured site origin and public verification key to the compiled Windows template. The Go template is in `bridge/RebornBridge.template.exe`. Its GitHub Actions workflow rebuilds the Windows executable after Go source changes. The legacy C# template and download remain available. Preserve the private signing key across releases. Windows builds are unsigned.
 
 ## Development and verification
 

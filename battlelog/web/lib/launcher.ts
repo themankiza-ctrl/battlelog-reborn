@@ -10,7 +10,7 @@ export async function launcherApi(body?: unknown): Promise<LauncherResult> {
   if (!response.ok) throw new Error(data.error || 'Launcher request failed.');
   return data;
 }
-export const WINDOWS_BRIDGE_DOWNLOAD = '/downloads/Reborn-Bridge-Setup.exe';
+export const WINDOWS_BRIDGE_DOWNLOAD = '/downloads/RebornBridge.exe';
 export const BROWSER_BRIDGE_DOWNLOAD = '/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip';
 
 
@@ -52,7 +52,7 @@ export const clearServer = () => setPreference(destinationKey, null);
 
 // Keep the Reborn page available if Windows has no registered protocol handler.
 export function openBridge(url: string) {
-  if (!url.startsWith('reborn://ticket/')) throw new Error('Invalid Bridge request.');
+  if (!url.startsWith('reborn://ticket/') && !url.startsWith('bfreborn://ticket/')) throw new Error('Invalid Bridge request.');
   const frame = document.createElement('iframe');
   frame.hidden = true;
   frame.title = 'Reborn Bridge handoff';
