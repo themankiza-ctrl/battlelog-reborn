@@ -1,6 +1,6 @@
 BATTLELOG REBORN — CPANEL UPDATE
 Target site: https://www.reborn.prodajazlata.com
-Package: reborn-cpanel-20261213-go-3d
+Package: reborn-cpanel-go-1.0.1-chrome
 
 This ZIP contains the complete production Node app, built browser files,
 prebuilt Go Windows Bridge, English/Srpski panel, 3D weapon inspector and HTML guides.
@@ -68,14 +68,15 @@ UPDATE YOUR EXISTING LIVE APPLICATION
      https://www.reborn.prodajazlata.com/downloads/RebornBridge.exe
 
    Health should report status ok. For the Go release, check that the manifest
-   reports 1.0.0 and includes bridge_sha256. The EXE from the exact bridge_url
+   reports 1.0.1 and includes bridge_sha256. The EXE from the exact bridge_url
    in that manifest should match the SHA-256 it reports. The BF4 home panel
    should offer English and Srpski. Verify that an existing account can sign in.
 
 WINDOWS BRIDGE
 Download RebornBridge.exe from your running www.reborn.prodajazlata.com site. The server
 adds that site's origin and public verification key to the prebuilt template.
-Run the helper and follow pairing on Reborn. Existing paired Windows clients
+Run the helper and follow pairing in Google Chrome. The helper requires Chrome
+for opening Reborn pages. Existing paired Windows clients
 share the same protected device state. The executable is unsigned and runs on
 Windows 10/11 (64-bit). Choose a BF4 server on Reborn and confirm the request on
 Windows. Direct joining supports BF4 PC as soldier. BF1/BF6 direct joining and

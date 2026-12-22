@@ -172,6 +172,8 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     const goSize = goExe.readInt32LE(goExe.length - 8);
     assert.equal(goExe.subarray(-8 - goSize, -8).toString().split('\n')[0], origin);
     const goManifest = await (await request('/downloads/bridge-manifest.json')).json();
+    const releaseManifest = JSON.parse(readFileSync(join(root, 'PACKAGE-MANIFEST.json'), 'utf8'));
+    assert.equal(goManifest.version, releaseManifest.go_bridge_version);
     assert.equal(goManifest.bridge_url, origin + '/downloads/RebornBridge.exe');
     assert.equal(goManifest.bridge_sha256, (await import('node:crypto')).createHash('sha256').update(goExe).digest('hex'));
     const directBody = {game:'bf4',device,gameId:'36028797039321897',role:'soldier'};

@@ -103,7 +103,7 @@ func run() error {
 		return err
 	}
 	if t.Action == "pair" {
-		return openURL(readyURL(site, state.Device))
+		return openInChrome(readyURL(site, state.Device))
 	}
 	if t.Action == "direct-join" {
 		if isRunning() {
@@ -125,7 +125,7 @@ func run() error {
 		if !regexp.MustCompile(`^[A-Za-z0-9._:-]{1,80}(,[A-Za-z0-9._:-]{1,80}){0,63}$`).MatchString(offers) {
 			return errors.New("Invalid EA app content IDs.")
 		}
-		return openURL("origin2://game/launch/?offerIds=" + url.QueryEscape(offers))
+		return openEAProtocol("origin2://game/launch/?offerIds=" + url.QueryEscape(offers))
 	}
 	steam := state.SteamPath
 	if !localExe(steam, "steam.exe") {
@@ -310,7 +310,13 @@ func prepareGame(state *deviceState) error {
 	return nil
 }
 func queryRegistry(key, value string) string {
-	cmd := exec.Command("reg", "query", key, "/v", value)
+	args := []string{"query", key}
+	if value == "" {
+		args = append(args, "/ve")
+	} else {
+		args = append(args, "/v", value)
+	}
+	cmd := exec.Command("reg", args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	out, err := cmd.Output()
 	if err != nil {
@@ -318,7 +324,7 @@ func queryRegistry(key, value string) string {
 	}
 	for _, line := range strings.Split(string(out), "\n") {
 		parts := strings.SplitN(line, "REG_SZ", 2)
-		if len(parts) == 2 && strings.Contains(parts[0], value) {
+		if len(parts) == 2 && (value == "" || strings.Contains(parts[0], value)) {
 			return strings.TrimSpace(parts[1])
 		}
 	}
@@ -364,13 +370,13 @@ func setup(exe string, site trustedSite, state *deviceState) error {
 		return err
 	}
 	if state.Account != "" {
-		return openURL(readyURL(site, state.Device))
+		return openInChrome(readyURL(site, state.Device))
 	}
 	query := url.Values{"bridge": {"go"}}
 	if site.Server != "" {
 		query.Set("server", site.Server)
 	}
-	return openURL(site.Origin + "/bf4/launcher?" + query.Encode() + "#device=" + url.QueryEscape(state.Device) + "&challenge=" + url.QueryEscape(state.Challenge))
+	return openInChrome(site.Origin + "/bf4/launcher?" + query.Encode() + "#device=" + url.QueryEscape(state.Device) + "&challenge=" + url.QueryEscape(state.Challenge))
 }
 func readyURL(site trustedSite, device string) string {
 	q := url.Values{"ready": {device}, "bridge": {"go"}}
@@ -398,7 +404,27 @@ func isRunning() bool {
 	out, err := cmd.Output()
 	return err == nil && strings.Contains(strings.ToLower(string(out)), "bf4.exe")
 }
-func openURL(value string) error {
+func openInChrome(value string) error {
+	for _, root := range []string{"LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"} {
+		path := filepath.Join(os.Getenv(root), "Google", "Chrome", "Application", "chrome.exe")
+		if localExe(path, "chrome.exe") {
+			return exec.Command(path, value).Start()
+		}
+	}
+	for _, key := range []string{
+		`HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe`,
+		`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe`,
+		`HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe`,
+	} {
+		path := strings.Trim(queryRegistry(key, ""), `"`)
+		if localExe(path, "chrome.exe") {
+			return exec.Command(path, value).Start()
+		}
+	}
+	return errors.New("Google Chrome was not found. Install Chrome, then run RebornBridge.exe again.")
+}
+
+func openEAProtocol(value string) error {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", value).Start()
 }
 func message(title, text string, flags uintptr) uintptr {

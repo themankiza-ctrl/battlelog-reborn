@@ -10,7 +10,7 @@ import { createHash as createHash4 } from "node:crypto";
 
 // public/downloads/bridge-manifest.json
 var bridge_manifest_default = {
-  version: "1.0.0",
+  version: "1.0.1",
   bridge_url: "https://www.reborn.prodajazlata.com/downloads/RebornBridge.exe",
   default_game: "bf4",
   supported_games: ["bf4"],

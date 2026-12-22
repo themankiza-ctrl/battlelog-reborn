@@ -114,7 +114,7 @@ node scripts/configure.mjs https://your-domain.example
 
 ## BF4 Bridge on your domain
 
-From a BF4 PC server page, select **Join server**. First-time users can choose **Set up this PC** to download RebornBridge.exe. Run it on Windows 10/11 (64-bit). It registers browser links for the current user, detects BF4 and opens Reborn pairing. Confirm the account on Windows. Existing paired installations keep their device state on upgrade. Exit the older Bridge before updating.
+From a BF4 PC server page, select **Join server**. First-time users can choose **Set up this PC** to download RebornBridge.exe. Run it on Windows 10/11 (64-bit) with Google Chrome installed. It registers browser links for the current user, detects BF4 and opens Reborn pairing in Chrome. Confirm the account on Windows. Existing paired installations keep their device state on upgrade. Exit the older Bridge before updating.
 
 Select the server on Reborn and confirm the game ID in Windows. Bridge starts the installed BF4 game with its existing direct-join command. Check BF4 for server entry or queue. If BF4 is running, close it when ready and request a fresh join. The browser extension is optional for the separate Battlescreen viewer.
 

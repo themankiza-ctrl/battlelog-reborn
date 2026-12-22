@@ -16,13 +16,13 @@
   "prepared_on": "2026-12-13",
   "hosting_deployed": false,
   "deploy_instructions": "DEPLOY-CPANEL.md",
-  "package_id": "reborn-cpanel-20261213-go-3d",
+  "package_id": "reborn-cpanel-go-1.0.1-chrome",
   "target_origin": "https://www.reborn.prodajazlata.com",
   "bridge_panel_languages": [
     "en",
     "sr"
   ],
   "primary_upload_instructions": "START-HERE.txt",
-  "go_bridge_version": "1.0.0",
+  "go_bridge_version": "1.0.1",
   "weapon_3d": "bundled Three.js, generic illustration and optional licensed GLB/OBJ/MTL models"
 }
