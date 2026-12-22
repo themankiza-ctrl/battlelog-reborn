@@ -74,6 +74,11 @@ commitove: cPanel Git redeploy očekuje fast-forward istoriju.
 Ovaj ZIP ima `app.js` u korenu i može se direktno poslati kroz **Upload a file**.
 Ista Node, domain, environment i storage podešavanja važe i za ZIP deploy.
 
+Ako je postojeća Node aplikacija iza LiteSpeed-a, iz njenog Application Root
+foldera pokreni `mkdir -p tmp && touch tmp/restart.txt` nakon raspakivanja.
+LiteSpeed primenjuje restart naknadno. Passenger API ne potvrđuje aktivaciju.
+Proveri javni Go Bridge manifest i preuzimanje instalera prema `START-HERE.txt`.
+
 ## Granice ove verzije
 
 Paket nije potvrđen na tvom cPanel serveru. EA OAuth zahteva odobren EA klijent

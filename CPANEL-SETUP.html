@@ -48,8 +48,15 @@ UPDATE YOUR EXISTING LIVE APPLICATION
    Use the www hostname consistently for browser access, pairing and login.
    Configure any bare-host redirect to the www hostname through your hosting.
 
-5. Restart the Node app in Setup Node.js App or Application Manager. This
-   package includes its production build and bundled runtime dependencies.
+5. Request a restart after uploading the files. On LiteSpeed, update the
+   timestamp of tmp/restart.txt inside the existing Node application root:
+
+     mkdir -p tmp &amp;&amp; touch tmp/restart.txt
+
+   LiteSpeed applies the restart later. The Passenger API does not verify
+   activation on this host. Request the public URLs in step 6 to check it.
+   On other cPanel setups, use their Node application restart control.
+   This package includes its build and bundled runtime dependencies.
    For AI App Hosting, use the existing persistent data storage, HOST=0.0.0.0,
    startup command node app.js and build command node --check server/index.mjs.
    Let AI App Hosting assign PORT. Use Redeploy after environment changes.
@@ -60,11 +67,13 @@ UPDATE YOUR EXISTING LIVE APPLICATION
      https://www.reborn.prodajazlata.com/bf4
      https://www.reborn.prodajazlata.com/bf6/servers
      https://www.reborn.prodajazlata.com/bf4/launcher
+     https://www.reborn.prodajazlata.com/downloads/bridge-manifest.json
      https://www.reborn.prodajazlata.com/downloads/RebornBridge.exe
 
-   Health should report status ok. The BF4 home panel should offer English and
-   Srpski. The installer URL should download an EXE. Refresh the browser cache
-   after restarting. Verify that you can still sign into an existing account.
+   Health should report status ok. For the Go release, check that the manifest
+   reports 1.0.0 and includes bridge_sha256. The EXE from the exact bridge_url
+   in that manifest should match the SHA-256 it reports. The BF4 home panel
+   should offer English and Srpski. Verify that an existing account can sign in.
 
 WINDOWS BRIDGE
 Download RebornBridge.exe from your running www.reborn.prodajazlata.com site. The server
@@ -80,11 +89,17 @@ then run the helper again. Download the current helper from your site for
 updates. The legacy Reborn-Bridge-Setup.exe download remains available.
 
 IF THE INSTALLER STILL RETURNS 404
-Check the application root and restart the correct Node app. Confirm that the
+Check the application root and the restart request from step 5. Confirm that the
 uploaded server/index.mjs, runtime/installer.mjs,
 bridge/RebornBridge.template.exe and launcher/setup/RebornBridge.template.exe
 are present alongside the other code.
 The Node application serves the installer download dynamically.
+If the manifest lacks bridge_sha256, check that the hosting layer sends the
+manifest URL to Node. The static copy has no hash.
+If the Join API reports Invalid request origin on the www address, verify the
+effective APP_ORIGIN in the app environment. The cPanel value takes precedence
+over .env. Request a restart and re-download the installer after checking the
+public URLs.
 
 FRESH INSTALL ONLY
 Configure the same settings in a private app directory outside public_html.

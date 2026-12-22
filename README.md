@@ -80,7 +80,10 @@ Node migration ledger to recognize it automatically.
 
 Preserve `data/` and your `.env` / cPanel environment when uploading future
 releases. Never edit an already-applied SQL migration: append new migrations.
-After updating code, restart in cPanel or update `tmp/restart.txt`.
+After updating code, request a restart. On LiteSpeed, run
+`mkdir -p tmp && touch tmp/restart.txt` from the application root. LiteSpeed
+applies the restart later. Verify the running release over HTTPS using the
+manifest and installer checks in START-HERE.txt.
 
 Run `node scripts/backup.mjs` from the app directory to create a consistent
 SQLite snapshot and copy the generated launcher key into a private backup
