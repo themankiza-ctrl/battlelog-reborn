@@ -44,7 +44,7 @@ Passenger. Run as your normal cPanel user.
   unread counts and account-scoped favourite servers.
 - Steam OpenID login/linking. Optional Steam friend import requires a
   STEAM_WEB_API_KEY, an accessible Steam friend list and opt-in discovery.
-- BF4 browser-based server joining through the official Battlelog bridge and
+- BF4 direct server joining through the paired Windows Bridge and
   optional paired-device tickets for standalone EA app / Steam launch.
 - The existing Battlescreen fix and local tab viewer. Actual Windows/game
   sessions are required to use and verify these features.
@@ -80,7 +80,10 @@ Node migration ledger to recognize it automatically.
 
 Preserve `data/` and your `.env` / cPanel environment when uploading future
 releases. Never edit an already-applied SQL migration: append new migrations.
-After updating code, restart in cPanel or update `tmp/restart.txt`.
+After updating code, request a restart. On LiteSpeed, run
+`mkdir -p tmp && touch tmp/restart.txt` from the application root. LiteSpeed
+applies the restart later. Verify the running release over HTTPS using the
+manifest and installer checks in START-HERE.txt.
 
 Run `node scripts/backup.mjs` from the app directory to create a consistent
 SQLite snapshot and copy the generated launcher key into a private backup
@@ -111,22 +114,11 @@ node scripts/configure.mjs https://your-domain.example
 
 ## BF4 Bridge on your domain
 
-Download **Reborn Bridge for Windows** at `/bf4/launcher#direct-join`. Exit the older companion, extract the package, run BUILD-AND-RUN.cmd and register browser links. Pair once with Reborn. With BF4 closed, choose **Direct join (Windows)** and confirm in Bridge. Bridge starts your installed bf4.exe with the selected game ID. You can choose the executable in Bridge if detection fails. The browser extension is optional for this route.
+From a BF4 PC server page, select **Join server**. First-time users can choose **Set up this PC** to download RebornBridge.exe. Run it on Windows 10/11 (64-bit) with Google Chrome installed. It registers browser links for the current user, detects BF4 and opens Reborn pairing in Chrome. Confirm the account on Windows. Existing paired installations keep their device state on upgrade. Exit the older Bridge before updating.
 
-For the Battlelog route, open `/bf4/launcher` on your running Reborn site to download Bridge 0.4.2.
-Extract it and load the RebornJoinBridge folder through **Load unpacked** in
-Chrome or Edge. Sign in to Battlelog in that same browser profile. From the
-Reborn BF4 server browser, select **Join via Battlelog**, then check and confirm your
-EA soldier on Battlelog. Without the extension, the link opens the same
-server for a manual join in Battlelog.
+Select the server on Reborn and confirm the game ID in Windows. Bridge starts the installed BF4 game with its existing direct-join command. Check BF4 for server entry or queue. If BF4 is running, close it when ready and request a fresh join. The browser extension is optional for the separate Battlescreen viewer.
 
-The optional Windows companion starts BF4 through EA app or Steam. Its ZIP
-contains C# source and `BUILD-AND-RUN.cmd`. Install and pair it if you use
-those desktop features. A BF4 join from the server list works independently.
-
-The app personalizes browser and Windows downloads for APP_ORIGIN using the
-server's public key. Keep the private signing key with your server data.
-Windows and actual in-game join are still pending verification.
+The server serves the installer at `/downloads/RebornBridge.exe`. It attaches the configured site origin and public verification key to the compiled Windows template. The Go template is in `bridge/RebornBridge.template.exe`. Its GitHub Actions workflow rebuilds the Windows executable after Go source changes. The legacy C# template and download remain available. Preserve the private signing key across releases. Windows builds are unsigned.
 
 ## Development and verification
 

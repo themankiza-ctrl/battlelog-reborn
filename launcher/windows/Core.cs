@@ -29,10 +29,6 @@ namespace RebornLauncher {
    using(var reader=XmlReader.Create(new StringReader(xml),settings)){while(!reader.EOF){if(reader.NodeType==XmlNodeType.Element&&String.Equals(reader.LocalName,"contentID",StringComparison.OrdinalIgnoreCase)){string id=reader.ReadElementContentAsString().Trim();if(!ids.Contains(id))ids.Add(id);}else reader.Read();}}
    string offers=String.Join(",",ids.ToArray());EaLaunchUri(offers);return offers;
   }
-  public static string ServerUrl(Ticket t,string link) {
-   Guid guid;if(t.action!="join"||!Guid.TryParseExact(t.server,"D",out guid))throw new Exception("Invalid server request.");
-   return "https://battlelog.battlefield.com/bf4/servers/show/pc/"+guid.ToString()+"/#rebornJoin="+Uri.EscapeDataString(link.Substring(16));
-  }
   public static Ticket Verify(string link, DeviceState state, long now) {
    if(link==null||link.Length>4096||!link.StartsWith("reborn://ticket/",StringComparison.Ordinal))throw new Exception("Unsupported launcher link.");
    string[] parts=link.Substring(16).Split('.');if(parts.Length!=2)throw new Exception("Invalid ticket.");

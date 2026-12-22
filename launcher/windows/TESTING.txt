@@ -1,24 +1,12 @@
-REBORN WINDOWS BRIDGE 0.4 — WINDOWS ACCEPTANCE CHECKS
-Developer: KizaTheMan. Inspiration: Better Battlelog.
+REBORN WINDOWS BRIDGE 0.5 — QUICK JOIN ACCEPTANCE
 
-Release status: compiled; automated signature, ownership, replay and bridge state tests pass. Windows UI, browser extension installation and EA/game runtime are NOT yet verified. Use a licensed BF4 PC installation for the checks below.
+The project owner verified the existing BF4 Windows game join. Use that installation as the baseline when testing the new setup executable.
 
-1. Upgrade from the previous companion: exit the tray app, build the updated Windows Bridge and register the handler again. Existing pairing should remain. Also test a fresh install/pair.
-2. Pair a PC, restart Windows launcher and verify pairing persists. Confirm a second Reborn account cannot use that PC. Revoke it and verify new requests are denied; unpair locally to invalidate saved device secrets.
-3. Launch BF4 through EA app with the detected installer content ID. Separately test Steam launch. Check cancelled confirmations and missing installations give useful messages.
-4. Join a selected BF4 server with EA app signed in. Confirm the EA soldier and exact server. Check both browser bars progress only when official events arrive. The native window may detect a process before a server connection.
-5. Join a full server with a queue. Verify queue position matches Battlelog. Cancel while queued; confirm BF4 stays running. A slot becoming ready during cancellation must not produce false cancellation success.
-6. Test password-protected servers, an expired EA login, full queue, and missing game/update. Follow official prompts; status must not claim success merely because a request was sent.
-7. Double-click a request; only one join may run. Wait over 60 seconds before opening another request; it must expire. A join already underway should still show queue updates after expiry.
-8. Change EA soldier or server while monitoring; monitoring should stop. Close/reload the official tab; Reborn should report unavailable. Another tab/document must not control that session.
-9. Start BF4, use Return to BF4, then close BF4. Verify local process status updates. Windows focus restrictions may require Alt+Tab. Hiding/closing status must not stop the game.
-10. Remove the extension, unregister links and unpair. No automatic startup service or local HTTP listener should remain.
-
-Direct join acceptance
-With BF4 closed, select a populated server in Reborn and click Direct join. Confirm the Windows prompt and verify the selected server inside BF4. Repeat with a different server and with a full server. Try with BF4 already running and confirm the current session survives. Confirm cancelling the Windows prompt leaves the game closed. Test registry detection and choosing a custom installation, including a path containing spaces.
+1. From a BF4 server on Reborn, open Set up this PC and download Setup. Run it as a standard user. Verify browser-link registration and BF4 detection. Also exercise a custom bf4.exe location and canceling the file picker.
+2. Approve pairing with a Reborn account and confirm the Windows prompt. Verify the same server opens on Reborn, including when Windows opens pairing in a different browser profile. Joining requires an explicit click after setup.
+3. Upgrade an existing paired installation. Exit the older Bridge, run Setup and check that the device identity and pairing survive. Open launcher settings to change the preferred PC or repair registration.
+4. Choose Join server, confirm the game ID, and compare the selected server with the actual destination in BF4. Repeat with another server. Test a full server and a running game; verify the existing game session survives.
+5. Cancel the Windows confirmation, decline browser handoff and let a ticket expire. Request a fresh ticket using Try again. Check that every recovery route stays on Reborn.
+6. Revoke the PC and attempt a join. Unpair in the Bridge tray settings and pair again. Check that a server with no numeric game ID offers no launch action.
 
 Record Windows version, browser version, EA/Steam edition, launcher version, expected vs actual result and visible error text. Do not share signed links, device secrets, EA cookies or tokens in bug reports.
-
-11. Battlescreen (Bridge 0.3.1): disable any standalone Battlescreen fix, reload this bridge and refresh Battlelog. Join a match, click Battlescreen and verify live map/player updates. Navigate away and reopen it; confirm reconnect works and normal Battlelog presence/chat still works. Repeat after a map change and a match exit. Verify closing the tab ends its connection. Record browser local-network permission prompts and whether they affect connection. No live-game verification has been completed yet.
-
-12. Bridge 0.3.2 + Reborn homepage: start a join, navigate between Home/Servers/Soldier, and verify reported progress remains in the fixed bottom dock. Verify queue controls still work in the official tab. Test the Battlescreen viewer with browser tab sharing, cancellation, Stop sharing, navigation away, and mobile unsupported state. Confirm no capture remains after leaving the viewer. Real browser/game checks are pending.

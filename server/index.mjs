@@ -6,6 +6,20 @@ var __export = (target, all) => {
 };
 
 // node/application.ts
+import { createHash as createHash4 } from "node:crypto";
+
+// public/downloads/bridge-manifest.json
+var bridge_manifest_default = {
+  version: "1.0.1",
+  bridge_url: "https://www.reborn.prodajazlata.com/downloads/RebornBridge.exe",
+  default_game: "bf4",
+  supported_games: ["bf4"],
+  supported_roles: ["soldier"],
+  protocol: "bfreborn://ticket/",
+  updates: "Download and run the current helper from your Reborn site."
+};
+
+// node/application.ts
 import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { stat, readFile } from "node:fs/promises";
@@ -162,9 +176,28 @@ var config = loadConfig();
 var database = new NodeDatabase(join3(config.dataDir, "reborn.sqlite"), join3(root, "drizzle"));
 var env = { DB: database, REBORN_LAUNCHER_SIGNING_KEY: config.key, STEAM_WEB_API_KEY: config.steamKey, REBORN_BF6_FEED_URL: process.env.REBORN_BF6_FEED_URL, REBORN_BF6_FEED_TOKEN: process.env.REBORN_BF6_FEED_TOKEN, REBORN_ANALYST_AI_URL: process.env.REBORN_ANALYST_AI_URL, REBORN_ANALYST_AI_MODEL: process.env.REBORN_ANALYST_AI_MODEL, REBORN_ANALYST_AI_TOKEN: process.env.REBORN_ANALYST_AI_TOKEN };
 
-// runtime/downloads.mjs
-import { readFileSync as readFileSync3, readdirSync as readdirSync2 } from "node:fs";
+// runtime/installer.mjs
+import { readFileSync as readFileSync3 } from "node:fs";
 import { join as join4 } from "node:path";
+var setupPath = "/downloads/Reborn-Bridge-Setup.exe";
+var goSetupPath = "/downloads/RebornBridge.exe";
+function createInstallerDownload(config3, templateName = "launcher/setup/RebornBridge.template.exe") {
+  const template = readFileSync3(join4(root, templateName));
+  const key = config3.publicKey.export({ format: "jwk" });
+  const settings = [config3.origin, ...[key.n, key.e].map((value2) => Buffer.from(value2, "base64url").toString("base64"))];
+  return function installerFor2(server) {
+    const target = typeof server === "string" && /^[a-z0-9_-]{1,128}$/i.test(server) ? server : "";
+    const payload2 = Buffer.from([...settings, target].join("\n"));
+    const footer = Buffer.alloc(8);
+    footer.writeInt32LE(payload2.length);
+    footer.write("RBQ1", 4);
+    return Buffer.concat([template, payload2, footer]);
+  };
+}
+
+// runtime/downloads.mjs
+import { readFileSync as readFileSync4, readdirSync as readdirSync2 } from "node:fs";
+import { join as join5 } from "node:path";
 
 // runtime/zip.mjs
 import { deflateRawSync } from "node:zlib";
@@ -292,9 +325,9 @@ var original = "https://battlelog-reborn.validibis.chatgpt.site";
 function createDownloads(config3) {
   const jwk = { ...config3.publicKey.export({ format: "jwk" }), alg: "RS256", ext: true };
   const entries = [];
-  for (const name of readdirSync2(join4(root, "launcher/bridge")).sort()) {
+  for (const name of readdirSync2(join5(root, "launcher/bridge")).sort()) {
     if (!/\.(js|json|txt)$/.test(name)) continue;
-    let content = readFileSync3(join4(root, "launcher/bridge", name), "utf8").replaceAll(original, config3.origin);
+    let content = readFileSync4(join5(root, "launcher/bridge", name), "utf8").replaceAll(original, config3.origin);
     if (name === "trust.js") content = `export const SITE = ${JSON.stringify(config3.origin)};
 export const KEY = ${JSON.stringify(jwk)};
 `;
@@ -302,16 +335,16 @@ export const KEY = ${JSON.stringify(jwk)};
   }
   entries.push(["RebornJoinBridge/DOMAIN-SETUP.txt", `This bridge is pinned to ${config3.origin}.
 Load this folder as an unpacked extension in Chrome or Edge.
-For normal BF4 server joins, open Reborn in this same browser profile. A Windows companion is optional.
+For BF4 direct joins, use the Windows installer on Reborn.
 No EA password or private signing key is included.
 `]);
   const windows = [];
-  for (const name of readdirSync2(join4(root, "launcher/windows")).sort()) {
+  for (const name of readdirSync2(join5(root, "launcher/windows")).sort()) {
     if (!/\.(cs|txt|cmd|config)$/.test(name) || name === "CoreTests.cs" || name === "TrustedSite.cs") continue;
-    windows.push(["RebornLauncher/" + name, readFileSync3(join4(root, "launcher/windows", name), "utf8").replaceAll(original, config3.origin)]);
+    windows.push(["RebornLauncher/" + name, readFileSync4(join5(root, "launcher/windows", name), "utf8").replaceAll(original, config3.origin)]);
   }
   const modulus = Buffer.from(jwk.n, "base64url").toString("base64"), exponent = Buffer.from(jwk.e, "base64url").toString("base64");
-  windows.push(["RebornLauncher/TrustedSite.cs", `namespace RebornLauncher { static class TrustedSite { public const string Origin = ${JSON.stringify(config3.origin)}; public const string Modulus = "${modulus}"; public const string Exponent = "${exponent}"; } }
+  windows.push(["RebornLauncher/TrustedSite.cs", `namespace RebornLauncher { static class TrustedSite { public const string SetupServer = ""; public const string Origin = ${JSON.stringify(config3.origin)}; public const string Modulus = "${modulus}"; public const string Exponent = "${exponent}"; } }
 `]);
   windows.push(["BUILD-AND-RUN.cmd", '@echo off\r\ncd /d "%~dp0RebornLauncher"\r\ncall build.cmd\r\nif errorlevel 1 exit /b 1\r\nif not exist RebornLauncher.exe exit /b 1\r\nstart "" RebornLauncher.exe\r\n']);
   windows.push(["START-HERE.txt", `Battlelog Reborn Windows launcher for ${config3.origin}\r
@@ -321,11 +354,11 @@ No EA password or private signing key is included.
 3. If the compiler is missing, install the Microsoft .NET Framework 4.8 Developer Pack, then retry.\r
 4. Choose Install / register browser links. Pair this PC with Reborn if needed. Existing pairings carry over.\r
 5. Close BF4, select a server on Reborn and click Direct join (Windows). Confirm the game ID in Bridge. If detection fails, choose bf4.exe in Bridge and retry.\r
-6. For Battlelog joins and Battlescreen, load the included RebornJoinBridge folder as an unpacked browser extension.\r
+6. For Battlescreen, load the included RebornJoinBridge folder as an unpacked browser extension.\r
 \r
 Developed by KizaTheMan. Inspired by Better Battlelog.\r
 `]);
-  windows.push(["release.json", JSON.stringify({ version: "0.4.0-cpanel", direct_join: true, bridge_version: manifest_default.version, site: config3.origin, windows_binary_included: false, requires_windows_build: true, windows_runtime_tested: false, game_join_runtime_tested: false, public_key: jwk }, null, 2)]);
+  windows.push(["release.json", JSON.stringify({ version: "0.5.0-cpanel", direct_join: true, bridge_version: manifest_default.version, site: config3.origin, windows_binary_included: false, requires_windows_build: true, windows_runtime_tested: false, game_join_runtime_tested: false, public_key: jwk }, null, 2)]);
   const bridge = makeZip(entries), launcher2 = makeZip([...windows, ...entries]);
   return /* @__PURE__ */ new Map([
     [`/downloads/Reborn-BF4-Join-Bridge-beta-${manifest_default.version}.zip`, bridge],
@@ -1036,8 +1069,8 @@ function cached(getter) {
     }
   };
 }
-function nullish(input3) {
-  return input3 === null || input3 === void 0;
+function nullish(input4) {
+  return input4 === null || input4 === void 0;
 }
 function cleanRegex(source) {
   const start2 = source.startsWith("^") ? 1 : 0;
@@ -1131,8 +1164,8 @@ function randomString(length = 10) {
 function esc(str) {
   return JSON.stringify(str);
 }
-function slugify(input3) {
-  return input3.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
+function slugify(input4) {
+  return input4.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 var captureStackTrace = "captureStackTrace" in Error ? Error.captureStackTrace : (..._args) => {
 };
@@ -1514,19 +1547,19 @@ function finalizeIssue(iss, ctx, config3) {
   }
   return full;
 }
-function getSizableOrigin(input3) {
-  if (input3 instanceof Set)
+function getSizableOrigin(input4) {
+  if (input4 instanceof Set)
     return "set";
-  if (input3 instanceof Map)
+  if (input4 instanceof Map)
     return "map";
-  if (input3 instanceof File)
+  if (input4 instanceof File)
     return "file";
   return "unknown";
 }
-function getLengthableOrigin(input3) {
-  if (Array.isArray(input3))
+function getLengthableOrigin(input4) {
+  if (Array.isArray(input4))
     return "array";
-  if (typeof input3 === "string")
+  if (typeof input4 === "string")
     return "string";
   return "unknown";
 }
@@ -1552,12 +1585,12 @@ function parsedType(data) {
   return t;
 }
 function issue(...args) {
-  const [iss, input3, inst] = args;
+  const [iss, input4, inst] = args;
   if (typeof iss === "string") {
     return {
       message: iss,
       code: "custom",
-      input: input3,
+      input: input4,
       inst
     };
   }
@@ -2096,23 +2129,23 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
       bag.pattern = integer;
   });
   inst._zod.check = (payload2) => {
-    const input3 = payload2.value;
+    const input4 = payload2.value;
     if (isInt) {
-      if (!Number.isInteger(input3)) {
+      if (!Number.isInteger(input4)) {
         payload2.issues.push({
           expected: origin,
           format: def.format,
           code: "invalid_type",
           continue: false,
-          input: input3,
+          input: input4,
           inst
         });
         return;
       }
-      if (!Number.isSafeInteger(input3)) {
-        if (input3 > 0) {
+      if (!Number.isSafeInteger(input4)) {
+        if (input4 > 0) {
           payload2.issues.push({
-            input: input3,
+            input: input4,
             code: "too_big",
             maximum: Number.MAX_SAFE_INTEGER,
             note: "Integers must be within the safe integer range.",
@@ -2123,7 +2156,7 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
           });
         } else {
           payload2.issues.push({
-            input: input3,
+            input: input4,
             code: "too_small",
             minimum: Number.MIN_SAFE_INTEGER,
             note: "Integers must be within the safe integer range.",
@@ -2136,10 +2169,10 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
         return;
       }
     }
-    if (input3 < minimum) {
+    if (input4 < minimum) {
       payload2.issues.push({
         origin: "number",
-        input: input3,
+        input: input4,
         code: "too_small",
         minimum,
         inclusive: true,
@@ -2147,10 +2180,10 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
         continue: !def.abort
       });
     }
-    if (input3 > maximum) {
+    if (input4 > maximum) {
       payload2.issues.push({
         origin: "number",
-        input: input3,
+        input: input4,
         code: "too_big",
         maximum,
         inclusive: true,
@@ -2170,11 +2203,11 @@ var $ZodCheckBigIntFormat = /* @__PURE__ */ $constructor("$ZodCheckBigIntFormat"
     bag.maximum = maximum;
   });
   inst._zod.check = (payload2) => {
-    const input3 = payload2.value;
-    if (input3 < minimum) {
+    const input4 = payload2.value;
+    if (input4 < minimum) {
       payload2.issues.push({
         origin: "bigint",
-        input: input3,
+        input: input4,
         code: "too_small",
         minimum,
         inclusive: true,
@@ -2182,10 +2215,10 @@ var $ZodCheckBigIntFormat = /* @__PURE__ */ $constructor("$ZodCheckBigIntFormat"
         continue: !def.abort
       });
     }
-    if (input3 > maximum) {
+    if (input4 > maximum) {
       payload2.issues.push({
         origin: "bigint",
-        input: input3,
+        input: input4,
         code: "too_big",
         maximum,
         inclusive: true,
@@ -2208,16 +2241,16 @@ var $ZodCheckMaxSize = /* @__PURE__ */ $constructor("$ZodCheckMaxSize", (inst, d
       inst2._zod.bag.maximum = def.maximum;
   });
   inst._zod.check = (payload2) => {
-    const input3 = payload2.value;
-    const size = input3.size;
+    const input4 = payload2.value;
+    const size = input4.size;
     if (size <= def.maximum)
       return;
     payload2.issues.push({
-      origin: getSizableOrigin(input3),
+      origin: getSizableOrigin(input4),
       code: "too_big",
       maximum: def.maximum,
       inclusive: true,
-      input: input3,
+      input: input4,
       inst,
       continue: !def.abort
     });
@@ -2236,16 +2269,16 @@ var $ZodCheckMinSize = /* @__PURE__ */ $constructor("$ZodCheckMinSize", (inst, d
       inst2._zod.bag.minimum = def.minimum;
   });
   inst._zod.check = (payload2) => {
-    const input3 = payload2.value;
-    const size = input3.size;
+    const input4 = payload2.value;
+    const size = input4.size;
     if (size >= def.minimum)
       return;
     payload2.issues.push({
-      origin: getSizableOrigin(input3),
+      origin: getSizableOrigin(input4),
       code: "too_small",
       minimum: def.minimum,
       inclusive: true,
-      input: input3,
+      input: input4,
       inst,
       continue: !def.abort
     });
@@ -2265,13 +2298,13 @@ var $ZodCheckSizeEquals = /* @__PURE__ */ $constructor("$ZodCheckSizeEquals", (i
     bag.size = def.size;
   });
   inst._zod.check = (payload2) => {
-    const input3 = payload2.value;
-    const size = input3.size;
+    const input4 = payload2.value;
+    const size = input4.size;
     if (size === def.size)
       return;
     const tooBig = size > def.size;
     payload2.issues.push({
-      origin: getSizableOrigin(input3),
+      origin: getSizableOrigin(input4),
       ...tooBig ? { code: "too_big", maximum: def.size } : { code: "too_small", minimum: def.size },
       inclusive: true,
       exact: true,
@@ -2294,17 +2327,17 @@ var $ZodCheckMaxLength = /* @__PURE__ */ $constructor("$ZodCheckMaxLength", (ins
       inst2._zod.bag.maximum = def.maximum;
   });
   inst._zod.check = (payload2) => {
-    const input3 = payload2.value;
-    const length = input3.length;
+    const input4 = payload2.value;
+    const length = input4.length;
     if (length <= def.maximum)
       return;
-    const origin = getLengthableOrigin(input3);
+    const origin = getLengthableOrigin(input4);
     payload2.issues.push({
       origin,
       code: "too_big",
       maximum: def.maximum,
       inclusive: true,
-      input: input3,
+      input: input4,
       inst,
       continue: !def.abort
     });
@@ -2323,17 +2356,17 @@ var $ZodCheckMinLength = /* @__PURE__ */ $constructor("$ZodCheckMinLength", (ins
       inst2._zod.bag.minimum = def.minimum;
   });
   inst._zod.check = (payload2) => {
-    const input3 = payload2.value;
-    const length = input3.length;
+    const input4 = payload2.value;
+    const length = input4.length;
     if (length >= def.minimum)
       return;
-    const origin = getLengthableOrigin(input3);
+    const origin = getLengthableOrigin(input4);
     payload2.issues.push({
       origin,
       code: "too_small",
       minimum: def.minimum,
       inclusive: true,
-      input: input3,
+      input: input4,
       inst,
       continue: !def.abort
     });
@@ -2353,11 +2386,11 @@ var $ZodCheckLengthEquals = /* @__PURE__ */ $constructor("$ZodCheckLengthEquals"
     bag.length = def.length;
   });
   inst._zod.check = (payload2) => {
-    const input3 = payload2.value;
-    const length = input3.length;
+    const input4 = payload2.value;
+    const length = input4.length;
     if (length === def.length)
       return;
-    const origin = getLengthableOrigin(input3);
+    const origin = getLengthableOrigin(input4);
     const tooBig = length > def.length;
     payload2.issues.push({
       origin,
@@ -3011,15 +3044,15 @@ var $ZodNumber = /* @__PURE__ */ $constructor("$ZodNumber", (inst, def) => {
         payload2.value = Number(payload2.value);
       } catch (_) {
       }
-    const input3 = payload2.value;
-    if (typeof input3 === "number" && !Number.isNaN(input3) && Number.isFinite(input3)) {
+    const input4 = payload2.value;
+    if (typeof input4 === "number" && !Number.isNaN(input4) && Number.isFinite(input4)) {
       return payload2;
     }
-    const received = typeof input3 === "number" ? Number.isNaN(input3) ? "NaN" : !Number.isFinite(input3) ? "Infinity" : void 0 : void 0;
+    const received = typeof input4 === "number" ? Number.isNaN(input4) ? "NaN" : !Number.isFinite(input4) ? "Infinity" : void 0 : void 0;
     payload2.issues.push({
       expected: "number",
       code: "invalid_type",
-      input: input3,
+      input: input4,
       inst,
       ...received ? { received } : {}
     });
@@ -3039,13 +3072,13 @@ var $ZodBoolean = /* @__PURE__ */ $constructor("$ZodBoolean", (inst, def) => {
         payload2.value = Boolean(payload2.value);
       } catch (_) {
       }
-    const input3 = payload2.value;
-    if (typeof input3 === "boolean")
+    const input4 = payload2.value;
+    if (typeof input4 === "boolean")
       return payload2;
     payload2.issues.push({
       expected: "boolean",
       code: "invalid_type",
-      input: input3,
+      input: input4,
       inst
     });
     return payload2;
@@ -3078,13 +3111,13 @@ var $ZodBigIntFormat = /* @__PURE__ */ $constructor("$ZodBigIntFormat", (inst, d
 var $ZodSymbol = /* @__PURE__ */ $constructor("$ZodSymbol", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload2, _ctx) => {
-    const input3 = payload2.value;
-    if (typeof input3 === "symbol")
+    const input4 = payload2.value;
+    if (typeof input4 === "symbol")
       return payload2;
     payload2.issues.push({
       expected: "symbol",
       code: "invalid_type",
-      input: input3,
+      input: input4,
       inst
     });
     return payload2;
@@ -3097,13 +3130,13 @@ var $ZodUndefined = /* @__PURE__ */ $constructor("$ZodUndefined", (inst, def) =>
   inst._zod.optin = "optional";
   inst._zod.optout = "optional";
   inst._zod.parse = (payload2, _ctx) => {
-    const input3 = payload2.value;
-    if (typeof input3 === "undefined")
+    const input4 = payload2.value;
+    if (typeof input4 === "undefined")
       return payload2;
     payload2.issues.push({
       expected: "undefined",
       code: "invalid_type",
-      input: input3,
+      input: input4,
       inst
     });
     return payload2;
@@ -3114,13 +3147,13 @@ var $ZodNull = /* @__PURE__ */ $constructor("$ZodNull", (inst, def) => {
   inst._zod.pattern = _null;
   inst._zod.values = /* @__PURE__ */ new Set([null]);
   inst._zod.parse = (payload2, _ctx) => {
-    const input3 = payload2.value;
-    if (input3 === null)
+    const input4 = payload2.value;
+    if (input4 === null)
       return payload2;
     payload2.issues.push({
       expected: "null",
       code: "invalid_type",
-      input: input3,
+      input: input4,
       inst
     });
     return payload2;
@@ -3149,13 +3182,13 @@ var $ZodNever = /* @__PURE__ */ $constructor("$ZodNever", (inst, def) => {
 var $ZodVoid = /* @__PURE__ */ $constructor("$ZodVoid", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload2, _ctx) => {
-    const input3 = payload2.value;
-    if (typeof input3 === "undefined")
+    const input4 = payload2.value;
+    if (typeof input4 === "undefined")
       return payload2;
     payload2.issues.push({
       expected: "void",
       code: "invalid_type",
-      input: input3,
+      input: input4,
       inst
     });
     return payload2;
@@ -3170,15 +3203,15 @@ var $ZodDate = /* @__PURE__ */ $constructor("$ZodDate", (inst, def) => {
       } catch (_err) {
       }
     }
-    const input3 = payload2.value;
-    const isDate = input3 instanceof Date;
-    const isValidDate = isDate && !Number.isNaN(input3.getTime());
+    const input4 = payload2.value;
+    const isDate = input4 instanceof Date;
+    const isValidDate = isDate && !Number.isNaN(input4.getTime());
     if (isValidDate)
       return payload2;
     payload2.issues.push({
       expected: "date",
       code: "invalid_type",
-      input: input3,
+      input: input4,
       ...isDate ? { received: "Invalid Date" } : {},
       inst
     });
@@ -3194,20 +3227,20 @@ function handleArrayResult(result, final, index2) {
 var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload2, ctx) => {
-    const input3 = payload2.value;
-    if (!Array.isArray(input3)) {
+    const input4 = payload2.value;
+    if (!Array.isArray(input4)) {
       payload2.issues.push({
         expected: "array",
         code: "invalid_type",
-        input: input3,
+        input: input4,
         inst
       });
       return payload2;
     }
-    payload2.value = Array(input3.length);
+    payload2.value = Array(input4.length);
     const proms = [];
-    for (let i = 0; i < input3.length; i++) {
-      const item = input3[i];
+    for (let i = 0; i < input4.length; i++) {
+      const item = input4[i];
       const result = def.element._zod.run({
         value: item,
         issues: []
@@ -3224,15 +3257,15 @@ var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
     return payload2;
   };
 });
-function handlePropertyResult(result, final, key, input3, isOptionalOut) {
+function handlePropertyResult(result, final, key, input4, isOptionalOut) {
   if (result.issues.length) {
-    if (isOptionalOut && !(key in input3)) {
+    if (isOptionalOut && !(key in input4)) {
       return;
     }
     final.issues.push(...prefixIssues(key, result.issues));
   }
   if (result.value === void 0) {
-    if (key in input3) {
+    if (key in input4) {
       final.value[key] = void 0;
     }
   } else {
@@ -3255,31 +3288,31 @@ function normalizeDef(def) {
     optionalKeys: new Set(okeys)
   };
 }
-function handleCatchall(proms, input3, payload2, ctx, def, inst) {
+function handleCatchall(proms, input4, payload2, ctx, def, inst) {
   const unrecognized = [];
   const keySet = def.keySet;
   const _catchall = def.catchall._zod;
   const t = _catchall.def.type;
   const isOptionalOut = _catchall.optout === "optional";
-  for (const key in input3) {
+  for (const key in input4) {
     if (keySet.has(key))
       continue;
     if (t === "never") {
       unrecognized.push(key);
       continue;
     }
-    const r = _catchall.run({ value: input3[key], issues: [] }, ctx);
+    const r = _catchall.run({ value: input4[key], issues: [] }, ctx);
     if (r instanceof Promise) {
-      proms.push(r.then((r2) => handlePropertyResult(r2, payload2, key, input3, isOptionalOut)));
+      proms.push(r.then((r2) => handlePropertyResult(r2, payload2, key, input4, isOptionalOut)));
     } else {
-      handlePropertyResult(r, payload2, key, input3, isOptionalOut);
+      handlePropertyResult(r, payload2, key, input4, isOptionalOut);
     }
   }
   if (unrecognized.length) {
     payload2.issues.push({
       code: "unrecognized_keys",
       keys: unrecognized,
-      input: input3,
+      input: input4,
       inst
     });
   }
@@ -3323,12 +3356,12 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   let value2;
   inst._zod.parse = (payload2, ctx) => {
     value2 ?? (value2 = _normalized.value);
-    const input3 = payload2.value;
-    if (!isObject3(input3)) {
+    const input4 = payload2.value;
+    if (!isObject3(input4)) {
       payload2.issues.push({
         expected: "object",
         code: "invalid_type",
-        input: input3,
+        input: input4,
         inst
       });
       return payload2;
@@ -3339,17 +3372,17 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     for (const key of value2.keys) {
       const el = shape[key];
       const isOptionalOut = el._zod.optout === "optional";
-      const r = el._zod.run({ value: input3[key], issues: [] }, ctx);
+      const r = el._zod.run({ value: input4[key], issues: [] }, ctx);
       if (r instanceof Promise) {
-        proms.push(r.then((r2) => handlePropertyResult(r2, payload2, key, input3, isOptionalOut)));
+        proms.push(r.then((r2) => handlePropertyResult(r2, payload2, key, input4, isOptionalOut)));
       } else {
-        handlePropertyResult(r, payload2, key, input3, isOptionalOut);
+        handlePropertyResult(r, payload2, key, input4, isOptionalOut);
       }
     }
     if (!catchall) {
       return proms.length ? Promise.all(proms).then(() => payload2) : payload2;
     }
-    return handleCatchall(proms, input3, payload2, ctx, _normalized.value, inst);
+    return handleCatchall(proms, input4, payload2, ctx, _normalized.value, inst);
   };
 });
 var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) => {
@@ -3430,12 +3463,12 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   let value2;
   inst._zod.parse = (payload2, ctx) => {
     value2 ?? (value2 = _normalized.value);
-    const input3 = payload2.value;
-    if (!isObject3(input3)) {
+    const input4 = payload2.value;
+    if (!isObject3(input4)) {
       payload2.issues.push({
         expected: "object",
         code: "invalid_type",
-        input: input3,
+        input: input4,
         inst
       });
       return payload2;
@@ -3446,7 +3479,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
       payload2 = fastpass(payload2, ctx);
       if (!catchall)
         return payload2;
-      return handleCatchall([], input3, payload2, ctx, value2, inst);
+      return handleCatchall([], input4, payload2, ctx, value2, inst);
     }
     return superParse(payload2, ctx);
   };
@@ -3608,17 +3641,17 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
     return map2;
   });
   inst._zod.parse = (payload2, ctx) => {
-    const input3 = payload2.value;
-    if (!isObject(input3)) {
+    const input4 = payload2.value;
+    if (!isObject(input4)) {
       payload2.issues.push({
         code: "invalid_type",
         expected: "object",
-        input: input3,
+        input: input4,
         inst
       });
       return payload2;
     }
-    const opt = disc.value.get(input3?.[def.discriminator]);
+    const opt = disc.value.get(input4?.[def.discriminator]);
     if (opt) {
       return opt._zod.run(payload2, ctx);
     }
@@ -3630,7 +3663,7 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
       errors: [],
       note: "No matching discriminator",
       discriminator: def.discriminator,
-      input: input3,
+      input: input4,
       path: [def.discriminator],
       inst
     });
@@ -3640,9 +3673,9 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
 var $ZodIntersection = /* @__PURE__ */ $constructor("$ZodIntersection", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload2, ctx) => {
-    const input3 = payload2.value;
-    const left = def.left._zod.run({ value: input3, issues: [] }, ctx);
-    const right = def.right._zod.run({ value: input3, issues: [] }, ctx);
+    const input4 = payload2.value;
+    const left = def.left._zod.run({ value: input4, issues: [] }, ctx);
+    const right = def.right._zod.run({ value: input4, issues: [] }, ctx);
     const async = left instanceof Promise || right instanceof Promise;
     if (async) {
       return Promise.all([left, right]).then(([left2, right2]) => {
@@ -3739,10 +3772,10 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
   $ZodType.init(inst, def);
   const items = def.items;
   inst._zod.parse = (payload2, ctx) => {
-    const input3 = payload2.value;
-    if (!Array.isArray(input3)) {
+    const input4 = payload2.value;
+    if (!Array.isArray(input4)) {
       payload2.issues.push({
-        input: input3,
+        input: input4,
         inst,
         expected: "tuple",
         code: "invalid_type"
@@ -3754,12 +3787,12 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
     const reversedIndex = [...items].reverse().findIndex((item) => item._zod.optin !== "optional");
     const optStart = reversedIndex === -1 ? 0 : items.length - reversedIndex;
     if (!def.rest) {
-      const tooBig = input3.length > items.length;
-      const tooSmall = input3.length < optStart - 1;
+      const tooBig = input4.length > items.length;
+      const tooSmall = input4.length < optStart - 1;
       if (tooBig || tooSmall) {
         payload2.issues.push({
           ...tooBig ? { code: "too_big", maximum: items.length, inclusive: true } : { code: "too_small", minimum: items.length },
-          input: input3,
+          input: input4,
           inst,
           origin: "array"
         });
@@ -3769,12 +3802,12 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
     let i = -1;
     for (const item of items) {
       i++;
-      if (i >= input3.length) {
+      if (i >= input4.length) {
         if (i >= optStart)
           continue;
       }
       const result = item._zod.run({
-        value: input3[i],
+        value: input4[i],
         issues: []
       }, ctx);
       if (result instanceof Promise) {
@@ -3784,7 +3817,7 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
       }
     }
     if (def.rest) {
-      const rest = input3.slice(items.length);
+      const rest = input4.slice(items.length);
       for (const el of rest) {
         i++;
         const result = def.rest._zod.run({
@@ -3812,12 +3845,12 @@ function handleTupleResult(result, final, index2) {
 var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload2, ctx) => {
-    const input3 = payload2.value;
-    if (!isPlainObject(input3)) {
+    const input4 = payload2.value;
+    if (!isPlainObject(input4)) {
       payload2.issues.push({
         expected: "record",
         code: "invalid_type",
-        input: input3,
+        input: input4,
         inst
       });
       return payload2;
@@ -3830,7 +3863,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
       for (const key of values) {
         if (typeof key === "string" || typeof key === "number" || typeof key === "symbol") {
           recordKeys.add(typeof key === "number" ? key.toString() : key);
-          const result = def.valueType._zod.run({ value: input3[key], issues: [] }, ctx);
+          const result = def.valueType._zod.run({ value: input4[key], issues: [] }, ctx);
           if (result instanceof Promise) {
             proms.push(result.then((result2) => {
               if (result2.issues.length) {
@@ -3847,7 +3880,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         }
       }
       let unrecognized;
-      for (const key in input3) {
+      for (const key in input4) {
         if (!recordKeys.has(key)) {
           unrecognized = unrecognized ?? [];
           unrecognized.push(key);
@@ -3856,14 +3889,14 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
       if (unrecognized && unrecognized.length > 0) {
         payload2.issues.push({
           code: "unrecognized_keys",
-          input: input3,
+          input: input4,
           inst,
           keys: unrecognized
         });
       }
     } else {
       payload2.value = {};
-      for (const key of Reflect.ownKeys(input3)) {
+      for (const key of Reflect.ownKeys(input4)) {
         if (key === "__proto__")
           continue;
         let keyResult = def.keyType._zod.run({ value: key, issues: [] }, ctx);
@@ -3882,7 +3915,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         }
         if (keyResult.issues.length) {
           if (def.mode === "loose") {
-            payload2.value[key] = input3[key];
+            payload2.value[key] = input4[key];
           } else {
             payload2.issues.push({
               code: "invalid_key",
@@ -3895,7 +3928,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
           }
           continue;
         }
-        const result = def.valueType._zod.run({ value: input3[key], issues: [] }, ctx);
+        const result = def.valueType._zod.run({ value: input4[key], issues: [] }, ctx);
         if (result instanceof Promise) {
           proms.push(result.then((result2) => {
             if (result2.issues.length) {
@@ -3920,27 +3953,27 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
 var $ZodMap = /* @__PURE__ */ $constructor("$ZodMap", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload2, ctx) => {
-    const input3 = payload2.value;
-    if (!(input3 instanceof Map)) {
+    const input4 = payload2.value;
+    if (!(input4 instanceof Map)) {
       payload2.issues.push({
         expected: "map",
         code: "invalid_type",
-        input: input3,
+        input: input4,
         inst
       });
       return payload2;
     }
     const proms = [];
     payload2.value = /* @__PURE__ */ new Map();
-    for (const [key, value2] of input3) {
+    for (const [key, value2] of input4) {
       const keyResult = def.keyType._zod.run({ value: key, issues: [] }, ctx);
       const valueResult = def.valueType._zod.run({ value: value2, issues: [] }, ctx);
       if (keyResult instanceof Promise || valueResult instanceof Promise) {
         proms.push(Promise.all([keyResult, valueResult]).then(([keyResult2, valueResult2]) => {
-          handleMapResult(keyResult2, valueResult2, payload2, key, input3, inst, ctx);
+          handleMapResult(keyResult2, valueResult2, payload2, key, input4, inst, ctx);
         }));
       } else {
-        handleMapResult(keyResult, valueResult, payload2, key, input3, inst, ctx);
+        handleMapResult(keyResult, valueResult, payload2, key, input4, inst, ctx);
       }
     }
     if (proms.length)
@@ -3948,7 +3981,7 @@ var $ZodMap = /* @__PURE__ */ $constructor("$ZodMap", (inst, def) => {
     return payload2;
   };
 });
-function handleMapResult(keyResult, valueResult, final, key, input3, inst, ctx) {
+function handleMapResult(keyResult, valueResult, final, key, input4, inst, ctx) {
   if (keyResult.issues.length) {
     if (propertyKeyTypes.has(typeof key)) {
       final.issues.push(...prefixIssues(key, keyResult.issues));
@@ -3956,7 +3989,7 @@ function handleMapResult(keyResult, valueResult, final, key, input3, inst, ctx) 
       final.issues.push({
         code: "invalid_key",
         origin: "map",
-        input: input3,
+        input: input4,
         inst,
         issues: keyResult.issues.map((iss) => finalizeIssue(iss, ctx, config2()))
       });
@@ -3969,7 +4002,7 @@ function handleMapResult(keyResult, valueResult, final, key, input3, inst, ctx) 
       final.issues.push({
         origin: "map",
         code: "invalid_element",
-        input: input3,
+        input: input4,
         inst,
         key,
         issues: valueResult.issues.map((iss) => finalizeIssue(iss, ctx, config2()))
@@ -3981,10 +4014,10 @@ function handleMapResult(keyResult, valueResult, final, key, input3, inst, ctx) 
 var $ZodSet = /* @__PURE__ */ $constructor("$ZodSet", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload2, ctx) => {
-    const input3 = payload2.value;
-    if (!(input3 instanceof Set)) {
+    const input4 = payload2.value;
+    if (!(input4 instanceof Set)) {
       payload2.issues.push({
-        input: input3,
+        input: input4,
         inst,
         expected: "set",
         code: "invalid_type"
@@ -3993,7 +4026,7 @@ var $ZodSet = /* @__PURE__ */ $constructor("$ZodSet", (inst, def) => {
     }
     const proms = [];
     payload2.value = /* @__PURE__ */ new Set();
-    for (const item of input3) {
+    for (const item of input4) {
       const result = def.valueType._zod.run({ value: item, issues: [] }, ctx);
       if (result instanceof Promise) {
         proms.push(result.then((result2) => handleSetResult(result2, payload2)));
@@ -4018,14 +4051,14 @@ var $ZodEnum = /* @__PURE__ */ $constructor("$ZodEnum", (inst, def) => {
   inst._zod.values = valuesSet;
   inst._zod.pattern = new RegExp(`^(${values.filter((k) => propertyKeyTypes.has(typeof k)).map((o) => typeof o === "string" ? escapeRegex(o) : o.toString()).join("|")})$`);
   inst._zod.parse = (payload2, _ctx) => {
-    const input3 = payload2.value;
-    if (valuesSet.has(input3)) {
+    const input4 = payload2.value;
+    if (valuesSet.has(input4)) {
       return payload2;
     }
     payload2.issues.push({
       code: "invalid_value",
       values,
-      input: input3,
+      input: input4,
       inst
     });
     return payload2;
@@ -4040,14 +4073,14 @@ var $ZodLiteral = /* @__PURE__ */ $constructor("$ZodLiteral", (inst, def) => {
   inst._zod.values = values;
   inst._zod.pattern = new RegExp(`^(${def.values.map((o) => typeof o === "string" ? escapeRegex(o) : o ? escapeRegex(o.toString()) : String(o)).join("|")})$`);
   inst._zod.parse = (payload2, _ctx) => {
-    const input3 = payload2.value;
-    if (values.has(input3)) {
+    const input4 = payload2.value;
+    if (values.has(input4)) {
       return payload2;
     }
     payload2.issues.push({
       code: "invalid_value",
       values: def.values,
-      input: input3,
+      input: input4,
       inst
     });
     return payload2;
@@ -4056,13 +4089,13 @@ var $ZodLiteral = /* @__PURE__ */ $constructor("$ZodLiteral", (inst, def) => {
 var $ZodFile = /* @__PURE__ */ $constructor("$ZodFile", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload2, _ctx) => {
-    const input3 = payload2.value;
-    if (input3 instanceof File)
+    const input4 = payload2.value;
+    if (input4 instanceof File)
       return payload2;
     payload2.issues.push({
       expected: "file",
       code: "invalid_type",
-      input: input3,
+      input: input4,
       inst
     });
     return payload2;
@@ -4089,8 +4122,8 @@ var $ZodTransform = /* @__PURE__ */ $constructor("$ZodTransform", (inst, def) =>
     return payload2;
   };
 });
-function handleOptionalResult(result, input3) {
-  if (result.issues.length && input3 === void 0) {
+function handleOptionalResult(result, input4) {
+  if (result.issues.length && input4 === void 0) {
     return { issues: [], value: void 0 };
   }
   return result;
@@ -4526,20 +4559,20 @@ var $ZodCustom = /* @__PURE__ */ $constructor("$ZodCustom", (inst, def) => {
     return payload2;
   };
   inst._zod.check = (payload2) => {
-    const input3 = payload2.value;
-    const r = def.fn(input3);
+    const input4 = payload2.value;
+    const r = def.fn(input4);
     if (r instanceof Promise) {
-      return r.then((r2) => handleRefineResult(r2, payload2, input3, inst));
+      return r.then((r2) => handleRefineResult(r2, payload2, input4, inst));
     }
-    handleRefineResult(r, payload2, input3, inst);
+    handleRefineResult(r, payload2, input4, inst);
     return;
   };
 });
-function handleRefineResult(result, payload2, input3, inst) {
+function handleRefineResult(result, payload2, input4, inst) {
   if (!result) {
     const _iss = {
       code: "custom",
-      input: input3,
+      input: input4,
       inst,
       // incorporates params.error into issue reporting
       path: [...inst._zod.def.path ?? []],
@@ -10849,23 +10882,23 @@ function _overwrite(tx) {
 }
 // @__NO_SIDE_EFFECTS__
 function _normalize(form) {
-  return /* @__PURE__ */ _overwrite((input3) => input3.normalize(form));
+  return /* @__PURE__ */ _overwrite((input4) => input4.normalize(form));
 }
 // @__NO_SIDE_EFFECTS__
 function _trim() {
-  return /* @__PURE__ */ _overwrite((input3) => input3.trim());
+  return /* @__PURE__ */ _overwrite((input4) => input4.trim());
 }
 // @__NO_SIDE_EFFECTS__
 function _toLowerCase() {
-  return /* @__PURE__ */ _overwrite((input3) => input3.toLowerCase());
+  return /* @__PURE__ */ _overwrite((input4) => input4.toLowerCase());
 }
 // @__NO_SIDE_EFFECTS__
 function _toUpperCase() {
-  return /* @__PURE__ */ _overwrite((input3) => input3.toUpperCase());
+  return /* @__PURE__ */ _overwrite((input4) => input4.toUpperCase());
 }
 // @__NO_SIDE_EFFECTS__
 function _slugify() {
-  return /* @__PURE__ */ _overwrite((input3) => slugify(input3));
+  return /* @__PURE__ */ _overwrite((input4) => slugify(input4));
 }
 // @__NO_SIDE_EFFECTS__
 function _array(Class2, element, params) {
@@ -11170,8 +11203,8 @@ function _stringbool(Classes, _params) {
     type: "pipe",
     in: stringSchema,
     out: booleanSchema,
-    transform: ((input3, payload2) => {
-      let data = input3;
+    transform: ((input4, payload2) => {
+      let data = input4;
       if (params.case !== "sensitive")
         data = data.toLowerCase();
       if (truthySet.has(data)) {
@@ -11190,8 +11223,8 @@ function _stringbool(Classes, _params) {
         return {};
       }
     }),
-    reverseTransform: ((input3, _payload) => {
-      if (input3 === true) {
+    reverseTransform: ((input4, _payload) => {
+      if (input4 === true) {
         return truthyArray[0] || "true";
       } else {
         return falsyArray[0] || "false";
@@ -12087,9 +12120,9 @@ var allProcessors = {
   optional: optionalProcessor,
   lazy: lazyProcessor
 };
-function toJSONSchema(input3, params) {
-  if ("_idmap" in input3) {
-    const registry2 = input3;
+function toJSONSchema(input4, params) {
+  if ("_idmap" in input4) {
+    const registry2 = input4;
     const ctx2 = initializeContext({ ...params, processors: allProcessors });
     const defs = {};
     for (const entry of registry2._idmap.entries()) {
@@ -12117,9 +12150,9 @@ function toJSONSchema(input3, params) {
     return { schemas };
   }
   const ctx = initializeContext({ ...params, processors: allProcessors });
-  process2(input3, ctx);
-  extractDefs(ctx, input3);
-  return finalize(ctx, input3);
+  process2(input4, ctx);
+  extractDefs(ctx, input4);
+  return finalize(ctx, input4);
 }
 
 // node_modules/zod/v4/core/json-schema-generator.js
@@ -14677,7 +14710,7 @@ var LauncherService = class {
   }
   async list() {
     const rows = await this.db.prepare("SELECT id,name,created,revision FROM launcher_devices WHERE account_id=? AND revoked=0 ORDER BY created DESC LIMIT 10").bind(this.account.id).all();
-    return { devices: rows.results.map((d) => ({ ...d, needsPairing: d.revision !== this.account.revision })), supportedGames: ["bf4"], supportedStores: ["ea", "steam"], joinGames: ["bf4"], minimumJoinVersion: "0.2.0-beta", configured: !!this.key };
+    return { devices: rows.results.map((d) => ({ ...d, needsPairing: d.revision !== this.account.revision })), supportedGames: ["bf4"], supportedStores: ["ea", "steam"], joinGames: ["bf4"], minimumJoinVersion: "0.4.0", configured: !!this.key };
   }
   ticket(action, device, proof, options = {}) {
     if (!this.key)
@@ -14717,7 +14750,8 @@ var LauncherService = class {
     if (!device)
       throw new LauncherError(403, "Device unavailable. Pair it again or choose another device.");
     if (data.action === "direct-join") return this.ticket(data.action, data.device, device.proof, { gameId: data.gameId });
-    return this.ticket(data.action, data.device, device.proof, { store: data.store, ...data.action === "join" ? { server: data.server } : {} });
+    if (data.action === "join") throw new LauncherError(410, "Open the server in Reborn and choose Join server for a direct join.");
+    return this.ticket(data.action, data.device, device.proof, { store: data.store });
   }
 };
 
@@ -14750,6 +14784,38 @@ async function launcher(request) {
     console.error("Launcher service failure", e instanceof Error ? e.name : "unknown");
     return json3({ error: "Launcher service unavailable." }, 503);
   }
+}
+
+// battlelog/launcher/join-ticket.ts
+var input2 = external_exports.object({
+  game: external_exports.literal("bf4"),
+  gameId: external_exports.string().regex(/^[1-9][0-9]{0,19}$/).refine((id2) => id2.length < 20 || id2 <= "18446744073709551615"),
+  device: external_exports.string().uuid(),
+  role: external_exports.literal("soldier").optional()
+}).strict();
+async function oneClickJoin(request) {
+  if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
+  if (!request.headers.get("content-type")?.startsWith("application/json")) {
+    return Response.json({ error: "Expected JSON" }, { status: 400 });
+  }
+  const body = await request.text();
+  if (body.length > 4096) return Response.json({ error: "Request too large" }, { status: 413 });
+  let data;
+  try {
+    data = input2.parse(JSON.parse(body));
+  } catch {
+    return Response.json({ error: "A paired PC and exact BF4 game ID are required." }, { status: 400 });
+  }
+  const response = await launcher(new Request(request.url, {
+    method: "POST",
+    headers: request.headers,
+    body: JSON.stringify({ action: "direct-join", device: data.device, game: data.game, gameId: data.gameId })
+  }));
+  if (!response.ok) return response;
+  const ticket = await response.json();
+  return Response.json({ ok: true, protocolUri: ticket.url.replace("reborn://", "bfreborn://"), expires: ticket.expires }, {
+    headers: { "Cache-Control": "private, no-store", "Vary": "Cookie", "Referrer-Policy": "no-referrer" }
+  });
 }
 
 // battlelog/steam/service.ts
@@ -14952,7 +15018,7 @@ var SteamAccounts = class {
 };
 
 // battlelog/steam/handler.ts
-var input2 = external_exports.discriminatedUnion("action", [
+var input3 = external_exports.discriminatedUnion("action", [
   external_exports.object({ action: external_exports.literal("begin"), mode: external_exports.enum(["login", "link"]) }),
   external_exports.object({ action: external_exports.literal("sync") }),
   external_exports.object({ action: external_exports.literal("clear") }),
@@ -14986,7 +15052,7 @@ async function steamAccount(request) {
     if (request.headers.get("origin") !== url2.origin || !request.headers.get("content-type")?.startsWith("application/json")) return json3({ error: "Invalid request origin or content type" }, 403);
     const body = await request.text();
     if (body.length > 2048) return json3({ error: "Request too large" }, 413);
-    const data = input2.parse(JSON.parse(body));
+    const data = input3.parse(JSON.parse(body));
     if (data.action === "begin") {
       const result2 = await service2.begin(request.headers, url2.origin, data.mode);
       headers.append("Set-Cookie", result2.cookie);
@@ -16391,14 +16457,14 @@ var Hono = class _Hono {
    * ```
    * @see https://hono.dev/docs/api/hono#request
    */
-  request = (input3, requestInit, Env, executionCtx) => {
-    if (input3 instanceof Request) {
-      return this.fetch(requestInit ? new Request(input3, requestInit) : input3, Env, executionCtx);
+  request = (input4, requestInit, Env, executionCtx) => {
+    if (input4 instanceof Request) {
+      return this.fetch(requestInit ? new Request(input4, requestInit) : input4, Env, executionCtx);
     }
-    input3 = input3.toString();
+    input4 = input4.toString();
     return this.fetch(
       new Request(
-        /^https?:\/\//.test(input3) ? input3 : `http://localhost${mergePath("/", input3)}`,
+        /^https?:\/\//.test(input4) ? input4 : `http://localhost${mergePath("/", input4)}`,
         requestInit
       ),
       Env,
@@ -18689,7 +18755,7 @@ function middlewareOutputFn(output) {
 }
 function createProcedureClient(lazyableProcedure, ...rest) {
   const options = resolveMaybeOptionalOptions(rest);
-  return async (...[input3, callerOptions]) => {
+  return async (...[input4, callerOptions]) => {
     const path2 = toArray(options.path);
     const { default: procedure } = await unlazy(lazyableProcedure);
     const clientContext = callerOptions?.context ?? {};
@@ -18710,7 +18776,7 @@ function createProcedureClient(lazyableProcedure, ...rest) {
             toArray(options.interceptors),
             {
               context,
-              input: input3,
+              input: input4,
               // input only optional when it undefinable so we can safely cast it
               errors,
               path: path2,
@@ -18743,15 +18809,15 @@ function createProcedureClient(lazyableProcedure, ...rest) {
     }
   };
 }
-async function validateInput(procedure, input3) {
+async function validateInput(procedure, input4) {
   const schema = procedure["~orpc"].inputSchema;
   if (!schema) {
-    return input3;
+    return input4;
   }
   return runWithSpan(
     { name: "validate_input" },
     async () => {
-      const result = await schema["~standard"].validate(input3);
+      const result = await schema["~standard"].validate(input4);
       if (result.issues) {
         throw new ORPCError("BAD_REQUEST", {
           message: "Input validation failed",
@@ -18761,7 +18827,7 @@ async function validateInput(procedure, input3) {
           cause: new ValidationError({
             message: "Input validation failed",
             issues: result.issues,
-            data: input3
+            data: input4
           })
         });
       }
@@ -18796,8 +18862,8 @@ async function executeProcedureInternal(procedure, options) {
   const middlewares = procedure["~orpc"].middlewares;
   const inputValidationIndex = Math.min(Math.max(0, procedure["~orpc"].inputValidationIndex), middlewares.length);
   const outputValidationIndex = Math.min(Math.max(0, procedure["~orpc"].outputValidationIndex), middlewares.length);
-  const next = async (index2, context, input3) => {
-    let currentInput = input3;
+  const next = async (index2, context, input4) => {
+    let currentInput = input4;
     if (index2 === inputValidationIndex) {
       currentInput = await validateInput(procedure, currentInput);
     }
@@ -18966,21 +19032,21 @@ function decorateMiddleware(middleware) {
   const decorated = ((...args) => middleware(...args));
   decorated.mapInput = (mapInput) => {
     const mapped = decorateMiddleware(
-      (options, input3, ...rest) => middleware(options, mapInput(input3), ...rest)
+      (options, input4, ...rest) => middleware(options, mapInput(input4), ...rest)
     );
     return mapped;
   };
   decorated.concat = (concatMiddleware, mapInput) => {
     const mapped = mapInput ? decorateMiddleware(concatMiddleware).mapInput(mapInput) : concatMiddleware;
-    const concatted = decorateMiddleware((options, input3, output, ...rest) => {
+    const concatted = decorateMiddleware((options, input4, output, ...rest) => {
       const merged = middleware({
         ...options,
         next: (...[nextOptions1]) => mapped({
           ...options,
           context: { ...options.context, ...nextOptions1?.context },
           next: (...[nextOptions2]) => options.next({ context: { ...nextOptions1?.context, ...nextOptions2?.context } })
-        }, input3, output, ...rest)
-      }, input3, output, ...rest);
+        }, input4, output, ...rest)
+      }, input4, output, ...rest);
       return merged;
     });
     return concatted;
@@ -18988,9 +19054,9 @@ function decorateMiddleware(middleware) {
   return decorated;
 }
 function createActionableClient(client) {
-  const action = async (input3) => {
+  const action = async (input4) => {
     try {
-      return [null, await client(input3)];
+      return [null, await client(input4)];
     } catch (error48) {
       if (error48 instanceof Error && "digest" in error48 && typeof error48.digest === "string" && error48.digest.startsWith("NEXT_")) {
         throw error48;
@@ -19365,15 +19431,15 @@ var StandardHandler = class {
                   span?.setAttribute("rpc.system", ORPC_NAME);
                   span?.setAttribute("rpc.method", match2.path.join("."));
                   step = "decode_input";
-                  let input3 = await runWithSpan(
+                  let input4 = await runWithSpan(
                     { name: "decode_input" },
                     () => this.codec.decode(request2, match2.params, match2.procedure)
                   );
                   step = void 0;
-                  if (isAsyncIteratorObject(input3)) {
-                    input3 = asyncIteratorWithSpan(
+                  if (isAsyncIteratorObject(input4)) {
+                    input4 = asyncIteratorWithSpan(
                       { name: "consume_event_iterator_input", signal: request2.signal },
-                      input3
+                      input4
                     );
                   }
                   const client = createProcedureClient(match2.procedure, {
@@ -19382,7 +19448,7 @@ var StandardHandler = class {
                     interceptors: this.clientInterceptors
                   });
                   step = "call_procedure";
-                  const output = await client(input3, {
+                  const output = await client(input4, {
                     signal: request2.signal,
                     lastEventId: flattenHeader(request2.headers["last-event-id"])
                   });
@@ -21201,7 +21267,7 @@ function sql(strings, ...params) {
     return new SQL([new StringChunk(str)]);
   }
   sql2.raw = raw2;
-  function join5(chunks, separator) {
+  function join6(chunks, separator) {
     const result = [];
     for (const [i, chunk] of chunks.entries()) {
       if (i > 0 && separator !== void 0) {
@@ -21211,7 +21277,7 @@ function sql(strings, ...params) {
     }
     return new SQL(result);
   }
-  sql2.join = join5;
+  sql2.join = join6;
   function identifier(value2) {
     return new Name(value2);
   }
@@ -22879,19 +22945,19 @@ var SQLiteDeleteBase = class extends QueryPromise {
 };
 
 // node_modules/drizzle-orm/casing.js
-function toSnakeCase(input3) {
-  const words = input3.replace(/['\u2019]/g, "").match(/[\da-z]+|[A-Z]+(?![a-z])|[A-Z][\da-z]+/g) ?? [];
+function toSnakeCase(input4) {
+  const words = input4.replace(/['\u2019]/g, "").match(/[\da-z]+|[A-Z]+(?![a-z])|[A-Z][\da-z]+/g) ?? [];
   return words.map((word) => word.toLowerCase()).join("_");
 }
-function toCamelCase(input3) {
-  const words = input3.replace(/['\u2019]/g, "").match(/[\da-z]+|[A-Z]+(?![a-z])|[A-Z][\da-z]+/g) ?? [];
+function toCamelCase(input4) {
+  const words = input4.replace(/['\u2019]/g, "").match(/[\da-z]+|[A-Z]+(?![a-z])|[A-Z][\da-z]+/g) ?? [];
   return words.reduce((acc, word, i) => {
     const formattedWord = i === 0 ? word.toLowerCase() : `${word[0].toUpperCase()}${word.slice(1)}`;
     return acc + formattedWord;
   }, "");
 }
-function noopCase(input3) {
-  return input3;
+function noopCase(input4) {
+  return input4;
 }
 var CasingCache = class {
   static [entityKind] = "CasingCache";
@@ -23717,7 +23783,7 @@ var SQLiteSelectQueryBuilderBase = class extends TypedQueryBuilder {
       const baseTableName = this.tableName;
       const tableName = getTableLikeName(table2);
       for (const item of extractUsedTable(table2)) this.usedTables.add(item);
-      if (typeof tableName === "string" && this.config.joins?.some((join5) => join5.alias === tableName)) {
+      if (typeof tableName === "string" && this.config.joins?.some((join6) => join6.alias === tableName)) {
         throw new Error(`Alias "${tableName}" is already used in this query`);
       }
       if (!this.isPartialSelect) {
@@ -24576,7 +24642,7 @@ var SQLiteUpdateBase = class extends QueryPromise {
   createJoin(joinType) {
     return (table2, on) => {
       const tableName = getTableLikeName(table2);
-      if (typeof tableName === "string" && this.config.joins.some((join5) => join5.alias === tableName)) {
+      if (typeof tableName === "string" && this.config.joins.some((join6) => join6.alias === tableName)) {
         throw new Error(`Alias "${tableName}" is already used in this query`);
       }
       if (typeof on === "function") {
@@ -26258,16 +26324,16 @@ var listInput = external_exports.object({
   /** "populated" uses gametools, sorted by players (Battlelog sorts by name only) */
   source: external_exports.enum(["battlelog", "populated"]).default("battlelog")
 });
-async function bf4Battlelog(input3) {
+async function bf4Battlelog(input4) {
   const url2 = `${BATTLELOG}/bf4/servers/pc/?${qs({
     filtered: 1,
     expand: 1,
-    q: input3.q,
-    gamemodes: input3.mode,
-    maps: input3.map,
-    gamepresets: input3.preset,
+    q: input4.q,
+    gamemodes: input4.mode,
+    maps: input4.map,
+    gamepresets: input4.preset,
     count: 60,
-    offset: input3.offset
+    offset: input4.offset
   })}`;
   const data = await getJson(url2, 2e4);
   const list = checkedList(data, data?.globalContext?.servers, "Battlelog");
@@ -26301,20 +26367,20 @@ function validServerId(id2) {
   return typeof id2 === "string" ? id2.trim().length > 0 && id2.length <= 80 : typeof id2 === "number" && Number.isSafeInteger(id2) && id2 > 0;
 }
 var servers = {
-  list: base.input(listInput).handler(async ({ input: input3 }) => {
-    if (input3.game === "bf4" && input3.source === "battlelog") {
-      return { ...await bf4Battlelog(input3), source: "battlelog", game: input3.game };
+  list: base.input(listInput).handler(async ({ input: input4 }) => {
+    if (input4.game === "bf4" && input4.source === "battlelog") {
+      return { ...await bf4Battlelog(input4), source: "battlelog", game: input4.game };
     }
-    return { ...await viaGametools(input3.game, input3.q), source: "gametools", game: input3.game };
+    return { ...await viaGametools(input4.game, input4.q), source: "gametools", game: input4.game };
   }),
-  detail: base.input(external_exports.object({ game: game2, id: external_exports.string().min(1).max(80) })).handler(async ({ input: input3 }) => {
-    if (input3.game === "bf4") return bf4Detail(input3.id);
-    if (input3.game === "bf1") return bf1Detail(input3.id);
-    return bf6Detail(input3.id);
+  detail: base.input(external_exports.object({ game: game2, id: external_exports.string().min(1).max(80) })).handler(async ({ input: input4 }) => {
+    if (input4.game === "bf4") return bf4Detail(input4.id);
+    if (input4.game === "bf1") return bf1Detail(input4.id);
+    return bf6Detail(input4.id);
   }),
-  scoreboard: base.input(external_exports.object({ game: game2, id: external_exports.string().min(1).max(80) })).handler(async ({ input: input3 }) => {
-    if (input3.game === "bf4") return bf4Scoreboard(input3.id);
-    if (input3.game === "bf1") return bf1Scoreboard(input3.id);
+  scoreboard: base.input(external_exports.object({ game: game2, id: external_exports.string().min(1).max(80) })).handler(async ({ input: input4 }) => {
+    if (input4.game === "bf4") return bf4Scoreboard(input4.id);
+    if (input4.game === "bf1") return bf1Scoreboard(input4.id);
     return null;
   })
 };
@@ -26769,12 +26835,12 @@ async function bf6Profile(name) {
     availability: { kills: knownCount(g.kills), deaths: knownCount(g.deaths) }
   };
 }
-async function loadPlayerProfile(input3) {
+async function loadPlayerProfile(input4) {
   let p;
-  if (input3.game === "bf4") p = await bf4Profile(input3.name, input3.personaId);
-  else if (!input3.name) throw new ORPCError("BAD_REQUEST", { message: "Name required" });
-  else if (input3.game === "bf1") p = await bf1Profile(input3.name);
-  else p = await bf6Profile(input3.name);
+  if (input4.game === "bf4") p = await bf4Profile(input4.name, input4.personaId);
+  else if (!input4.name) throw new ORPCError("BAD_REQUEST", { message: "Name required" });
+  else if (input4.game === "bf1") p = await bf1Profile(input4.name);
+  else p = await bf6Profile(input4.name);
   p.weapons.sort((a, b) => b.kills - a.kills);
   p.vehicles.sort((a, b) => b.kills - a.kills);
   p.classes.sort((a, b) => b.score - a.score);
@@ -26803,7 +26869,7 @@ async function loadPlayerProfile(input3) {
   return p;
 }
 var players = {
-  profile: base.input(external_exports.object({ game: game3, name: external_exports.string().min(1).max(40).optional(), personaId: external_exports.string().max(30).optional() })).handler(async ({ input: input3 }) => loadPlayerProfile(input3))
+  profile: base.input(external_exports.object({ game: game3, name: external_exports.string().min(1).max(40).optional(), personaId: external_exports.string().max(30).optional() })).handler(async ({ input: input4 }) => loadPlayerProfile(input4))
 };
 
 // battlelog/api/lib/rankings.ts
@@ -26842,7 +26908,7 @@ async function soldierStandings(database2, game4, personaId) {
 // battlelog/api/routes/leaderboards.ts
 var metric = external_exports.enum(["score", "rank", "kd", "kpm", "spm", "skill", "kills", "winPct", "accuracy", "secondsPlayed", "views", "updatedAt"]);
 var leaderboards = {
-  standing: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf1", "bf6"]), personaId: external_exports.string().min(1).max(30) })).handler(({ input: input3 }) => soldierStandings(db, input3.game, input3.personaId)),
+  standing: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf1", "bf6"]), personaId: external_exports.string().min(1).max(30) })).handler(({ input: input4 }) => soldierStandings(db, input4.game, input4.personaId)),
   list: base.input(
     external_exports.object({
       game: external_exports.enum(["bf4", "bf1", "bf6"]),
@@ -26851,23 +26917,23 @@ var leaderboards = {
       limit: external_exports.number().int().min(1).max(100).default(50),
       offset: external_exports.number().int().min(0).default(0)
     })
-  ).handler(async ({ input: input3 }) => {
+  ).handler(async ({ input: input4 }) => {
     const where = and(
-      rankingWhere(input3.game, input3.metric),
-      input3.q ? like(soldiers2.name, `%${input3.q.replace(/[%_]/g, "")}%`) : void 0
+      rankingWhere(input4.game, input4.metric),
+      input4.q ? like(soldiers2.name, `%${input4.q.replace(/[%_]/g, "")}%`) : void 0
     );
     const [rows, [{ count: count2 }]] = await Promise.all([
-      db.select().from(soldiers2).where(where).orderBy(...rankingOrder(input3.metric)).limit(input3.limit).offset(input3.offset),
+      db.select().from(soldiers2).where(where).orderBy(...rankingOrder(input4.metric)).limit(input4.limit).offset(input4.offset),
       db.select({ count: sql`count(*)` }).from(soldiers2).where(where)
     ]);
     return { rows, total: Number(count2) };
   }),
-  stats: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf1", "bf6"]) })).handler(async ({ input: input3 }) => {
+  stats: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf1", "bf6"]) })).handler(async ({ input: input4 }) => {
     const [r] = await db.select({
       total: sql`count(*)`,
       full: sql`sum(case when ${soldiers2.full} then 1 else 0 end)`,
       reborn: sql`sum(case when ${soldiers2.game} = 'bf4' and ${soldiers2.score} >= 32460000 then 1 else 0 end)`
-    }).from(soldiers2).where(eq(soldiers2.game, input3.game));
+    }).from(soldiers2).where(eq(soldiers2.game, input4.game));
     return { total: Number(r?.total ?? 0), full: Number(r?.full ?? 0), reborn: Number(r?.reborn ?? 0) };
   })
 };
@@ -26876,8 +26942,8 @@ var leaderboards = {
 var SYM = "https://sym.gg/databrowser";
 var path = external_exports.string().max(400).refine((p) => !p.includes(".."), "Invalid path");
 var databrowser = {
-  list: base.input(external_exports.object({ path: path.default("") })).handler(async ({ input: input3 }) => {
-    const data = await getJson(`${SYM}/scandir.php?f=${encodeURIComponent(input3.path)}`, 36e5, 2e4);
+  list: base.input(external_exports.object({ path: path.default("") })).handler(async ({ input: input4 }) => {
+    const data = await getJson(`${SYM}/scandir.php?f=${encodeURIComponent(input4.path)}`, 36e5, 2e4);
     if (!data || typeof data !== "object") throw new ORPCError("NOT_FOUND", { message: "Folder not found" });
     const entries = Object.entries(data).map(([p, isFolder]) => ({
       path: p,
@@ -26885,17 +26951,17 @@ var databrowser = {
       folder: !!isFolder
     }));
     entries.sort((a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name));
-    return { path: input3.path, entries };
+    return { path: input4.path, entries };
   }),
-  file: base.input(external_exports.object({ path: path.min(1) })).handler(async ({ input: input3 }) => {
-    const raw2 = await getText(`${SYM}/getfile.php?f=${encodeURIComponent(input3.path)}`, 36e5);
+  file: base.input(external_exports.object({ path: path.min(1) })).handler(async ({ input: input4 }) => {
+    const raw2 = await getText(`${SYM}/getfile.php?f=${encodeURIComponent(input4.path)}`, 36e5);
     const links = [];
     const text3 = raw2.replace(/<a[^>]*href="#([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, href, label) => {
       links.push(href);
       return `${href}${label.replace(/<[^>]+>/g, "")}`;
     }).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-    if (text3.length > 15e5) return { path: input3.path, text: text3.slice(0, 15e5), truncated: true, links: links.length };
-    return { path: input3.path, text: text3, truncated: false, links: links.length };
+    if (text3.length > 15e5) return { path: input4.path, text: text3.slice(0, 15e5), truncated: true, links: links.length };
+    return { path: input4.path, text: text3, truncated: false, links: links.length };
   })
 };
 
@@ -26906,26 +26972,26 @@ var favorites3 = {
     const user = env.DB ? await identity(env.DB, context.headers) : null;
     return user ? db.select().from(favorites2).where(eq(favorites2.clientId, "account:" + user)).orderBy(desc(favorites2.createdAt)) : [];
   }),
-  toggle: base.input(external_exports.object({ clientId, game: external_exports.enum(["bf4", "bf1", "bf6"]), serverId: external_exports.string().min(1).max(80), name: external_exports.string().max(200) })).handler(async ({ input: input3, context }) => {
+  toggle: base.input(external_exports.object({ clientId, game: external_exports.enum(["bf4", "bf1", "bf6"]), serverId: external_exports.string().min(1).max(80), name: external_exports.string().max(200) })).handler(async ({ input: input4, context }) => {
     const user = env.DB ? await identity(env.DB, context.headers) : null;
     if (!user)
       throw new ORPCError("UNAUTHORIZED", { message: "Sign in through Com Center to save favourites." });
     const owner = "account:" + user;
-    const id2 = `${owner}:${input3.game}:${input3.serverId}`;
-    const [existing] = await db.select().from(favorites2).where(and(eq(favorites2.clientId, owner), eq(favorites2.game, input3.game), eq(favorites2.serverId, input3.serverId)));
+    const id2 = `${owner}:${input4.game}:${input4.serverId}`;
+    const [existing] = await db.select().from(favorites2).where(and(eq(favorites2.clientId, owner), eq(favorites2.game, input4.game), eq(favorites2.serverId, input4.serverId)));
     if (existing) {
       await db.delete(favorites2).where(eq(favorites2.id, existing.id));
       return { favorite: false };
     }
-    await db.insert(favorites2).values({ ...input3, id: id2, clientId: owner }).onConflictDoNothing();
+    await db.insert(favorites2).values({ ...input4, id: id2, clientId: owner }).onConflictDoNothing();
     return { favorite: true };
   })
 };
 
 // battlelog/api/routes/status.ts
 var status = {
-  game: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf1", "bf6"]) })).handler(async ({ input: input3 }) => {
-    const url2 = input3.game === "bf6" ? `${GAMETOOLS}/bf6/status/` : `${GAMETOOLS}/${input3.game}/status/?platform=pc`;
+  game: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf1", "bf6"]) })).handler(async ({ input: input4 }) => {
+    const url2 = input4.game === "bf6" ? `${GAMETOOLS}/bf6/status/` : `${GAMETOOLS}/${input4.game}/status/?platform=pc`;
     const d = await getJson(url2, 12e4).catch(() => null);
     if (!d) return null;
     const r = d.regions?.ALL ?? d.regions?.all ?? d;
@@ -26953,7 +27019,7 @@ var weapons_bf6_default = { game: "bf6", meta: { source: ["sym.gg", "battlefinit
 // battlelog/api/routes/weapons.ts
 var datasets = { bf4: weapons_bf4_default, bf1: weapons_bf1_default, bf6: weapons_bf6_default };
 var weapons = {
-  list: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf1", "bf6"]) })).handler(({ input: input3 }) => datasets[input3.game])
+  list: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf1", "bf6"]) })).handler(({ input: input4 }) => datasets[input4.game])
 };
 
 // battlelog/analyst/service.ts
@@ -27277,26 +27343,26 @@ async function runChallenge(headers, fn) {
 }
 var analyst = {
   list: base.input(external_exports.object({})).handler(({ context }) => run(context.headers, (s) => s.list())),
-  track: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf6"]), name: external_exports.string().trim().min(1).max(40) })).handler(({ context, input: input3 }) => run(context.headers, (s) => s.track(input3.game, input3.name))),
-  read: base.input(tracked).handler(({ context, input: input3 }) => run(context.headers, (s) => s.read(input3.id))),
-  refresh: base.input(tracked).handler(({ context, input: input3 }) => run(context.headers, (s) => s.refresh(input3.id))),
-  start: base.input(tracked).handler(({ context, input: input3 }) => run(context.headers, (s) => s.start(input3.id))),
-  end: base.input(tracked).handler(({ context, input: input3 }) => run(context.headers, (s) => s.end(input3.id))),
-  remove: base.input(tracked).handler(({ context, input: input3 }) => run(context.headers, (s) => s.remove(input3.id))),
-  challenges: base.input(external_exports.object({ groupId: external_exports.string().uuid() })).handler(({ context, input: input3 }) => runChallenge(context.headers, (c) => c.list(input3.groupId))),
-  createChallenge: base.input(external_exports.object({ groupId: external_exports.string().uuid(), weaponName: external_exports.string().trim().min(1).max(100), weaponType: external_exports.string().trim().max(80), target: external_exports.number().int().min(1).max(1e5), days: external_exports.number().int().min(1).max(30) })).handler(({ context, input: input3 }) => runChallenge(context.headers, (c) => c.create(input3.groupId, input3.weaponName, input3.weaponType, input3.target, input3.days))),
-  joinChallenge: base.input(external_exports.object({ id: external_exports.string().uuid(), trackerId: external_exports.string().uuid() })).handler(({ context, input: input3 }) => runChallenge(context.headers, (c) => c.join(input3.id, input3.trackerId))),
-  leaveChallenge: base.input(tracked).handler(({ context, input: input3 }) => runChallenge(context.headers, (c) => c.leave(input3.id))),
-  deleteChallenge: base.input(tracked).handler(({ context, input: input3 }) => runChallenge(context.headers, (c) => c.remove(input3.id))),
+  track: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf6"]), name: external_exports.string().trim().min(1).max(40) })).handler(({ context, input: input4 }) => run(context.headers, (s) => s.track(input4.game, input4.name))),
+  read: base.input(tracked).handler(({ context, input: input4 }) => run(context.headers, (s) => s.read(input4.id))),
+  refresh: base.input(tracked).handler(({ context, input: input4 }) => run(context.headers, (s) => s.refresh(input4.id))),
+  start: base.input(tracked).handler(({ context, input: input4 }) => run(context.headers, (s) => s.start(input4.id))),
+  end: base.input(tracked).handler(({ context, input: input4 }) => run(context.headers, (s) => s.end(input4.id))),
+  remove: base.input(tracked).handler(({ context, input: input4 }) => run(context.headers, (s) => s.remove(input4.id))),
+  challenges: base.input(external_exports.object({ groupId: external_exports.string().uuid() })).handler(({ context, input: input4 }) => runChallenge(context.headers, (c) => c.list(input4.groupId))),
+  createChallenge: base.input(external_exports.object({ groupId: external_exports.string().uuid(), weaponName: external_exports.string().trim().min(1).max(100), weaponType: external_exports.string().trim().max(80), target: external_exports.number().int().min(1).max(1e5), days: external_exports.number().int().min(1).max(30) })).handler(({ context, input: input4 }) => runChallenge(context.headers, (c) => c.create(input4.groupId, input4.weaponName, input4.weaponType, input4.target, input4.days))),
+  joinChallenge: base.input(external_exports.object({ id: external_exports.string().uuid(), trackerId: external_exports.string().uuid() })).handler(({ context, input: input4 }) => runChallenge(context.headers, (c) => c.join(input4.id, input4.trackerId))),
+  leaveChallenge: base.input(tracked).handler(({ context, input: input4 }) => runChallenge(context.headers, (c) => c.leave(input4.id))),
+  deleteChallenge: base.input(tracked).handler(({ context, input: input4 }) => runChallenge(context.headers, (c) => c.remove(input4.id))),
   modelStatus: base.input(external_exports.object({})).handler(({ context }) => run(context.headers, async () => modelStatus(modelConfig()))),
-  askModel: base.input(external_exports.object({ id: external_exports.string().uuid(), question: external_exports.string().trim().min(1).max(300) })).handler(({ context, input: input3 }) => run(context.headers, async (s) => {
-    const history = await s.read(input3.id), current = history.snapshots.at(-1)?.data, previous = history.snapshots.length > 1 ? history.snapshots[0].data : null;
+  askModel: base.input(external_exports.object({ id: external_exports.string().uuid(), question: external_exports.string().trim().min(1).max(300) })).handler(({ context, input: input4 }) => run(context.headers, async (s) => {
+    const history = await s.read(input4.id), current = history.snapshots.at(-1)?.data, previous = history.snapshots.length > 1 ? history.snapshots[0].data : null;
     if (!current) throw new AnalystError(409, "No snapshot available.");
     const user = await identity(env.DB, context.headers), now = Date.now();
     const limit = await env.DB.prepare("INSERT INTO social_limits(id,window,count) VALUES(?,?,1) ON CONFLICT(id) DO UPDATE SET count=CASE WHEN window=excluded.window THEN count+1 ELSE 1 END,window=excluded.window RETURNING count").bind("analyst-model:" + user, Math.floor(now / 3e5)).first();
     if (!limit || limit.count > 5) throw new AnalystError(429, "Too many model requests. Try again later.");
     try {
-      return { answer: await askModel(modelConfig(), input3.question, current, previous) };
+      return { answer: await askModel(modelConfig(), input4.question, current, previous) };
     } catch {
       throw new AnalystError(409, "The configured AI model could not respond.");
     }
@@ -27326,6 +27392,9 @@ var version4 = "0.4.2";
 
 // node/application.ts
 var downloads = createDownloads(config);
+var installerFor = createInstallerDownload(config);
+var goInstallerFor = createInstallerDownload(config, "bridge/RebornBridge.template.exe");
+var goManifest = { ...bridge_manifest_default, bridge_url: config.origin + goSetupPath, bridge_sha256: createHash4("sha256").update(goInstallerFor("")).digest("hex") };
 var mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".ico": "image/x-icon", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".gif": "image/gif", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".mp4": "video/mp4", ".zip": "application/zip", ".txt": "text/plain; charset=utf-8" };
 function json2(body, status2 = 200) {
   return Response.json(body, { status: status2, headers: { "Cache-Control": "private, no-store" } });
@@ -27392,9 +27461,12 @@ async function staticResponse(request, url2) {
 }
 async function dispatch(request) {
   const url2 = new URL(request.url), path2 = url2.pathname;
-  if (downloads.has(path2) && ["GET", "HEAD"].includes(request.method)) {
-    const body = downloads.get(path2);
-    return new Response(request.method === "HEAD" ? null : body, { headers: { "Content-Type": "application/zip", "Content-Length": String(body.length), "Content-Disposition": `attachment; filename="${path2.split("/").pop()}"`, "Cache-Control": "no-store" } });
+  if (path2 === "/downloads/bridge-manifest.json" && ["GET", "HEAD"].includes(request.method)) {
+    return new Response(request.method === "HEAD" ? null : JSON.stringify(goManifest), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  }
+  if ((path2 === setupPath || path2 === goSetupPath || downloads.has(path2)) && ["GET", "HEAD"].includes(request.method)) {
+    const body = path2 === goSetupPath ? goInstallerFor(url2.searchParams.get("server")) : path2 === setupPath ? installerFor(url2.searchParams.get("server")) : downloads.get(path2);
+    return new Response(request.method === "HEAD" ? null : body, { headers: { "Content-Type": path2.endsWith(".exe") ? "application/octet-stream" : "application/zip", "Content-Length": String(body.length), "Content-Disposition": `attachment; filename="${path2.split("/").pop()}"`, "Cache-Control": "no-store" } });
   }
   if (!path2.startsWith("/api/")) return staticResponse(request, url2);
   if (!["GET", "POST", "HEAD"].includes(request.method)) return json2({ error: "Method not allowed" }, 405);
@@ -27403,6 +27475,7 @@ async function dispatch(request) {
   if (path2 === "/api/health" && request.method === "GET") return json2({ status: "ok", version: version3, bridgeVersion: version4 });
   if (path2 === "/api/auth") return authentication(request);
   if (path2 === "/api/community") return community(request);
+  if (path2 === "/api/launcher/join-ticket") return oneClickJoin(request);
   if (path2 === "/api/launcher") return launcher(request);
   if (path2 === "/api/steam" || path2 === "/api/steam/callback") return steamAccount(request);
   return api_default.fetch(request);

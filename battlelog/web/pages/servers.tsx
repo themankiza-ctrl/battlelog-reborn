@@ -474,9 +474,9 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
           <ScoreboardTables game={game} board={board.data} compact />
         </div>
       )}
-      <a href={battlelogUrl(row)} target="_blank" rel="noreferrer" className="flex items-center justify-end gap-1 pt-1 text-[11px] text-dim hover:text-ink">
+      {game !== 'bf4' && <a href={battlelogUrl(row)} target="_blank" rel="noreferrer" className="flex items-center justify-end gap-1 pt-1 text-[11px] text-dim hover:text-ink">
         Open on {row.source === "battlelog" ? "Battlelog" : "gametools"} <ExternalLink className="size-3" />
-      </a>
+      </a>}
     </div>
   );
 }

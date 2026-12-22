@@ -155,10 +155,44 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     const bridgeFile=join(data,'bridge.zip'),launcherFile=join(data,'launcher.zip');
     const {writeFileSync}=await import('node:fs');writeFileSync(bridgeFile,bridge);writeFileSync(launcherFile,bundle);
     const inspection=JSON.parse(execFileSync('python3',['-c',`import json,zipfile,sys\nb=zipfile.ZipFile(sys.argv[1]);w=zipfile.ZipFile(sys.argv[2]);assert b.testzip() is None;assert w.testzip() is None\nt=b.read('RebornJoinBridge/trust.js').decode();m=json.loads(b.read('RebornJoinBridge/manifest.json'));r=json.loads(w.read('release.json'))\nassert ${JSON.stringify(origin)} in t\nassert not any(n.endswith('.exe') for n in w.namelist())\nassert 'BUILD-AND-RUN.cmd' in w.namelist()\nassert not any('https://battlelog-reborn.validibis.chatgpt.site' in b.read(n).decode() for n in b.namelist())\nassert ${JSON.stringify(origin+'/*')} in m['host_permissions'];assert m['version']=='0.4.2'\nassert ${JSON.stringify(origin)} in w.read('RebornLauncher/TrustedSite.cs').decode()\nprint(json.dumps(r))`,bridgeFile,launcherFile],{encoding:'utf8'}));
+    const setup = await request('/downloads/Reborn-Bridge-Setup.exe?server=quick-join-fixture');
+    assert.equal(setup.status, 200);
+    assert.equal(setup.headers.get('content-type'), 'application/octet-stream');
+    const installer = Buffer.from(await setup.arrayBuffer());
+    assert.equal(installer.toString('ascii', 0, 2), 'MZ');
+    assert.equal(installer.subarray(-4).toString(), 'RBQ1');
+    const size = installer.readInt32LE(installer.length - 8);
+    const pins = installer.subarray(-8 - size, -8).toString().split('\n');
+    assert.deepEqual(pins, [origin, ...['n','e'].map(k => Buffer.from(inspection.public_key[k], 'base64url').toString('base64')), 'quick-join-fixture']);
+    assert.deepEqual(installer.subarray(0, -8 - size), readFileSync(join(root, 'launcher/setup/RebornBridge.template.exe')));
+    const goDownload = await request('/downloads/RebornBridge.exe');
+    assert.equal(goDownload.status, 200);
+    const goExe = Buffer.from(await goDownload.arrayBuffer());
+    assert.equal(goExe.toString('ascii', 0, 2), 'MZ');
+    const goSize = goExe.readInt32LE(goExe.length - 8);
+    assert.equal(goExe.subarray(-8 - goSize, -8).toString().split('\n')[0], origin);
+    const goManifest = await (await request('/downloads/bridge-manifest.json')).json();
+    const releaseManifest = JSON.parse(readFileSync(join(root, 'PACKAGE-MANIFEST.json'), 'utf8'));
+    assert.equal(goManifest.version, releaseManifest.go_bridge_version);
+    assert.equal(goManifest.bridge_url, origin + '/downloads/RebornBridge.exe');
+    assert.equal(goManifest.bridge_sha256, (await import('node:crypto')).createHash('sha256').update(goExe).digest('hex'));
+    const directBody = {game:'bf4',device,gameId:'36028797039321897',role:'soldier'};
+    assert.equal((await request('/api/launcher/join-ticket',directBody)).status,401);
+    assert.equal((await request('/api/launcher/join-ticket',directBody,bob)).status,403);
+    for (const invalid of [{...directBody,game:'bf1'}, {...directBody,role:'commander'}, {...directBody,gameId:'123 --flag'}]) {
+      assert.equal((await request('/api/launcher/join-ticket',invalid,alice)).status,400);
+    }
+    const goJoin = await request('/api/launcher/join-ticket',directBody,alice);
+    assert.equal(goJoin.status,200);
+    const goTicket = await goJoin.json();
+    assert.ok(goTicket.protocolUri.startsWith('bfreborn://ticket/'));
+    const goParts = goTicket.protocolUri.slice('bfreborn://ticket/'.length).split('.');
+    assert.equal(JSON.parse(Buffer.from(goParts[0],'base64url')).gameId,directBody.gameId);
+    assert.equal(verify('RSA-SHA256',Buffer.from(goParts[0]),{key:inspection.public_key,format:'jwk'},Buffer.from(goParts[1],'base64url')),true);
     assert.equal(inspection.direct_join,true);
     assert.equal(verify('RSA-SHA256',Buffer.from(ticket[0]),{key:inspection.public_key,format:'jwk'},Buffer.from(ticket[1],'base64url')),true);
     assert.equal((await request('/api/launcher',{action:'launch',game:'bf4',store:'ea',device},bob)).status,403);
-    assert.equal((await request('/api/launcher',{action:'join',game:'bf4',store:'ea',device,server:crypto.randomUUID()},alice)).status,200);
+    assert.equal((await request('/api/launcher',{action:'join',game:'bf4',store:'ea',device,server:crypto.randomUUID()},alice)).status,410);
   });
   await t.test('Squad Night event link and RSVP work through the built application', async () => {
     const response = await request('/api/community', {

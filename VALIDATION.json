@@ -42,5 +42,48 @@
     "windows_companion_compiled_with_mono": true,
     "service_tests_passed": 81,
     "cpanel_tests_passed": 14
+  },
+  "cpanel_upload_package": {
+    "package_id": "reborn-cpanel-20261213-en-sr",
+    "target_origin": "https://www.reborn.prodajazlata.com",
+    "checked_on": "2026-12-13",
+    "typecheck": "passed",
+    "extracted_package_hosting_tests": {
+      "passed": 14,
+      "failed": 0
+    },
+    "packaged_pages_and_previews": "passed",
+    "personalized_installer_status": 200,
+    "installer_origin_and_public_key": "passed",
+    "zip_integrity_and_file_hashes": "passed",
+    "production_upload": "pending manual cPanel upload",
+    "windows_installation_test_in_this_session": false
+  },
+  "go_bridge_integration": {
+    "package_id": "reborn-cpanel-20261213-go-3d",
+    "target_origin": "https://www.reborn.prodajazlata.com",
+    "node_tests": {
+      "services": 82,
+      "hosting": 14,
+      "servers": 72,
+      "analyst": 8,
+      "failed": 0
+    },
+    "go": "1.27.5",
+    "windows_target": "windows/amd64",
+    "go_unit_tests": "passed",
+    "go_race_check": "passed",
+    "go_windows_vet": "passed",
+    "actual_node_service_ticket_vectors": 12,
+    "production_build": "passed",
+    "typecheck": "passed",
+    "chromium": [
+      "English/Srpski Go download panel",
+      "3D view open/reassemble/close and unavailable-WebGL fallback"
+    ],
+    "webgl_rendering": "Cloud browser WebGL is disabled; visible 3D rendering requires verification on a WebGL-capable device.",
+    "native_windows_install_and_game_join": "pending hands-on acceptance",
+    "weapon_models": "generic illustration; licensed models supplied by operator",
+    "production_upload": "pending manual cPanel upload"
   }
 }

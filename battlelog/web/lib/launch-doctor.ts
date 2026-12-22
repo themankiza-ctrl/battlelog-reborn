@@ -20,7 +20,7 @@ const phaseHints: Partial<Record<LaunchPhase, string>> = {
   ready: 'Confirm your soldier in the Battlelog tab.',
   queued: 'Keep Battlelog open for queue updates.',
   expired: 'Return to the BF4 server browser and try again.',
-  error: 'Check the official Battlelog join panel for details. You can also use Open in Battlelog on the server card.',
+  error: 'Return to the server on Reborn and choose Join server to request a fresh direct join.',
   unavailable: 'Open the selected server in Battlelog and check the launch panel.',
   playing: 'Battlelog reported that the game is ready.',
 };

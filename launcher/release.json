@@ -5,9 +5,9 @@
     "ea",
     "steam"
   ],
-  "join": "paired-windows-direct-or-battlelog-browser",
+  "join": "paired-windows-direct",
   "bridge_version": "0.4.2",
-  "windows_version": "0.4.0",
+  "windows_version": "0.5.0",
   "battlescreen": "official-battlelog-scoped-websocket-relay",
   "battlescreen_runtime_tested": false,
   "reborn_status_dock": true,

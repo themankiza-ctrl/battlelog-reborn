@@ -25,6 +25,7 @@ export default function SettingsPage() {
         <Link key={key} className="section-tab" to={`/${game}/settings?tab=${key}`}
           aria-current={tab === key ? 'page' : undefined}>{label}</Link>
       )}
+      {game === 'bf4' && <Link className="section-tab" to="/bf4/launcher">Launcher settings</Link>}
     </nav>
     {tab === 'appearance' && <AppearanceSettings />}
     {tab === 'layout' && <HomeLayoutSettings key={game} game={game} />}
