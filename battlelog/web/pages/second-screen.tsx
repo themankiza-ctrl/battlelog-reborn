@@ -1,3 +1,4 @@
+import { t, dateLocale, tMessage } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Maximize, Minimize, Settings2 } from 'lucide-react';
 import { Link, useSearchParams } from 'wouter';
@@ -62,9 +63,9 @@ function SecondScreen() {
     try {
       if (fullscreen) await document.exitFullscreen();
       else if (settingsRef.current?.requestFullscreen) await settingsRef.current.requestFullscreen();
-      else setError('Use your browser’s fullscreen controls.');
+      else setError(t("Use your browser’s fullscreen controls."));
     } catch {
-      setError('Fullscreen is unavailable. The second-screen view is still open.');
+      setError(t("Fullscreen is unavailable. The second-screen view is still open."));
     }
   }
 
@@ -73,22 +74,22 @@ function SecondScreen() {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div>
           <p className="font-display text-xs uppercase tracking-wider text-accent">{GAMES[game].name}</p>
-          <h1 className="font-display text-2xl uppercase sm:text-3xl">Second screen</h1>
+          <h1 className="font-display text-2xl uppercase sm:text-3xl">{t("Second screen")}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link className="btn" to={`/${game}`}>Back to Reborn</Link>
-          <a className="btn" href={`/${game}/settings?tab=screen`} target="_blank" rel="noopener noreferrer"><Settings2 size={14}/> Settings</a>
+          <Link className="btn" to={`/${game}`}>{t("Back to Reborn")}</Link>
+          <a className="btn" href={`/${game}/settings?tab=screen`} target="_blank" rel="noopener noreferrer"><Settings2 size={14}/>{" "}{t("Settings")}</a>
           <button className="btn btn-accent" type="button" onClick={() => void toggleFullscreen()}>
             {fullscreen ? <Minimize size={15}/> : <Maximize size={15}/>}
-            {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            {fullscreen ? t("Exit fullscreen") : t("Fullscreen")}
           </button>
         </div>
       </header>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Second-screen panels">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("Second-screen panels")}>
         <button type="button" className="section-tab" aria-pressed={!loadoutsOpen}
-          onClick={() => choose('view', '')}>{game === 'bf4' ? 'Server and Battlescreen' : 'Server status'}</button>
+          onClick={() => choose('view', '')}>{game === 'bf4' ? t("Server and Battlescreen") : t("Server status")}</button>
         <button type="button" className="section-tab" aria-pressed={loadoutsOpen}
-          onClick={() => choose('view', 'loadouts')}>Loadouts and progress</button>
+          onClick={() => choose('view', 'loadouts')}>{t("Loadouts and progress")}</button>
       </div>
       {loadoutsOpen && <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <LoadoutCards game={game} selectedName={params.get('loadout')} onSelect={name => choose('loadout', name)}/>
@@ -99,46 +100,45 @@ function SecondScreen() {
       </div>}
       <div hidden={loadoutsOpen} className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 text-sm text-dim">
-        {game === 'bf4' && <label className="flex flex-wrap items-center gap-2">View
+        {game === 'bf4' && <label className="flex flex-wrap items-center gap-2">{t("View")}
           <select className="bl-input" value={settings.view}
             onChange={event => save({ ...settings, view: event.target.value as ScreenSettings['view'] })}>
-            <option value="combined">Battlescreen and status</option>
-            <option value="battlelog">Battlescreen only</option>
-            <option value="status">Status only</option>
+            <option value="combined">{t("Battlescreen and status")}</option>
+            <option value="battlelog">{t("Battlescreen only")}</option>
+            <option value="status">{t("Status only")}</option>
           </select>
         </label>}
-        <span>Move this window to your other monitor, then choose Fullscreen.</span>
+        <span>{t("Move this window to your other monitor, then choose Fullscreen.")}</span>
       </div>
       {error && <p role="alert" className="text-sm text-dim">{error}</p>}
       <div className={'grid grid-cols-1 items-start gap-4 ' + (settings.view === 'combined' ? arrangements[settings.arrangement] : '')}>
         {settings.view !== 'status' && <BattlescreenViewer status={serverName ? { name: serverName, players } : undefined}/>}
         {settings.view !== 'battlelog' && <div className={'min-w-0 space-y-4 ' +
           (settings.view === 'combined' && settings.arrangement === 'map-right' ? 'lg:order-first' : '')}>
-          <Panel title="Server status" bodyClass="space-y-3 p-4 sm:p-5">
+          <Panel title={t("Server status")} bodyClass="space-y-3 p-4 sm:p-5">
             <div className={settings.largeText ? 'text-2xl' : 'text-lg'}>
-              <strong className="break-words">{row?.name || trackedStatus?.serverName || (requested ? 'Selected server' : 'No server selected')}</strong>
+              <strong className="break-words">{row?.name || trackedStatus?.serverName || (requested ? t("Selected server") : t("No server selected"))}</strong>
             </div>
             {(row?.map || trackedStatus?.map) && <p className={settings.largeText ? 'text-lg' : 'text-sm'}>{row?.map || trackedStatus?.map}</p>}
             {row && <dl className="grid grid-cols-2 gap-3 border-y border-line py-3">
-              <div><dt className="text-xs text-dim">Players</dt><dd>{row.countsKnown?.players === false ? '—' : row.players}{row.countsKnown?.maxPlayers === false || row.maxPlayers < 1 ? '' : ' / ' + row.maxPlayers}</dd></div>
-              <div><dt className="text-xs text-dim">Mode</dt><dd>{row.mode || '—'}</dd></div>
+              <div><dt className="text-xs text-dim">{t("Players")}</dt><dd>{row.countsKnown?.players === false ? '—' : row.players}{row.countsKnown?.maxPlayers === false || row.maxPlayers < 1 ? '' : ' / ' + row.maxPlayers}</dd></div>
+              <div><dt className="text-xs text-dim">{t("Mode")}</dt><dd>{row.mode || '—'}</dd></div>
             </dl>}
-            {serverId && server.isFetching && <p className="text-xs text-dim">Checking server data…</p>}
+            {serverId && server.isFetching && <p className="text-xs text-dim">{t("Checking server data…")}</p>}
             {feedView?.feed?.state === 'unavailable'
-              ? <p className="text-sm text-dim">{feedView.feed.message || 'Portal data is unavailable.'}</p>
-              : server.isError && <p className="text-sm text-dim">The provider could not refresh this server.</p>}
-            {feedView?.feed?.state === 'stale' && <p className="text-sm text-dim">Saved Portal snapshot
-              {feedView.feed.fetchedAt ? ' · ' + new Date(feedView.feed.fetchedAt).toLocaleTimeString() : ''}</p>}
-            <Link className="btn" to={`/${game}/servers`}>Server browser <ExternalLink size={13}/></Link>
+              ? <p className="text-sm text-dim">{tMessage(feedView.feed.message || "Portal data is unavailable.")}</p>
+              : server.isError && <p className="text-sm text-dim">{t("The provider could not refresh this server.")}</p>}
+            {feedView?.feed?.state === 'stale' && <p className="text-sm text-dim">{t("Saved Portal snapshot{0}", feedView.feed.fetchedAt ? ' · ' + new Date(feedView.feed.fetchedAt).toLocaleTimeString(dateLocale) : '')}</p>}
+            <Link className="btn" to={`/${game}/servers`}>{t("Server browser")}{" "}<ExternalLink size={13}/></Link>
           </Panel>
-          {game === 'bf4' && <Panel title="Bridge status" bodyClass="space-y-2 p-4 sm:p-5">
+          {game === 'bf4' && <Panel title={t("Bridge status")} bodyClass="space-y-2 p-4 sm:p-5">
             {trackedStatus ? <>
-              <p className={settings.largeText ? 'text-xl' : 'text-base'}>{trackedStatus.phase === 'playing' ? 'Game ready' : trackedStatus.phase.replace(/^./, letter => letter.toUpperCase())}
-                {trackedStatus.queue ? ` · Queue #${trackedStatus.queue}` : ''}</p>
-              <p className="text-xs text-dim">Last report from another Reborn tab · {new Date(trackedStatus.receivedAt).toLocaleTimeString()}</p>
+              <p className={settings.largeText ? 'text-xl' : 'text-base'}>{trackedStatus.phase === 'playing' ? t("Game ready") : t(trackedStatus.phase).replace(/^./, letter => letter.toUpperCase())}
+                {trackedStatus.queue ? t(" · Queue #{0}", trackedStatus.queue) : ''}</p>
+              <p className="text-xs text-dim">{t("Last report from another Reborn tab · {0}", new Date(trackedStatus.receivedAt).toLocaleTimeString(dateLocale))}</p>
             </> : <p className="text-sm text-dim">{requested
-              ? 'Start a Bridge join for this server in another Reborn tab to see its status.'
-              : 'Open a BF4 server with Bridge in another Reborn tab in this browser.'}</p>}
+              ? t("Start a Bridge join for this server in another Reborn tab to see its status.")
+              : t("Open a BF4 server with Bridge in another Reborn tab in this browser.")}</p>}
           </Panel>}
         </div>}
       </div>

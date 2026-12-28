@@ -1,3 +1,4 @@
+import { t, tMessage } from '../lib/i18n';
 import { AlertTriangle } from "lucide-react";
 import { cn } from "../lib/utils";
 
@@ -11,12 +12,12 @@ export function Loader({ label, className = "py-10" }: { label?: string; classNa
 }
 
 export function ErrorBox({ error, className }: { error: unknown; className?: string }) {
-  const msg = error instanceof Error ? error.message : typeof error === "string" ? error : "Something went wrong";
+  const msg = error instanceof Error ? tMessage(error.message) : typeof error === "string" ? error : t("Something went wrong");
   return (
     <div className={cn("panel flex items-start gap-3 p-4 text-sm", className)}>
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red" />
       <div>
-        <div className="font-display text-xs uppercase text-red">Request failed</div>
+        <div className="font-display text-xs uppercase text-red">{t("Request failed")}</div>
         <div className="text-dim">{msg}</div>
       </div>
     </div>

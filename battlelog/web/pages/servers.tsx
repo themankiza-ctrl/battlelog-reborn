@@ -1,3 +1,4 @@
+import { t, tMessage, dateLocale } from '../lib/i18n';
 import { JoinServer } from '../components/join-server';
 import { ChevronDown, ExternalLink, RefreshCw, Search, Star } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -164,78 +165,78 @@ export default function Servers() {
   return (
     <div className="reveal">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <h1 className="page-title">Multiplayer</h1>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Server views">
+        <h1 className="page-title">{t("Multiplayer")}</h1>
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t("Server views")}>
           <button type="button" className="section-tab" aria-pressed={tab === "browser"} onClick={() => setTab("browser")}>
-            Server browser
+            {t("Server browser")}
           </button>
           <button type="button" className="section-tab" aria-pressed={tab === "favorites"} onClick={() => setTab("favorites")}>
-            Favourites
+            {t("Favourites")}
           </button>
-          <button type="button" className="section-tab" aria-pressed={tab === "recent"} onClick={() => { setRecent(readRecentServers(game)); setSelected(null); setTab("recent"); }}>Recently viewed</button>
+          <button type="button" className="section-tab" aria-pressed={tab === "recent"} onClick={() => { setRecent(readRecentServers(game)); setSelected(null); setTab("recent"); }}>{t("Recently viewed")}</button>
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
         <div className="min-w-0">
-          {tab === "recent" ? <div className="panel"><div className="panel-head flex justify-between px-3 py-2"><span>Recently viewed · {GAMES[game].short}</span>{recent.length > 0 && <button onClick={() => { clearRecentServers(game); setRecent([]); }}>Clear</button>}</div>{recent.length ? recent.map(s => <Link className="bl-row flex items-center justify-between gap-3 p-3" key={s.id} to={`/${game}/servers/${encodeURIComponent(s.id)}`}><span>{s.name}</span><span className="text-xs text-dim">{new Date(s.visitedAt).toLocaleDateString()}</span></Link>) : <Empty>Servers you view appear here on this device. Viewing does not mean you joined.</Empty>}</div> : tab === "favorites" ? (
+          {tab === "recent" ? <div className="panel"><div className="panel-head flex justify-between px-3 py-2"><span>{t("Recently viewed · {0}", GAMES[game].short)}</span>{recent.length > 0 && <button onClick={() => { clearRecentServers(game); setRecent([]); }}>{t("Clear")}</button>}</div>{recent.length ? recent.map(s => <Link className="bl-row flex items-center justify-between gap-3 p-3" key={s.id} to={`/${game}/servers/${encodeURIComponent(s.id)}`}><span>{s.name}</span><span className="text-xs text-dim">{new Date(s.visitedAt).toLocaleDateString(dateLocale)}</span></Link>) : <Empty>{t("Servers you view appear here on this device. Viewing does not mean you joined.")}</Empty>}</div> : tab === "favorites" ? (
             <FavoritesList game={game} onPick={(s) => setSelected(s)} selectedId={selected?.id} />
           ) : (
             <>
               {game === "bf6" && <BF6FeedNotice feed={feed} fetching={list.isFetching} automatic={autoRefresh} paused={!!list.error || !!rawFeed && rawFeed.state !== "fresh"} onAutomaticChange={setAutoRefresh} />}
-              {game === "bf4" && <div className="panel mb-2 flex flex-wrap items-center justify-between gap-2 p-3 text-xs text-dim"><span>{list.dataUpdatedAt ? `Last response received ${new Date(list.dataUpdatedAt).toLocaleTimeString()}` : 'Waiting for server data'}{list.isRefetchError ? ' · Refresh failed; previous data may be stale' : ''}</span><label><input type="checkbox" checked={autoRefresh} onChange={e => setAutoRefresh(e.target.checked)} /> Auto-refresh every 60 seconds</label></div>}
+              {game === "bf4" && <div className="panel mb-2 flex flex-wrap items-center justify-between gap-2 p-3 text-xs text-dim"><span>{list.dataUpdatedAt ? t("Last response received {0}", new Date(list.dataUpdatedAt).toLocaleTimeString(dateLocale)) : t("Waiting for server data")}{list.isRefetchError ? t(" · Refresh failed; previous data may be stale") : ''}</span><label><input type="checkbox" checked={autoRefresh} onChange={e => setAutoRefresh(e.target.checked)} />{" "}{t("Auto-refresh every 60 seconds")}</label></div>}
               {/* search bar */}
               <div className="panel flex h-11 items-stretch">
                 <label className="flex flex-1 items-center gap-2 px-3">
                   <Search className="size-4 shrink-0 text-dim" />
-                  <span className="hidden shrink-0 font-display text-xs uppercase sm:inline">Search for servers :</span>
-                  <input aria-label="Search servers" maxLength={80} value={qIn} onChange={(e) => setQIn(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="name, tag, community…" />
+                  <span className="hidden shrink-0 font-display text-xs uppercase sm:inline">{t("Search for servers :")}</span>
+                  <input aria-label={t("Search servers")} maxLength={80} value={qIn} onChange={(e) => setQIn(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder={t("name, tag, community…")} />
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowFilters((v) => !v)}
                   className={cn("flex items-center gap-1 border-l border-line px-3 font-display text-xs uppercase hover:bg-hover hover:text-hoverink", showFilters && "bg-panel2")}
                 >
-                  Filter{activeFilters ? ` (${activeFilters})` : ""}
+                  {t("Filter{0}", activeFilters ? ` (${activeFilters})` : "")}
                   <ChevronDown className={cn("size-4 transition-transform", showFilters && "rotate-180")} />
                 </button>
-                <button type="button" onClick={() => list.refetch()} disabled={list.isFetching || feed?.errorCode === "ACCESS_DENIED"} aria-label="Refresh server browser" className="flex w-11 items-center justify-center border-l border-line hover:bg-hover hover:text-hoverink disabled:opacity-40" title={feed?.errorCode === "ACCESS_DENIED" ? "The provider denied access; contact the site operator" : "Refresh"}>
+                <button type="button" onClick={() => list.refetch()} disabled={list.isFetching || feed?.errorCode === "ACCESS_DENIED"} aria-label={t("Refresh server browser")} className="flex w-11 items-center justify-center border-l border-line hover:bg-hover hover:text-hoverink disabled:opacity-40" title={feed?.errorCode === "ACCESS_DENIED" ? t("The provider denied access; contact the site operator") : t("Refresh")}>
                   <RefreshCw className={cn("size-4", list.isFetching && "animate-spin")} />
                 </button>
               </div>
 
               {(qIn || activeFilters > 0 || game === "bf4" && source !== "battlelog") && <div className="mt-2 mb-3 flex flex-wrap gap-3 text-xs text-dim">
-                {(qIn || activeFilters > 0) && <button className="underline" onClick={resetFilters}>Clear search & filters</button>}
-                {game === "bf4" && source !== "battlelog" && <button className="underline" onClick={() => { resetFilters(); setSource("battlelog"); }}>Use official Battlelog</button>}
+                {(qIn || activeFilters > 0) && <button className="underline" onClick={resetFilters}>{t("Clear search & filters")}</button>}
+                {game === "bf4" && source !== "battlelog" && <button className="underline" onClick={() => { resetFilters(); setSource("battlelog"); }}>{t("Use official Battlelog")}</button>}
               </div>}
 
               {showFilters && (
                 <div className="panel mt-px grid gap-4 p-3 text-sm md:grid-cols-2">
                   {game === "bf4" && (
                     <div className="md:col-span-2">
-                      <div className="stat-label mb-1.5">Source</div>
+                      <div className="stat-label mb-1.5">{t("Source")}</div>
                       <div className="flex flex-wrap gap-1">
                         <button type="button" className={cn("chip", source === "battlelog" && "on")} onClick={() => setSource("battlelog")}>
-                          Battlelog live (A–Z, filterable)
+                          {t("Battlelog live (A–Z, filterable)")}
                         </button>
                         <button type="button" className={cn("chip", source === "populated" && "on")} onClick={() => setSource("populated")}>
-                          Most populated (gametools)
+                          {t("Most populated (gametools)")}
                         </button>
                       </div>
                     </div>
                   )}
                   {!bf4bl && <label className="block">
-                    <div className="stat-label mb-1.5">Map (loaded servers)</div>
-                    <select aria-label="Filter servers by map" value={map} onChange={e => setMap(e.target.value)} className="bl-input w-full">
-                      <option value="">All maps</option>
+                    <div className="stat-label mb-1.5">{t("Map (loaded servers)")}</div>
+                    <select aria-label={t("Filter servers by map")} value={map} onChange={e => setMap(e.target.value)} className="bl-input w-full">
+                      <option value="">{t("All maps")}</option>
                       {clientMaps.map(name => <option key={name} value={name}>{name}</option>)}
                     </select>
                   </label>}
                   <div className="md:col-span-2">
-                    <div className="stat-label mb-1.5">Game mode</div>
+                    <div className="stat-label mb-1.5">{t("Game mode")}</div>
                     <div className="flex flex-wrap gap-1">
                       <button type="button" className={cn("chip", !mode && "on")} onClick={() => setMode("")}>
-                        All
+                        {t("All")}
                       </button>
                       {(bf4bl ? MODE_FILTERS.map((m) => ({ v: m, l: BF4_MODES[m].name })) : clientModes.map((m) => ({ v: m, l: m }))).map((m) => (
                         <button key={m.v} type="button" className={cn("chip", mode === m.v && "on")} onClick={() => setMode(mode === m.v ? "" : m.v)}>
@@ -247,9 +248,9 @@ export default function Servers() {
                   {bf4bl && (
                     <>
                       <label className="block">
-                        <div className="stat-label mb-1.5">Map</div>
+                        <div className="stat-label mb-1.5">{t("Map")}</div>
                         <select value={map} onChange={(e) => setMap(e.target.value)} className="bl-input w-full">
-                          <option value="">All maps</option>
+                          <option value="">{t("All maps")}</option>
                           {Object.entries(BF4_MAPS)
                             .sort((a, b) => a[1].localeCompare(b[1]))
                             .map(([code, name]) => (
@@ -260,10 +261,10 @@ export default function Servers() {
                         </select>
                       </label>
                       <div>
-                        <div className="stat-label mb-1.5">Preset</div>
+                        <div className="stat-label mb-1.5">{t("Preset")}</div>
                         <div className="flex flex-wrap gap-1">
                           <button type="button" className={cn("chip", !preset && "on")} onClick={() => setPreset("")}>
-                            Any
+                            {t("Any")}
                           </button>
                           {Object.entries(BF4_PRESETS).map(([id, name]) => (
                             <button key={id} type="button" className={cn("chip", preset === id && "on")} onClick={() => setPreset(preset === id ? "" : id)}>
@@ -275,10 +276,10 @@ export default function Servers() {
                     </>
                   )}
                   <div>
-                    <div className="stat-label mb-1.5">Region (loaded servers)</div>
+                    <div className="stat-label mb-1.5">{t("Region (loaded servers)")}</div>
                     <div className="flex flex-wrap gap-1">
                       <button type="button" className={cn("chip", !region && "on")} onClick={() => setRegion("")}>
-                        All
+                        {t("All")}
                       </button>
                       {regions.map((r) => (
                         <button key={r} type="button" className={cn("chip", region === r && "on")} onClick={() => setRegion(region === r ? "" : r)}>
@@ -288,11 +289,11 @@ export default function Servers() {
                     </div>
                   </div>
                   <label className="flex items-center gap-2 self-end">
-                    <input aria-label="Hide empty servers" type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} className="accent-[var(--bl-accent)]" />
-                    <span className="font-display text-xs uppercase">Hide empty servers</span>
+                    <input aria-label={t("Hide empty servers")} type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} className="accent-[var(--bl-accent)]" />
+                    <span className="font-display text-xs uppercase">{t("Hide empty servers")}</span>
                   </label>
-                  <label className="flex items-center gap-2 self-end"><input type="checkbox" checked={openSlots} onChange={e => setOpenSlots(e.target.checked)} className="accent-[var(--bl-accent)]" /><span className="font-display text-xs uppercase">Open slots only</span></label>
-                  {openSlots && <p className="text-xs text-dim md:col-span-2">Servers with unknown capacity are excluded. Filters apply to loaded results.</p>}
+                  <label className="flex items-center gap-2 self-end"><input type="checkbox" checked={openSlots} onChange={e => setOpenSlots(e.target.checked)} className="accent-[var(--bl-accent)]" /><span className="font-display text-xs uppercase">{t("Open slots only")}</span></label>
+                  {openSlots && <p className="text-xs text-dim md:col-span-2">{t("Servers with unknown capacity are excluded. Filters apply to loaded results.")}</p>}
                 </div>
               )}
 
@@ -300,9 +301,9 @@ export default function Servers() {
               <div className="panel mt-px">
                 <div className="panel-head flex h-8 items-stretch">
                   <div className="flex flex-1 items-center gap-2 px-3">
-                    <span>Server</span>
+                    <span>{t("Server")}</span>
                     <span className="ml-auto hidden items-center gap-1 sm:flex">
-                      Sort by :
+                      {t("Sort by :")}
                       {(["name", "mode", "map"] as Sort[]).map((s) => (
                         <button key={s} type="button" onClick={() => toggleSort(s)} className={cn("uppercase hover:text-ink", sort === s && "text-ink")}>
                           {s}
@@ -312,22 +313,22 @@ export default function Servers() {
                     </span>
                   </div>
                   <button type="button" onClick={() => toggleSort("players")} className={cn("w-[74px] border-l border-line uppercase hover:text-ink", sort === "players" && "text-ink")}>
-                    Players{sort === "players" ? (dir === 1 ? " ▲" : " ▼") : ""}
+                    {t("Players{0}", sort === "players" ? (dir === 1 ? " ▲" : " ▼") : "")}
                   </button>
                   <span className="hidden w-9 items-center justify-center border-l border-line sm:flex">
-                    <img src="/bl/icon-rank-ranked.png" alt="Type" width={9} />
+                    <img src="/bl/icon-rank-ranked.png" alt={t("Type")} width={9} />
                   </span>
                   <button type="button" onClick={() => toggleSort(game === "bf6" ? "region" : "ping")} className={cn("hidden w-[58px] border-l border-line uppercase hover:text-ink sm:block", (sort === "ping" || sort === "region") && "text-ink")}>
-                    {game === "bf6" ? "Region" : "Ping"}
+                    {game === "bf6" ? t("Region") : t("Ping")}
                   </button>
                 </div>
 
                 {list.isLoading ? (
-                  <Loader label="Contacting servers…" />
+                  <Loader label={t("Contacting servers…")} />
                 ) : list.error && !rows.length ? (
-                  <div className="p-3"><ErrorBox error={list.error} /><div className="flex flex-wrap gap-2 mt-3"><button className="btn btn-accent" onClick={() => void list.refetch()} disabled={list.isFetching}>Retry server list</button>{(qIn || activeFilters > 0) && <button className="btn" onClick={resetFilters}>Reset filters</button>}{game === "bf4" && source !== "battlelog" && <button className="btn" onClick={() => { resetFilters(); setSource("battlelog"); }}>Use official Battlelog</button>}</div></div>
+                  <div className="p-3"><ErrorBox error={list.error} /><div className="flex flex-wrap gap-2 mt-3"><button className="btn btn-accent" onClick={() => void list.refetch()} disabled={list.isFetching}>{t("Retry server list")}</button>{(qIn || activeFilters > 0) && <button className="btn" onClick={resetFilters}>{t("Reset filters")}</button>}{game === "bf4" && source !== "battlelog" && <button className="btn" onClick={() => { resetFilters(); setSource("battlelog"); }}>{t("Use official Battlelog")}</button>}</div></div>
                 ) : !rows.length ? (
-                  <Empty>{feed?.state === "unavailable" ? "BF6 live data is unavailable. See the feed status above." : "No servers match these filters."}{feed?.state !== "unavailable" && (qIn || activeFilters > 0) && <button className="btn mt-4 mx-auto" onClick={resetFilters}>Show all servers</button>}</Empty>
+                  <Empty>{feed?.state === "unavailable" ? t("BF6 live data is unavailable. See the feed status above.") : t("No servers match these filters.")}{feed?.state !== "unavailable" && (qIn || activeFilters > 0) && <button className="btn mt-4 mx-auto" onClick={resetFilters}>{t("Show all servers")}</button>}</Empty>
                 ) : (
                   <div>
                     {rows.map((s) => (
@@ -337,20 +338,19 @@ export default function Servers() {
                 )}
                 {list.hasNextPage && (
                   <button type="button" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage} className="btn w-full justify-center border-0 border-t">
-                    {list.isFetchingNextPage ? "Loading…" : "Load 60 more servers"}
+                    {list.isFetchingNextPage ? t("Loading…") : t("Load 60 more servers")}
                   </button>
                 )}
               </div>
               <p className="mt-2 text-[11px] text-dim">
-                {fmt(rows.length)} servers shown · source:{" "}
-                {game === "bf6" ? `${feed?.provider ?? "GameTools"} (reported Portal servers, up to 250)` : usedSource === "battlelog" ? "battlelog.battlefield.com (live, sorted A–Z by Battlelog)" : "api.gametools.network (top 250 by population)"}
+                {t("{0} servers shown · source: {1}", fmt(rows.length), game === "bf6" ? t("{0} (reported Portal servers, up to 250)", feed?.provider ?? t("GameTools")) : usedSource === "battlelog" ? t("battlelog.battlefield.com (live, sorted A–Z by Battlelog)") : t("api.gametools.network (top 250 by population)"))}
               </p>
-              {list.error && rows.length > 0 && <p className="mt-2 text-xs text-red">Refresh failed. The previous response remains visible and may be stale.</p>}
+              {list.error && rows.length > 0 && <p className="mt-2 text-xs text-red">{t("Refresh failed. The previous response remains visible and may be stale.")}</p>}
             </>
           )}
         </div>
 
-        <aside ref={detailsPane} aria-label="Server details" tabIndex={selected ? 0 : undefined} className="server-browser-details">{selected ? <ServerSidebar game={game} s={selected} /> : <div className="panel h-40" />}</aside>
+        <aside ref={detailsPane} aria-label={t("Server details")} tabIndex={selected ? 0 : undefined} className="server-browser-details">{selected ? <ServerSidebar game={game} s={selected} /> : <div className="panel h-40" />}</aside>
       </div>
     </div>
   );
@@ -363,7 +363,7 @@ function ServerListRow({ s, active, onClick }: { s: ServerRow; active: boolean; 
       <div className="flex min-w-0 flex-1 items-center gap-3 px-1.5">
         <Img src={s.thumb} alt={s.map} className="h-[34px] w-[50px] shrink-0 object-cover sm:h-[42px] sm:w-[62px]" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-medium leading-tight">{s.name || "Unnamed server"}</div>
+          <div className="truncate text-[14px] font-medium leading-tight">{s.name || t("Unnamed server")}</div>
           <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-dim">
             <Flag cc={s.country} />
             <span className="truncate">{subline(s)}</span>
@@ -377,7 +377,7 @@ function ServerListRow({ s, active, onClick }: { s: ServerRow; active: boolean; 
         <span className={cn(full && "font-semibold")}>
           {serverCount(s, "players")} / {serverCount(s, "maxPlayers")}
         </span>
-        {s.queue > 0 && <span className="text-[10px] text-dim">+{s.queue} queue</span>}
+        {s.queue > 0 && <span className="text-[10px] text-dim">{t("+{0} queue", s.queue)}</span>}
       </div>
       <div className="hidden w-9 items-center justify-center border-l border-line sm:flex">
         <TypeIcon s={s} />
@@ -394,9 +394,9 @@ function FavoriteButton({ game, s }: { game: Game; s: ServerRow }) {
   return (
     <button
       type="button"
-      title={on ? "Remove favourite" : "Add to favourites (sign-in required)"}
+      title={on ? t("Remove favourite") : t("Add to favourites (sign-in required)")}
       disabled={favs.isLoading || toggle.isPending}
-      onClick={() => toggle.mutate({ clientId: clientId(), game, serverId: s.id, name: s.name }, { onError: e => window.alert(e.message) })}
+      onClick={() => toggle.mutate({ clientId: clientId(), game, serverId: s.id, name: s.name }, { onError: e => window.alert(tMessage(e.message)) })}
       className="btn h-9 justify-center px-3"
     >
       <Star className={cn("size-4", on && "fill-current text-gold")} />
@@ -410,12 +410,12 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
   const d = detail.data;
   const row = resolveServerRow(s, d?.server);
   const settings = [
-    { k: "Preset", v: d?.presetName ?? row.preset ?? "—" },
-    { k: "Type", v: serverType(row).label },
-    ...(game === "bf4" ? [{ k: "Tick rate", v: row.tickRate ? `${row.tickRate} Hz` : "—" }] : []),
-    ...(game === "bf4" ? [{ k: "Punkbuster", v: row.punkbuster ? "On" : "Off" }, { k: "FairFight", v: row.fairfight ? "On" : "Off" }] : []),
-    { k: "Password", v: game === "bf6" && row.passwordKnown === false ? "—" : row.password ? "On" : "Off" },
-    { k: "Region", v: row.region ?? "—" },
+    { k: t("Preset"), v: d?.presetName ?? row.preset ?? "—" },
+    { k: t("Type"), v: serverType(row).label },
+    ...(game === "bf4" ? [{ k: t("Tick rate"), v: row.tickRate ? `${row.tickRate} Hz` : "—" }] : []),
+    ...(game === "bf4" ? [{ k: "Punkbuster", v: row.punkbuster ? t("On") : t("Off") }, { k: "FairFight", v: row.fairfight ? t("On") : t("Off") }] : []),
+    { k: t("Password"), v: game === "bf6" && row.passwordKnown === false ? "—" : row.password ? t("On") : t("Off") },
+    { k: t("Region"), v: row.region ?? "—" },
   ];
   return (
     <div className="reveal space-y-px">
@@ -424,7 +424,7 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
         <div className="absolute bottom-2 left-3 right-3 text-white">
           <div className="font-display text-2xl font-semibold leading-none">
-            {serverCount(row, "players")} / {serverCount(row, "maxPlayers")} Players
+            {t("{0} / {1} players", serverCount(row, "players"), serverCount(row, "maxPlayers"))}
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-xs">
             <Flag cc={row.country} />
@@ -436,7 +436,7 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
       <div className="panel">
         <div className="border-b border-line px-3 py-2 text-[13px] font-medium leading-snug">{row.name}</div>
         {board.isLoading ? <Loader className="py-4" /> : board.data ? <TicketBar board={board.data} /> : null}
-        {game === "bf6" && <div className="px-3 py-2 text-[11px] text-dim">Live scoreboard is not exposed for Battlefield 6 servers.</div>}
+        {game === "bf6" && <div className="px-3 py-2 text-[11px] text-dim">{t("Live scoreboard is not exposed for Battlefield 6 servers.")}</div>}
       </div>
       <div className="panel px-3 py-2 text-[13px]">
         {settings.map((x) => (
@@ -445,11 +445,11 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
             <span className="font-display font-semibold">{x.v}</span>
           </div>
         ))}
-        {detail.isLoading && <div className="py-1 text-[11px] text-dim">Loading server details…</div>}
-        {detail.error && <p className="py-1 text-[11px] text-red">{detail.error.message}</p>}
+        {detail.isLoading && <div className="py-1 text-[11px] text-dim">{t("Loading server details…")}</div>}
+        {detail.error && <p className="py-1 text-[11px] text-red">{tMessage(detail.error.message)}</p>}
         {d?.rotation?.length ? (
           <div className="mt-2 border-t border-line pt-2">
-            <div className="stat-label mb-1">Map rotation · {d.rotation.length}</div>
+            <div className="stat-label mb-1">{t("Map rotation · {0}", d.rotation.length)}</div>
             <div className="no-scrollbar flex gap-1 overflow-x-auto pb-1">
               {d.rotation.slice(0, 12).map((m, i) => (
                 <div key={`${m.map}-${i}`} title={`${m.map} · ${m.mode}`} className={cn("shrink-0 border", m.current ? "border-accent" : "border-transparent")}>
@@ -462,20 +462,20 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
       </div>
       <div className="flex gap-px">
         <Link to={`/${game}/servers/${encodeURIComponent(s.id)}`} className="btn flex-1 justify-center py-3 text-[13px]">
-          View full server page
+          {t("View full server page")}
         </Link>
         <FavoriteButton game={game} s={row} />
       </div>
       <JoinServer key={row.id} server={row} />
       <a href={`/${game}/second-screen?${new URLSearchParams({ server: row.id })}`} className="btn w-full justify-center"
-        target="_blank" rel="noopener noreferrer">Open on second screen <ExternalLink className="size-3.5" /></a>
+        target="_blank" rel="noopener noreferrer">{t("Open on second screen")}{" "}<ExternalLink className="size-3.5" /></a>
       {board.data && board.data.teams.length > 0 && (
         <div className="panel max-h-[420px] overflow-y-auto lg:max-h-none lg:overflow-visible">
           <ScoreboardTables game={game} board={board.data} compact />
         </div>
       )}
       {game !== 'bf4' && <a href={battlelogUrl(row)} target="_blank" rel="noreferrer" className="flex items-center justify-end gap-1 pt-1 text-[11px] text-dim hover:text-ink">
-        Open on {row.source === "battlelog" ? "Battlelog" : "gametools"} <ExternalLink className="size-3" />
+        {t("Open on {0}", row.source === "battlelog" ? "Battlelog" : t("gametools"))}{" "}<ExternalLink className="size-3" />
       </a>}
     </div>
   );
@@ -489,17 +489,17 @@ function FavoritesList({ game, onPick, selectedId }: { game: Game; onPick: (s: S
   const matching = mine.filter(f => game !== 'bf6' || f.name.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <div className="panel">
-      <div className="panel-head flex h-8 items-center px-3">Favourite {GAMES[game].short} servers</div>
+      <div className="panel-head flex h-8 items-center px-3">{t("Favourite {0} servers", GAMES[game].short)}</div>
       {game === 'bf6' && mine.length > 0 && <div className="p-3">
-        <input type="search" aria-label="Search saved BF6 servers" placeholder="Search saved server names"
+        <input type="search" aria-label={t("Search saved BF6 servers")} placeholder={t("Search saved server names")}
           className="bl-input w-full" value={search} onChange={event => setSearch(event.target.value)} />
       </div>}
       {favs.isLoading ? (
         <Loader />
       ) : !mine.length ? (
-        <Empty>No favourites yet. Sign in through Com Center, then select a server and press the star. Favourites are saved to your account.</Empty>
+        <Empty>{t("No favourites yet. Sign in through Com Center, then select a server and press the star. Favourites are saved to your account.")}</Empty>
       ) : !matching.length ? (
-        <Empty>No saved servers match that name.</Empty>
+        <Empty>{t("No saved servers match that name.")}</Empty>
       ) : (
         matching.map((f) => (
           <div
@@ -513,10 +513,10 @@ function FavoritesList({ game, onPick, selectedId }: { game: Game; onPick: (s: S
               className="text-[11px] uppercase text-dim hover:underline"
               onClick={(e) => {
                 e.stopPropagation();
-                toggle.mutate({ clientId: clientId(), game, serverId: f.serverId, name: f.name }, { onError: e => window.alert(e.message) });
+                toggle.mutate({ clientId: clientId(), game, serverId: f.serverId, name: f.name }, { onError: e => window.alert(tMessage(e.message)) });
               }}
             >
-              Remove
+              {t("Remove")}
             </button>
           </div>
         ))

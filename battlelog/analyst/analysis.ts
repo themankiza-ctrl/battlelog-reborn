@@ -19,10 +19,12 @@ export function weaponSuggestions(weapons:WeaponReading[]){
 export function milestones(weapons:WeaponReading[]){
   return weapons.flatMap(w=>{if(w.kills==null)return [];const achieved=[500,1000,5000].filter(n=>w.kills!>=n).at(-1);const next=[500,1000,5000].find(n=>w.kills!<n);return achieved||next?[{name:w.name,type:w.type,kills:w.kills,achieved:achieved??null,next:next??null}]:[];}).sort((a,b)=>b.kills-a.kills);
 }
-export function coachAnswer(question:string,current:Reading,previous:Reading|null):string {
+type Translate=(text:string,...values:(string|number)[])=>string;
+const fillText:Translate=(text,...values)=>text.replace(/\{(\d)\}/g,(_,i)=>String(values[Number(i)]));
+export function coachAnswer(question:string,current:Reading,previous:Reading|null,t:Translate=fillText):string {
   const q=question.toLowerCase();const top=weaponSuggestions(current.weapons);const report=previous?sessionReport(previous,current):null;
-  if(/best|najbolj|preporu|recommend/.test(q))return top.length?`${top[0].name} has the highest reported lifetime KPM (${top[0].kpm!.toFixed(2)}) among weapons with at least 50 recorded kills. This is a starting point, not proof it fits your play style.`:'There is not enough comparable weapon data. At least 50 recorded kills and a reported KPM are needed.';
-  if(/week|nedelj|napred|progress|session|sesij|kill/.test(q))return report?.kills!=null?`Your recorded kills increased by ${report.kills} between the selected snapshots. These are cumulative counter differences and may include multiple matches or delayed updates.`:'A previous valid snapshot of this soldier is needed to calculate a change.';
-  if(/weapon|oruz|oruž|gun/.test(q)){const w=current.weapons.filter(x=>x.kills!=null).sort((a,b)=>b.kills!-a.kills!)[0];return w?`${w.name} has ${w.kills} reported lifetime kills. This is based on available provider data.`:'The provider did not return usable weapon kill counts.';}
-  return 'Try: “Which weapon is best?”, “What is my progress?” or “Which weapon do I use most?” This coach uses rules and your recorded data, not a language model.';
+  if(/best|najbolj|preporu|recommend/.test(q))return top.length?t("{0} has the highest reported lifetime KPM ({1}) among weapons with at least 50 recorded kills. This is a starting point, not proof it fits your play style.",top[0].name,top[0].kpm!.toFixed(2)):t("There is not enough comparable weapon data. At least 50 recorded kills and a reported KPM are needed.");
+  if(/week|nedelj|napred|progress|session|sesij|kill/.test(q))return report?.kills!=null?t("Your recorded kills increased by {0} between the selected snapshots. These are cumulative counter differences and may include multiple matches or delayed updates.",report.kills):t("A previous valid snapshot of this soldier is needed to calculate a change.");
+  if(/weapon|oruz|oruž|gun/.test(q)){const w=current.weapons.filter(x=>x.kills!=null).sort((a,b)=>b.kills!-a.kills!)[0];return w?t("{0} has {1} reported lifetime kills. This is based on available provider data.",w.name,w.kills!):t("The provider did not return usable weapon kill counts.");}
+  return t("Try: “Which weapon is best?”, “What is my progress?” or “Which weapon do I use most?” This coach uses rules and your recorded data, not a language model.");
 }

@@ -1,3 +1,4 @@
+import { t, tMessage } from '../lib/i18n';
 import { useMemo, useRef, useState } from 'react';
 import { Download, FileUp, RotateCcw } from 'lucide-react';
 import { Panel } from './bits';
@@ -5,7 +6,7 @@ import { CFG_SIZE_LIMIT, configDiff, configEntries, configExport, configFilename
 
 type ConfigFile = { name: string; text: string };
 const PAGE_SIZE = 50;
-const states = { added: 'Imported only', changed: 'Changed', same: 'Same', 'reference-only': 'Reference only' } as const;
+const states = { added: t("Imported only"), changed: t("Changed"), same: t("Same"), 'reference-only': t("Reference only") } as const;
 
 function downloadFile(name: string, body: string) {
   const url = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }));
@@ -40,7 +41,7 @@ export function ConfigImport() {
     const token = ++selections.current[slot];
     setError('');
     try {
-      if (file.size > CFG_SIZE_LIMIT) throw new Error('Choose a text configuration file up to 256 KB.');
+      if (file.size > CFG_SIZE_LIMIT) throw new Error(t("Choose a text configuration file up to 256 KB."));
       const text = decodeConfig(await file.arrayBuffer());
       if (token !== selections.current[slot]) return;
       const value = { name: configFilename(file.name), text };
@@ -53,7 +54,7 @@ export function ConfigImport() {
       }
       setPage(1);
     } catch (e) {
-      if (token === selections.current[slot]) setError(e instanceof Error ? e.message : 'The file could not be read.');
+      if (token === selections.current[slot]) setError(e instanceof Error ? tMessage(e.message) : t("The file could not be read."));
     }
   }
 
@@ -68,10 +69,10 @@ export function ConfigImport() {
   const output = imported ? configExport(imported.text, edited) : '';
   const withinLimit = new TextEncoder().encode(output).length <= CFG_SIZE_LIMIT;
 
-  return <Panel title="Battlefield 4 config" bodyClass="space-y-4 p-4 sm:p-5">
-    <p className="text-sm text-dim">Open a plain-text <code>user.cfg</code> or <code>PROFSAVE_profile</code>. Reborn reads it in this tab so you can compare or edit it before downloading a copy.</p>
+  return <Panel title={t("Battlefield 4 config")} bodyClass="space-y-4 p-4 sm:p-5">
+    <p className="text-sm text-dim">{t("Open a plain-text")}{" "}<code>user.cfg</code>{" "}{t("or")}{" "}<code>{t("PROFSAVE_profile")}</code>{t(". Reborn reads it in this tab so you can compare or edit it before downloading a copy.")}</p>
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="block text-sm"><span className="flex items-center gap-2"><FileUp size={15}/> Import configuration</span>
+      <label className="block text-sm"><span className="flex items-center gap-2"><FileUp size={15}/>{" "}{t("Import configuration")}</span>
         <input type="file" className="mt-2 block w-full text-xs" onChange={event => {
           const file = event.target.files?.[0];
           event.target.value = '';
@@ -79,7 +80,7 @@ export function ConfigImport() {
         }} />
         {imported && <span className="mt-2 block break-all text-xs text-accent">{imported.name}</span>}
       </label>
-      <label className="block text-sm">Reference file (optional)
+      <label className="block text-sm">{t("Reference file (optional)")}
         <input type="file" className="mt-2 block w-full text-xs" onChange={event => {
           const file = event.target.files?.[0];
           event.target.value = '';
@@ -92,26 +93,26 @@ export function ConfigImport() {
       selections.current.reference++;
       setReference(null);
       setPage(1);
-    }}>Remove reference</button>}
+    }}>{t("Remove reference")}</button>}
     {error && <p role="alert" className="text-sm text-orange-300">{error}</p>}
     {imported && <>
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
-        <input type="search" aria-label="Filter config settings" className="bl-input min-w-0 flex-1"
-          placeholder="Filter settings" value={query} onChange={event => setSearch(event.target.value)}/>
+        <input type="search" aria-label={t("Filter config settings")} className="bl-input min-w-0 flex-1"
+          placeholder={t("Filter settings")} value={query} onChange={event => setSearch(event.target.value)}/>
         {reference && <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={changes} onChange={event => { setChanges(event.target.checked); setPage(1); }}/> Changes only
+          <input type="checkbox" checked={changes} onChange={event => { setChanges(event.target.checked); setPage(1); }}/>{" "}{t("Changes only")}
         </label>}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead><tr><th className="p-2" scope="col">Setting</th><th className="p-2" scope="col">Current</th>
-            {reference && <><th className="p-2" scope="col">Reference</th><th className="p-2" scope="col">Difference</th></>}
+          <thead><tr><th className="p-2" scope="col">{t("Setting")}</th><th className="p-2" scope="col">{t("Current")}</th>
+            {reference && <><th className="p-2" scope="col">{t("Reference")}</th><th className="p-2" scope="col">{t("Difference")}</th></>}
           </tr></thead>
           <tbody>{rows.map(row => {
             const entry = row.imported ?? row.reference!;
             return <tr key={row.key} className="border-t border-line">
               <th scope="row" className="p-2 font-normal"><code className="break-all">{entry.name}</code>
-                {entry.copies > 1 && <span className="mt-1 block text-dim">Last of {entry.copies} entries · line {entry.line}</span>}
+                {entry.copies > 1 && <span className="mt-1 block text-dim">{t("Last of {0} entries · line {1}", entry.copies, entry.line)}</span>}
               </th>
               <td className="p-2 break-all">{row.imported?.value ?? '—'}</td>
               {reference && <><td className="p-2 break-all">{row.reference?.value ?? '—'}</td><td className="p-2">{states[row.state]}</td></>}
@@ -119,26 +120,26 @@ export function ConfigImport() {
           })}</tbody>
         </table>
       </div>
-      {!matched.length && <p role="status" className="text-sm text-dim">No matching settings. You can review the full text below.</p>}
+      {!matched.length && <p role="status" className="text-sm text-dim">{t("No matching settings. You can review the full text below.")}</p>}
       {pages > 1 && <div className="flex flex-wrap items-center gap-2 text-xs text-dim">
-        <button type="button" className="btn" disabled={activePage === 1} onClick={() => setPage(activePage - 1)}>Previous</button>
-        <span>Page {activePage} of {pages}</span>
-        <button type="button" className="btn" disabled={activePage === pages} onClick={() => setPage(activePage + 1)}>Next</button>
+        <button type="button" className="btn" disabled={activePage === 1} onClick={() => setPage(activePage - 1)}>{t("Previous")}</button>
+        <span>{t("Page {0} of {1}", activePage, pages)}</span>
+        <button type="button" className="btn" disabled={activePage === pages} onClick={() => setPage(activePage + 1)}>{t("Next")}</button>
       </div>}
       <details className="border border-line p-3">
-        <summary className="cursor-pointer font-display text-sm">View or edit full file</summary>
-        <textarea aria-label="Configuration text" spellCheck={false} rows={12} maxLength={CFG_SIZE_LIMIT}
+        <summary className="cursor-pointer font-display text-sm">{t("View or edit full file")}</summary>
+        <textarea aria-label={t("Configuration text")} spellCheck={false} rows={12} maxLength={CFG_SIZE_LIMIT}
           className="bl-input mt-3 w-full font-mono text-xs" value={edited} onChange={event => setEdited(event.target.value)} />
         <button type="button" className="btn mt-2" onClick={() => { setEdited(imported.text); setPage(1); }} disabled={edited === imported.text}>
-          <RotateCcw size={14}/> Undo edits
+          <RotateCcw size={14}/>{" "}{t("Undo edits")}
         </button>
       </details>
-      {!withinLimit && <p role="alert" className="text-sm text-orange-300">The edited file exceeds 256 KB.</p>}
+      {!withinLimit && <p role="alert" className="text-sm text-orange-300">{t("The edited file exceeds 256 KB.")}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn btn-accent" disabled={!withinLimit}
-          onClick={() => downloadFile(imported.name, output)}><Download size={14}/> Download configuration</button>
+          onClick={() => downloadFile(imported.name, output)}><Download size={14}/>{" "}{t("Download configuration")}</button>
         <button type="button" className="btn" onClick={() => downloadFile('original-' + imported.name, imported.text)}>
-          Download original
+          {t("Download original")}
         </button>
       </div>
     </>}

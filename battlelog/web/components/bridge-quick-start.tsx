@@ -1,25 +1,18 @@
 import { useState } from 'react';
 import { choosePC, launcherApi, preferredPC, WINDOWS_BRIDGE_DOWNLOAD } from '../lib/launcher';
-import en from '../locales/en.json';
-import sr from '../locales/sr.json';
+import { t, tMessage } from '../lib/i18n';
 
 interface BridgeQuickStartProps {
   downloadUrl?: string;
   defaultGame?: 'bf4' | 'bf1' | 'bf6';
-  language?: 'en' | 'sr';
 }
-
-const translations = { en: en.bridge, sr: sr.bridge };
 
 export function BridgeQuickStart({
   downloadUrl = WINDOWS_BRIDGE_DOWNLOAD,
   defaultGame = 'bf4',
-  language = 'en',
 }: BridgeQuickStartProps = {}) {
-  const [locale, setLocale] = useState(language);
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState('');
-  const text = translations[locale];
   const supported = defaultGame === 'bf4';
 
   async function checkPairing() {
@@ -28,66 +21,59 @@ export function BridgeQuickStart({
     try {
       const result = await launcherApi();
       if (!result.configured) {
-        setMessage(text.unconfigured);
+        setMessage(t("Bridge signing is not configured on this site. Contact the site owner."));
         return;
       }
       const devices = result.devices ?? [];
       const pc = choosePC(devices, preferredPC());
       if (pc) {
-        setMessage(text.paired.replace('{name}', () => pc.name));
+        setMessage(t("PC “{0}” is paired with your account. Confirm the launch on your Windows PC after selecting a server.", pc.name));
       } else if (devices.some(device => !device.needsPairing)) {
-        setMessage(text.choose);
+        setMessage(t("Select your PC in Bridge settings."));
       } else {
-        setMessage(text.setup);
+        setMessage(t("Run the installer and pair your PC with your Reborn account."));
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : text.failed);
+      setMessage(error instanceof Error ? tMessage(error.message) : t("The check failed. Please try again."));
     } finally {
       setChecking(false);
     }
   }
 
-  return <section className="panel overflow-hidden" id="bridge-setup" aria-labelledby="bridge-quick-start" lang={locale === 'sr' ? 'sr-Latn' : 'en'}>
+  return <section className="panel overflow-hidden" id="bridge-setup" aria-labelledby="bridge-quick-start">
     <header className="panel-head flex flex-wrap items-center justify-between gap-2 px-4 py-3">
       <h2 className="font-display" id="bridge-quick-start">WINDOWS PHANTOM BRIDGE</h2>
       <div className="flex flex-wrap items-center gap-2">
         <span className="border border-line px-2 py-0.5 text-[10px] uppercase text-dim">BF4 · DIRECT JOIN</span>
-        <div className="flex gap-1" role="group" aria-label={text.languageLabel}>
-          {(['en', 'sr'] as const).map(option => <button key={option} type="button" data-language={option}
-            className={`btn ${locale === option ? 'btn-accent' : ''}`} aria-pressed={locale === option}
-            disabled={checking} onClick={() => { setLocale(option); setMessage(''); }}>
-            {option === 'en' ? 'English' : 'Srpski'}
-          </button>)}
-        </div>
       </div>
     </header>
     <div className="space-y-4 p-4">
-      <p className="text-sm text-dim">{text.intro}</p>
+      <p className="text-sm text-dim">{t("Join BF4 servers directly from Reborn. Run the installer once and pair your PC. Installation uses your Windows account and requires no administrator access.")}</p>
       <div className="grid gap-3 md:grid-cols-2">
         <div className="border border-line bg-black/35 p-3.5">
-          <h3 className="font-display text-xs uppercase tracking-wider text-accent">{text.downloadStep}</h3>
-          <p className="mt-1 font-display text-base font-bold uppercase text-ink">{text.downloadTitle}</p>
-          <p className="mt-1 text-xs text-dim">{text.downloadDescription}</p>
+          <h3 className="font-display text-xs uppercase tracking-wider text-accent">{t("Step 1 · Download")}</h3>
+          <p className="mt-1 font-display text-base font-bold uppercase text-ink">{t("Download RebornBridge.exe")}</p>
+          <p className="mt-1 text-xs text-dim">{t("Standalone Go helper for Windows 10/11 (64-bit). Requires an installed copy of Battlefield 4.")}</p>
         </div>
         <div className="border border-line bg-black/35 p-3.5">
-          <h3 className="font-display text-xs uppercase tracking-wider text-accent">{text.pairingStep}</h3>
-          <p className="mt-1 font-display text-base font-bold uppercase text-ink">{text.pairingTitle}</p>
-          <p className="mt-1 text-xs text-dim">{text.pairingDescription}</p>
+          <h3 className="font-display text-xs uppercase tracking-wider text-accent">{t("Step 2 · Connect your PC")}</h3>
+          <p className="mt-1 font-display text-base font-bold uppercase text-ink">{t("Run and pair your PC")}</p>
+          <p className="mt-1 text-xs text-dim">{t("Bridge registers Reborn links, finds BF4 and opens pairing on the site. If the game is not found, select bf4.exe. After pairing, choose a server and confirm the join on Windows.")}</p>
         </div>
       </div>
-      {!supported && <p className="text-sm text-dim">{text.unsupported}</p>}
+      {!supported && <p className="text-sm text-dim">{t("Direct joining is currently available for BF4. You can browse BF1 and BF6 on the site.")}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
         <div className="flex flex-wrap items-center gap-2">
-          <a href={downloadUrl} download className="btn btn-accent">{text.download}</a>
+          <a href={downloadUrl} download className="btn btn-accent">{t("Download Windows Bridge")}</a>
           <button type="button" onClick={() => void checkPairing()} disabled={checking || !supported} className="btn">
-            {checking ? text.checking : text.check}
+            {checking ? t("Checking pairing…") : t("Check PC pairing")}
           </button>
-          <a href="/bf4/launcher" className="btn">{text.settings}</a>
-          <a href={`/${defaultGame}/servers`} className="btn">{text.servers}</a>
+          <a href="/bf4/launcher" className="btn">{t("Settings and repair")}</a>
+          <a href={`/${defaultGame}/servers`} className="btn">{t("Browse servers")}</a>
         </div>
         <span className="text-[11px] text-dim">Windows 10 / 11</span>
       </div>
-      <p className="text-xs text-dim">{text.explanation}</p>
+      <p className="text-xs text-dim">{t("This check confirms account pairing. Bridge availability on this PC is checked when launching the game.")}</p>
       <p role="status" aria-live="polite" aria-atomic="true" className="text-sm">{message}</p>
     </div>
   </section>;

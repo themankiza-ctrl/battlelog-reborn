@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { Search, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useLocation } from 'wouter';
@@ -51,7 +52,7 @@ export function SearchPanel({ initialGame, labelId, onClose }: { initialGame: Ga
   const direct = (section: string) => `/${game}${section ? '/' + section : ''}`;
   const pages = [
     ...NAV.filter(item => !item.section || GAMES[game].sections.includes(item.section))
-      .map(item => ({ href: direct(item.section), label: item.label, description: `Page · ${tag}`, keywords: PAGE_KEYWORDS[item.section] })),
+      .map(item => ({ href: direct(item.section), label: t(item.label), description: t("Page · {0}", tag), keywords: PAGE_KEYWORDS[item.section] })),
   ];
   const results: Result[] = [];
   if ((!category || category === 'page') && query) {
@@ -65,23 +66,23 @@ export function SearchPanel({ initialGame, labelId, onClose }: { initialGame: Ga
         .slice(0, 4).map(row => ({
           href: direct('servers/' + encodeURIComponent(row.id)),
           label: row.name,
-          description: [tag, 'Server', row.map, page?.feed?.state === 'stale' && 'Cached'].filter(Boolean).join(' · '),
+          description: [tag, t("Server"), row.map, page?.feed?.state === 'stale' && t("Cached")].filter(Boolean).join(' · '),
         })));
     }
   }
   if (wantsWeapon && query.length >= 2) {
     results.push(...(weapons.data?.weapons ?? []).filter(w => paletteMatch(w.name, query)).slice(0, 4)
-      .map(w => ({ href: direct('weapons/' + encodeURIComponent(w.id)), label: w.name, description: `Weapon · ${tag}` })));
+      .map(w => ({ href: direct('weapons/' + encodeURIComponent(w.id)), label: w.name, description: t("Weapon · {0}", tag) })));
   }
   if (wantsServer) {
     const recent = readRecentServers(game).filter(s => !query || paletteMatch(s.name, query));
     results.push(...recent.filter(s => !results.some(item => item.href === direct('servers/' + encodeURIComponent(s.id))))
       .slice(0, query ? 2 : 3)
-      .map(s => ({ href: direct('servers/' + encodeURIComponent(s.id)), label: s.name, description: `Recently viewed · ${tag}` })));
-    if (query) results.push({ href: serverSearchUrl(game, query, mapCode), label: `Search servers for “${query}”`, description: `Server browser · ${tag}` });
+      .map(s => ({ href: direct('servers/' + encodeURIComponent(s.id)), label: s.name, description: t("Recently viewed · {0}", tag) })));
+    if (query) results.push({ href: serverSearchUrl(game, query, mapCode), label: t("Search servers for “{0}”", query), description: t("Server browser · {0}", tag) });
   }
   if (query && query.length <= 40 && !query.includes('/') && (!category || category === 'soldier')) {
-    results.push({ href: direct('soldier/' + encodeURIComponent(query)), label: `Find soldier “${query}”`, description: `Exact name · ${tag}` });
+    results.push({ href: direct('soldier/' + encodeURIComponent(query)), label: t("Find soldier “{0}”", query), description: t("Exact name · {0}", tag) });
   }
   if (!query && !category) {
     results.push(...pages.filter(r => /(\/servers|\/soldier|\/weapons|\/loadout-lab|\/launch-doctor|\/settings|\/second-screen)$/.test(r.href)));
@@ -114,24 +115,24 @@ export function SearchPanel({ initialGame, labelId, onClose }: { initialGame: Ga
   return <>
     <div className="flex items-center gap-2 border-b border-line px-3 py-2 sm:px-4">
       <Search className="size-4 shrink-0 text-accent" aria-hidden="true" />
-      <h2 id={labelId} className="sr-only">Search Reborn</h2>
+      <h2 id={labelId} className="sr-only">{t("Search Reborn")}</h2>
       <input ref={input} role="combobox" aria-expanded={true} aria-controls={listId} aria-autocomplete="list"
-        aria-label="Search servers, soldiers, weapons and pages" aria-activedescendant={selected >= 0 ? listId + '-' + selected : undefined}
-        autoComplete="off" placeholder="Search servers, soldiers, weapons…" value={raw} maxLength={100}
+        aria-label={t("Search servers, soldiers, weapons and pages")} aria-activedescendant={selected >= 0 ? listId + '-' + selected : undefined}
+        autoComplete="off" placeholder={t("Search servers, soldiers, weapons…")} value={raw} maxLength={100}
         className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-dim"
         onChange={event => { setRaw(event.target.value); setActiveIndex(0); }} onKeyDown={onKeyDown} />
-      <button type="button" className="btn px-2" aria-label="Close search" onClick={onClose}><X className="size-4" /></button>
+      <button type="button" className="btn px-2" aria-label={t("Close search")} onClick={onClose}><X className="size-4" /></button>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 text-xs text-dim sm:px-4">
-      <label className="flex items-center gap-2">Game<select className="bl-input" value={game} onChange={event => {
+      <label className="flex items-center gap-2">{t("Game")}<select className="bl-input" value={game} onChange={event => {
         setScope(event.target.value as Game);
         setRaw(value => value.replace(/^\s*(bf4|bf1|bf6)(?:\s+|$)/i, ''));
         setActiveIndex(0);
         input.current?.focus();
       }}>{GAME_IDS.map(id => <option value={id} key={id}>{GAMES[id].short}</option>)}</select></label>
-      <span className="hidden sm:inline">Try “BF4 Locker” or “soldier exact-name”</span>
+      <span className="hidden sm:inline">{t("Try “BF4 Locker” or “soldier exact-name”")}</span>
     </div>
-    <div id={listId} role="listbox" aria-label="Search results" className="max-h-[48dvh] overflow-y-auto py-1">
+    <div id={listId} role="listbox" aria-label={t("Search results")} className="max-h-[48dvh] overflow-y-auto py-1">
       {results.map((result, index) => <div
         key={result.href} id={listId + '-' + index} role="option" aria-selected={index === selected}
         className={cn('cursor-pointer break-words border-l-2 px-3 py-2 sm:px-4', index === selected ? 'border-accent bg-hover text-hoverink' : 'border-transparent')}
@@ -141,7 +142,7 @@ export function SearchPanel({ initialGame, labelId, onClose }: { initialGame: Ga
       </div>)}
     </div>
     <div className="border-t border-line px-3 py-2 text-xs text-dim sm:px-4" role="status">
-      {waiting ? 'Searching…' : serverResults.isError && lookup ? 'Live server search unavailable. Open the server browser to retry.' : results.length ? '↑ ↓ Select · Enter Open · Esc Close' : 'No matches. Try another name.'}
+      {waiting ? t("Searching…") : serverResults.isError && lookup ? t("Live server search unavailable. Open the server browser to retry.") : results.length ? t("↑ ↓ Select · Enter Open · Esc Close") : t("No matches. Try another name.")}
     </div>
   </>;
 }

@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { Link } from "wouter";
 import type { Scoreboard as SB } from "../../api/routes/servers";
 import type { Game } from "../lib/games";
@@ -58,28 +59,28 @@ export function ScoreboardTables({ game, board, compact }: { game: Game; board: 
   const lookups = game === "bf4";
   return (
     <div className={cn("grid gap-px", teams.length > 1 && !compact ? "lg:grid-cols-2" : "")}>
-      {teams.map((t, ti) => (
-        <div key={t.id} className="min-w-0">
+      {teams.map((team, ti) => (
+        <div key={team.id} className="min-w-0">
           <div className="panel-head flex h-8 items-center justify-between px-3">
-            <span style={{ color: t.id === "0" ? undefined : teamColor(ti) }}>
-              {t.name} <span className="text-dim">· {t.players.length}</span>
+            <span style={{ color: team.id === "0" ? undefined : teamColor(ti) }}>
+              {team.name} <span className="text-dim">· {team.players.length}</span>
             </span>
-            {t.tickets != null && <span className="tabnum">{fmt(t.tickets)} tickets</span>}
+            {team.tickets != null && <span className="tabnum">{t("{0} tickets", fmt(team.tickets))}</span>}
           </div>
           <table className="w-full text-[13px]">
             <thead>
               <tr className="text-left text-[10px] uppercase text-dim font-display">
                 <th className="w-8 px-2 py-1.5">#</th>
-                <th className="py-1.5">Soldier</th>
+                <th className="py-1.5">{t("Soldier")}</th>
                 {hasScore && <th className="px-2 py-1.5 text-right">K</th>}
                 {hasScore && <th className="px-2 py-1.5 text-right">D</th>}
-                {hasScore && <th className="px-2 py-1.5 text-right">Score</th>}
-                {!hasScore && <th className="px-2 py-1.5 text-right">Ping</th>}
-                {lookups && <th scope="col" className="w-px"><span className="sr-only">Player lookups</span></th>}
+                {hasScore && <th className="px-2 py-1.5 text-right">{t("Score")}</th>}
+                {!hasScore && <th className="px-2 py-1.5 text-right">{t("Ping")}</th>}
+                {lookups && <th scope="col" className="w-px"><span className="sr-only">{t("Player lookups")}</span></th>}
               </tr>
             </thead>
             <tbody>
-              {t.players.map((p, i) => (
+              {team.players.map((p, i) => (
                 <tr key={p.personaId ?? `${p.name}-${i}`} className="bl-row">
                   <td className="px-2 py-1 text-dim tabnum">{i + 1}</td>
                   <td className="py-1">
@@ -98,10 +99,10 @@ export function ScoreboardTables({ game, board, compact }: { game: Game; board: 
                   {lookups && <td className="px-1 py-1"><PlayerLookups name={p.name} personaId={p.personaId} roster /></td>}
                 </tr>
               ))}
-              {!t.players.length && (
+              {!team.players.length && (
                 <tr>
                   <td colSpan={2 + (hasScore ? 3 : 1) + Number(lookups)} className="px-3 py-4 text-center text-xs text-dim">
-                    No players
+                    {t("No players")}
                   </td>
                 </tr>
               )}

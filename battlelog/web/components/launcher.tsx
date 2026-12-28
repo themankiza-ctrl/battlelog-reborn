@@ -1,3 +1,4 @@
+import { t, tMessage } from '../lib/i18n';
 import { Link } from 'wouter';
 import { useEffect, useRef, useState } from 'react';
 import { Monitor, Play, Radio, ChevronDown, ChevronUp } from 'lucide-react';
@@ -63,17 +64,17 @@ export function Launcher() {
   const stage = launchStage(phase);
   const tracked = status && phase !== 'idle';
   const error = ['error', 'unavailable', 'expired'].includes(phase);
-  const title = tracked ? status.serverName || 'Battlefield 4 · server join'
-    : steamGame === game ? 'Launch requested through Steam'
-    : `Battlefield ${game === 'bf4' ? '4' : game === 'bf1' ? '1' : '6'} · ready when you are`;
-  const message = tracked ? status.message
-    : steamGame === game ? 'Check Steam and the game window. Game start is not confirmed.'
-    : status ? 'Select a server to begin. Join Bridge is connected.'
-    : 'Browse servers or set up your PC for BF4 Quick Join.';
-  const badge = status?.queue ? `Queue #${status.queue}` : tracked ? phase : '';
+  const title = tracked ? status.serverName || t("Battlefield 4 · server join")
+    : steamGame === game ? t("Launch requested through Steam")
+    : t("Battlefield {0} · ready when you are", game === 'bf4' ? '4' : game === 'bf1' ? '1' : '6');
+  const message = tracked ? tMessage(status.message)
+    : steamGame === game ? t("Check Steam and the game window. Game start is not confirmed.")
+    : status ? t("Select a server to begin. Join Bridge is connected.")
+    : t("Browse servers or set up your PC for BF4 Quick Join.");
+  const badge = status?.queue ? t("Queue #{0}", status.queue) : tracked ? t(phase) : '';
 
   return <section ref={dock} className={`game-dock ${error ? 'game-dock-error' : ''}`} data-reborn-launch-dock data-expanded={expanded}
-    aria-label="Game launch panel"
+    aria-label={t("Game launch panel")}
     onPointerMove={() => { if (expanded) scheduleCollapse(); }}
     onBlur={event => { if (expanded && !event.currentTarget.contains(event.relatedTarget)) scheduleCollapse(); }}
     onKeyDown={event => {
@@ -86,36 +87,36 @@ export function Launcher() {
       onPointerEnter={event => { if (event.pointerType === 'mouse' && !expanded) open(); }}
       onClick={() => expanded ? close() : open()}>
       {expanded ? <ChevronDown size={15}/> : <ChevronUp size={15}/>}
-      <span>Launcher</span>
+      <span>{t("Launcher")}</span>
       {badge && <span className="dock-handle-status">{badge}</span>}
     </button>
     <div id="reborn-dock-content" className="dock-content" hidden={!expanded}>
-      <div className="dock-track" aria-label={`Launch stage: ${phase}`}><span style={{ width: `${stage * 25}%` }}/></div>
+      <div className="dock-track" aria-label={t("Launch stage: {0}", t(phase))}><span style={{ width: `${stage * 25}%` }}/></div>
       <div className="dock-main">
         <div className="dock-icon"><Monitor size={24}/></div>
         <div className="dock-status">
           <div className="dock-eyebrow"><span className={status ? 'dock-dot connected' : 'dock-dot'}/>
-            {tracked ? 'BF4 · Last Battlelog report' : status ? `Bridge ${status.bridge}` : 'PC COMPANION'}
-            {status?.queue ? ` · QUEUE #${status.queue}` : ''}
+            {tracked ? t("BF4 · Last Battlelog report") : status ? t("Bridge {0}", status.bridge) : t("PC COMPANION")}
+            {status?.queue ? t(" · QUEUE #{0}", status.queue) : ''}
           </div>
           <strong>{title}</strong>
           <p role="status">{message}</p>
         </div>
         <div className="dock-actions">
-          <Link className="btn btn-accent" to={`/${game}/servers`} onClick={close}><Play size={13}/> Play</Link>
-          <a className="btn" href={`/${game}/second-screen`} target="_blank" rel="noopener noreferrer"><Radio size={14}/> Second screen</a>
+          <Link className="btn btn-accent" to={`/${game}/servers`} onClick={close}><Play size={13}/>{" "}{t("Play")}</Link>
+          <a className="btn" href={`/${game}/second-screen`} target="_blank" rel="noopener noreferrer"><Radio size={14}/>{" "}{t("Second screen")}</a>
           <button type="button" className="btn dock-more" onClick={() => setHelp(value => !value)}
-            aria-expanded={help} aria-controls="dock-help"><ChevronUp size={16}/><span className="sr-only">Launch options</span></button>
+            aria-expanded={help} aria-controls="dock-help"><ChevronUp size={16}/><span className="sr-only">{t("Launch options")}</span></button>
         </div>
       </div>
       {help && <div id="dock-help" className="dock-help">
-        <strong className="font-display uppercase">Game manager</strong>
+        <strong className="font-display uppercase">{t("Game manager")}</strong>
         <div className="mt-3 flex flex-wrap gap-2">
-          <a className="btn" href={`steam://run/${apps[game]}`} onClick={() => { setSteamGame(game); setHelp(false); }}>Launch {game.toUpperCase()} via Steam</a>
-          <Link className="btn" to="/bf4/launcher" onClick={close}>Quick Join settings</Link>
+          <a className="btn" href={`steam://run/${apps[game]}`} onClick={() => { setSteamGame(game); setHelp(false); }}>{t("Launch {0} via Steam", game.toUpperCase())}</a>
+          <Link className="btn" to="/bf4/launcher" onClick={close}>{t("Quick Join settings")}</Link>
         </div>
       </div>}
     </div>
-    <span className="sr-only" role="status">{!expanded && tracked ? [badge, status.message].filter(Boolean).join('. ') : ''}</span>
+    <span className="sr-only" role="status">{!expanded && tracked ? [badge, message].filter(Boolean).join('. ') : ''}</span>
   </section>;
 }

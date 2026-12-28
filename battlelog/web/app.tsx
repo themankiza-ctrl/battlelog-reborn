@@ -1,3 +1,4 @@
+import { t } from './lib/i18n';
 import { lazy, Suspense } from "react";
 import { Loader } from "./components/bits";
 import { Redirect, Route, Switch, useParams, useLocation } from "wouter";
@@ -73,7 +74,7 @@ function App() {
     <Provider>
       <Layout>
         <PageBoundary key={location} game={isGame(game) ? game : storedGame()}>
-        <Suspense fallback={<Loader label="Loading page" />}>
+        <Suspense fallback={<Loader label={t("Loading page")} />}>
         <Switch>
           <Route path="/">{() => <Redirect to={`/${storedGame()}`} replace />}</Route>
           <Route path="/:game" component={GameRoutes} />

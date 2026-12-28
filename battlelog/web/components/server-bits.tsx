@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import type { ServerRow } from "../../api/lib/normalize";
 import { BF4_EXPANSIONS } from "../../api/lib/bf4meta";
 import { flagUrl, fmt } from "../lib/format";
@@ -56,12 +57,12 @@ export function ExpansionTags({ masks }: { masks: number[] }) {
 }
 
 export function serverType(s: ServerRow): { label: string; icon: string } {
-  if (s.isPlaceholder) return { label: "Details unavailable", icon: "" };
-  if (s.game === "bf6" && s.typeKnown === false) return { label: "Portal server", icon: "" };
-  if (s.official) return { label: "Official", icon: "/bl/icon-rank-official.png" };
-  if (s.password) return { label: "Private", icon: "/bl/icon-rank-private.png" };
-  if (s.ranked) return { label: "Ranked", icon: "/bl/icon-rank-ranked.png" };
-  return { label: "Unranked", icon: "/bl/icon-rank-unranked.png" };
+  if (s.isPlaceholder) return { label: t("Details unavailable"), icon: "" };
+  if (s.game === "bf6" && s.typeKnown === false) return { label: t("Portal server"), icon: "" };
+  if (s.official) return { label: t("Official"), icon: "/bl/icon-rank-official.png" };
+  if (s.password) return { label: t("Private"), icon: "/bl/icon-rank-private.png" };
+  if (s.ranked) return { label: t("Ranked"), icon: "/bl/icon-rank-ranked.png" };
+  return { label: t("Unranked"), icon: "/bl/icon-rank-unranked.png" };
 }
 
 export function TypeIcon({ s }: { s: ServerRow }) {
