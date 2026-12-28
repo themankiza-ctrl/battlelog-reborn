@@ -7,7 +7,7 @@ import { cn } from "../lib/utils";
 import { RankBadge } from "./rank-badge";
 import { PlayerLookups } from "./player-lookups";
 
-const TEAM_COLORS = ["var(--bl-blue)", "var(--bl-red)", "var(--bl-gold)", "#7bc043"];
+const TEAM_COLORS = ["var(--bl-blue)", "var(--bl-red)", "var(--bl-gold)", "var(--bl-good)"];
 
 export function teamColor(i: number) {
   return TEAM_COLORS[i % TEAM_COLORS.length];
@@ -83,7 +83,7 @@ export function ScoreboardTables({ game, board, compact }: { game: Game; board: 
               {team.players.map((p, i) => (
                 <tr key={p.personaId ?? `${p.name}-${i}`} className="bl-row">
                   <td className="px-2 py-1 text-dim tabnum">{i + 1}</td>
-                  <td className="py-1">
+                  <td className="w-full max-w-0 py-1">
                     <Link to={`/${game}/soldier/${encodeURIComponent(p.name)}`} aria-label={p.name} className="flex min-w-0 items-center gap-2">
                       <RankBadge game={game} rank={p.rank} size={22} />
                       <span className="truncate">

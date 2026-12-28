@@ -56,10 +56,12 @@ export function PlayerLookups({ name, personaId, roster = false }: Props) {
         event.stopPropagation();
         event.currentTarget.open = false;
         summary.current?.focus();
+      }} onBlur={event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
       }}>
-        <summary ref={summary} aria-label={roster ? t("Look up {0}", name) : t("More player lookups")}
+        <summary ref={summary} aria-label={roster ? t("Look up {0}", name) : t("More player lookups")} title={roster ? t("Look up {0}", name) : undefined}
           className="btn cursor-pointer list-none whitespace-nowrap px-2 py-1 text-xs [&::-webkit-details-marker]:hidden">
-          {roster ? <><MoreHorizontal className="size-4 sm:hidden" aria-hidden="true" /><span className="hidden sm:inline">{t("Look up")}</span><ExternalLink className="hidden size-3 sm:block" aria-hidden="true" /></> : t("More lookups")}
+          {roster ? <><MoreHorizontal className="size-4 sm:hidden lg:block 2xl:hidden" aria-hidden="true" /><span className="hidden sm:inline lg:hidden 2xl:inline">{t("Look up")}</span><ExternalLink className="hidden size-3 sm:block lg:hidden 2xl:block" aria-hidden="true" /></> : t("More lookups")}
         </summary>
         {open && <div style={{ left: menuOffset }} className="absolute top-full z-30 mt-1 w-44 max-w-[75vw] border border-line bg-panel2 p-1 text-left shadow-lg">
           {providers.map(({ label, href }) => <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 px-2 py-2 text-xs hover:bg-hover hover:text-hoverink">

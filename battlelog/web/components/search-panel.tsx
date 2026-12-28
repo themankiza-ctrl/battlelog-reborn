@@ -116,7 +116,7 @@ export function SearchPanel({ initialGame, labelId, onClose }: { initialGame: Ga
     <div className="flex items-center gap-2 border-b border-line px-3 py-2 sm:px-4">
       <Search className="size-4 shrink-0 text-accent" aria-hidden="true" />
       <h2 id={labelId} className="sr-only">{t("Search Reborn")}</h2>
-      <input ref={input} role="combobox" aria-expanded={true} aria-controls={listId} aria-autocomplete="list"
+      <input ref={input} role="combobox" aria-expanded={results.length > 0} aria-controls={listId} aria-autocomplete="list"
         aria-label={t("Search servers, soldiers, weapons and pages")} aria-activedescendant={selected >= 0 ? listId + '-' + selected : undefined}
         autoComplete="off" placeholder={t("Search servers, soldiers, weapons…")} value={raw} maxLength={100}
         className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-dim"
