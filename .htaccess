@@ -14,7 +14,7 @@ RewriteRule ^(?:db|battlelog|drizzle|bridge|launcher/windows)(?:/|$) - [F,L,NC]
 RewriteRule ^data/.*\.(?:db|sqlite)[^/]*(?:/|$) - [F,L,NC]
 
 <IfModule mod_headers.c>
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.battlelog.com https://cdn.gametools.network https://www.gravatar.com https://secure.gravatar.com https://eaassets-a.akamaihd.net https://eaavatar-a.akamaihd.net https://avatars.steamstatic.com; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.battlelog.com https://cdn.gametools.network https://www.gravatar.com https://secure.gravatar.com https://eaassets-a.akamaihd.net https://eaavatar-a.akamaihd.net https://avatars.steamstatic.com; font-src 'self' data:; connect-src 'self' blob: data:; frame-src 'self' bfreborn: reborn:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
 Header always set Strict-Transport-Security "max-age=86400" env=HTTPS
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), display-capture=(self)"
 Header always set X-Content-Type-Options "nosniff"
