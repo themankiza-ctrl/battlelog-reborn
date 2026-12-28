@@ -16,7 +16,7 @@ function compile(source, name, replacements={}) {
   writeFileSync(file,transpileModule(text,{compilerOptions:{module:ModuleKind.ESNext,target:ScriptTarget.ES2022}}).outputText);
   return pathToFileURL(file).href;
 }
-const schema=await import(compile('battlelog/api/database/schema.ts','schema'));
+const schema=await import(compile('db/schema.ts','schema'));
 const {soldierStandings,rankingOrder,rankingWhere}=await import(compile('battlelog/api/lib/rankings.ts','rankings',{'"../database/schema"':'"./schema.mjs"'}));
 const ranks=await import(compile('battlelog/web/lib/ranks.ts','ranks'));
 const {rankJourney,nextMilestone}=await import(compile('battlelog/web/lib/soldier.ts','soldier',{'"./ranks"':'"./ranks.mjs"'}));

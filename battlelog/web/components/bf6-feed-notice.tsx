@@ -26,6 +26,7 @@ export function BF6FeedNotice({ feed, fetching, automatic, paused, onAutomaticCh
       {fetching && <span> · updating…</span>}
       {feed?.fetchedAt != null && <span> · received {new Date(feed.fetchedAt).toLocaleString()}</span>}
       {feed?.message && <p className="mt-1">{feed.message}</p>}
+      {feed?.retryAt != null && feed.errorCode && <p className="mt-1">{feed.circuitOpen ? "Feed circuit cooldown active · " : ""}next retry after {new Date(feed.retryAt).toLocaleTimeString()}</p>}
       {automatic && paused && feed && <p className="mt-1">{feed.errorCode === "ACCESS_DENIED" ? "Automatic refresh is paused while the provider denies access." : "Automatic refresh is paused until a successful manual refresh."}</p>}
     </div>
     <p className="mt-2 text-[11px] text-dim">Up to 250 reported servers. Player counts may be delayed upstream. Region is shown because this feed cannot measure your PC’s ping.</p>
