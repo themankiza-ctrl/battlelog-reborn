@@ -50,12 +50,12 @@ export function BridgeQuickStart({
     <div className="space-y-4 p-4">
       <p className="text-sm text-dim">{t("Join BF4 servers directly from Reborn. Run the installer once and pair your PC. Installation uses your Windows account and requires no administrator access.")}</p>
       <div className="grid gap-3 md:grid-cols-2">
-        <div className="border border-line bg-black/35 p-3.5">
+        <div className="border border-line well p-3.5">
           <h3 className="font-display text-xs uppercase tracking-wider text-accent">{t("Step 1 · Download")}</h3>
           <p className="mt-1 font-display text-base font-bold uppercase text-ink">{t("Download RebornBridge.exe")}</p>
           <p className="mt-1 text-xs text-dim">{t("Standalone Go helper for Windows 10/11 (64-bit). Requires an installed copy of Battlefield 4.")}</p>
         </div>
-        <div className="border border-line bg-black/35 p-3.5">
+        <div className="border border-line well p-3.5">
           <h3 className="font-display text-xs uppercase tracking-wider text-accent">{t("Step 2 · Connect your PC")}</h3>
           <p className="mt-1 font-display text-base font-bold uppercase text-ink">{t("Run and pair your PC")}</p>
           <p className="mt-1 text-xs text-dim">{t("Bridge registers Reborn links, finds BF4 and opens pairing on the site. If the game is not found, select bf4.exe. After pairing, choose a server and confirm the join on Windows.")}</p>

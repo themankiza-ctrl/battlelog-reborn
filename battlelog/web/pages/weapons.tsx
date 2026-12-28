@@ -149,7 +149,7 @@ export default function Weapons() {
           <div className="mx-auto flex max-w-[1240px] items-center gap-2 overflow-x-auto px-4 py-2">
             <span className="stat-label shrink-0">{t("Compare")}</span>
             {compare.ids.map((id) => (
-              <button key={id} type="button" onClick={() => compare.toggle(id)} className="chip flex shrink-0 items-center gap-1 normal-case text-white">
+              <button key={id} type="button" onClick={() => compare.toggle(id)} className="chip flex shrink-0 items-center gap-1 normal-case">
                 {byId.get(id)?.name ?? id} <X className="size-3" />
               </button>
             ))}
@@ -205,7 +205,7 @@ function GroupRow({ g, selected, onToggle, full }: { g: WeaponGroup; selected: s
         disabled={!selected.includes(w.id) && full}
         onClick={() => onToggle(w.id)}
         title={selected.includes(w.id) ? t("Remove from compare") : t("Add to compare")}
-        className={cn("flex size-7 items-center justify-center justify-self-end border", selected.includes(w.id) ? "border-accent bg-accent text-black" : "border-line text-dim hover:text-current disabled:opacity-30")}
+        className={cn("flex size-7 items-center justify-center justify-self-end border", selected.includes(w.id) ? "border-accent bg-accent text-onaccent" : "border-line text-dim hover:text-current disabled:opacity-30")}
       >
         {selected.includes(w.id) ? <Check className="size-4" /> : <Plus className="size-4" />}
       </button>

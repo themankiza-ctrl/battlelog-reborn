@@ -163,7 +163,7 @@ export function CommunitySidebar() {
    <details className="mt-4"><summary className="text-xs">{t("Account security")}</summary><div className="mt-3"><AccountForm signedIn /></div></details>
    <button className="block text-xs mt-4" disabled={busy} onClick={async()=>{setBusy(true);try{await accountRequest({action:'logout'});setSelected(null);setOlder([]);setDraft('');cache.removeQueries({queryKey:['chat']});await cache.resetQueries();}catch(e){setError(tMessage((e as Error).message));}finally{setBusy(false);}}}>{t("Sign out of Reborn")}</button>
    </>}
-   {(error || state.isError) && <p role="alert" className="text-sm text-orange-300 mt-3">{error}</p>}
+   {(error || state.isError) && <p role="alert" className="text-sm text-warn mt-3">{error}</p>}
    </div>
   </aside>}
  </>;

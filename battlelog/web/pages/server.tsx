@@ -31,7 +31,7 @@ export default function ServerPage() {
 
   return (
     <div className="reveal space-y-4">
-      <Link to={`/${game}/servers`} className="inline-flex items-center gap-1 font-display text-xs uppercase text-dim hover:text-ink">
+      <Link to={`/${game}/servers`} className="on-photo inline-flex items-center gap-1 font-display text-xs uppercase text-dim hover:text-ink">
         <ArrowLeft className="size-3.5" />{" "}{t("Server browser")}
       </Link>
       {d.feed && <div role="status" className="panel p-3 text-xs text-dim">
@@ -40,9 +40,9 @@ export default function ServerPage() {
         {d.feed.message && <p className="mt-1">{tMessage(d.feed.message)}</p>}
       </div>}
 
-      <div className="panel relative overflow-hidden">
+      <div className="panel relative overflow-hidden !bg-black">
         <Img src={s.image ?? s.thumb} alt={s.map} className="absolute inset-0 h-full w-full object-cover opacity-50" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/45" />
         <div className="relative flex flex-wrap items-end gap-6 p-5 text-white">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-xs text-white/70">
@@ -53,14 +53,14 @@ export default function ServerPage() {
             </div>
             <h1 className="mt-1 font-display text-2xl font-bold leading-tight sm:text-3xl">{s.name}</h1>
             <div className="mt-1 text-sm text-white/70">{subline(s)}</div>
-            {"owner" in d && d.owner ? <div className="mt-1 text-xs text-white/50">{t("Owner: {0}", String(d.owner))}</div> : null}
+            {"owner" in d && d.owner ? <div className="mt-1 text-xs text-white/70">{t("Owner: {0}", String(d.owner))}</div> : null}
           </div>
           <div className="text-right">
             <div className="font-display text-4xl font-bold tabnum">
               {serverCount(s, "players")}
-              <span className="text-white/50">/{serverCount(s, "maxPlayers")}</span>
+              <span className="text-white/70">/{serverCount(s, "maxPlayers")}</span>
             </div>
-            <div className="text-xs uppercase text-white/60 font-display">
+            <div className="text-xs uppercase text-white/70 font-display">
               {t("players{0}{1}", s.queue ? t(" · {0} in queue", s.queue) : "", s.spectators ? t(" · {0} spectating", s.spectators) : "")}
             </div>
           </div>

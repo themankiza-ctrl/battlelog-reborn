@@ -429,7 +429,7 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
           <div className="mt-1 flex items-center gap-1.5 text-xs">
             <Flag cc={row.country} />
             <span>{row.map}</span>
-            <span className="text-white/60">{row.mode}</span>
+            <span className="text-white/75">{row.mode}</span>
           </div>
         </div>
       </div>
@@ -474,7 +474,7 @@ function ServerSidebar({ game, s }: { game: Game; s: ServerRow }) {
           <ScoreboardTables game={game} board={board.data} compact />
         </div>
       )}
-      {game !== 'bf4' && <a href={battlelogUrl(row)} target="_blank" rel="noreferrer" className="flex items-center justify-end gap-1 pt-1 text-[11px] text-dim hover:text-ink">
+      {game !== 'bf4' && <a href={battlelogUrl(row)} target="_blank" rel="noreferrer" className="on-photo ms-auto flex w-fit items-center gap-1 text-[11px] text-dim hover:text-ink">
         {t("Open on {0}", row.source === "battlelog" ? "Battlelog" : t("gametools"))}{" "}<ExternalLink className="size-3" />
       </a>}
     </div>

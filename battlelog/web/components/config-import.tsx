@@ -94,7 +94,7 @@ export function ConfigImport() {
       setReference(null);
       setPage(1);
     }}>{t("Remove reference")}</button>}
-    {error && <p role="alert" className="text-sm text-orange-300">{error}</p>}
+    {error && <p role="alert" className="text-sm text-warn">{error}</p>}
     {imported && <>
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
         <input type="search" aria-label={t("Filter config settings")} className="bl-input min-w-0 flex-1"
@@ -134,7 +134,7 @@ export function ConfigImport() {
           <RotateCcw size={14}/>{" "}{t("Undo edits")}
         </button>
       </details>
-      {!withinLimit && <p role="alert" className="text-sm text-orange-300">{t("The edited file exceeds 256 KB.")}</p>}
+      {!withinLimit && <p role="alert" className="text-sm text-warn">{t("The edited file exceeds 256 KB.")}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn btn-accent" disabled={!withinLimit}
           onClick={() => downloadFile(imported.name, output)}><Download size={14}/>{" "}{t("Download configuration")}</button>

@@ -7,7 +7,7 @@ import { Empty, ErrorBox, Img, Loader, PageHeader, Panel, SourceNote, Stat } fro
 import { AssignmentPlanner } from "../components/assignment-planner";
 import { useCommunityState } from "../queries/community";
 import { PlayerLookups } from "../components/player-lookups";
-import { useGame } from "../components/provider";
+import { useGame, useInk } from "../components/provider";
 import { RankBadge } from "../components/rank-badge";
 import { SoldierWeaponGoals } from "../components/soldier-weapon-goals";
 import { ago, compact, duration, fmt, hours, pctf } from "../lib/format";
@@ -65,16 +65,16 @@ function SoldierSearch({ game }: { game: Game }) {
         </button>
       </form>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-dim">
-        {t("Try:")}
+        <span className="on-photo">{t("Try:")}</span>
         {EXAMPLES[game].map((n) => (
           <Link key={n} to={`/${game}/soldier/${n}`} className="chip">
             {n}
           </Link>
         ))}
-        <span className="ml-1">{t("Battlelog has no public player search, so partial names won’t match.")}</span>
+        <span className="on-photo">{t("Battlelog has no public player search, so partial names won’t match.")}</span>
       </div>
 
-      {leaders.data?.rows.length ? <section className="mt-6"><div className="mb-3 flex items-center gap-2 font-display text-lg uppercase"><Trophy className="size-4 text-accent" />{" "}{t("Community score leaders")}</div><div className="grid gap-3 md:grid-cols-3">{leaders.data.rows.map((r,i)=><Link key={r.id} to={`/${game}/soldier/${encodeURIComponent(r.name)}`} className="panel standing-card flex items-center gap-3 p-4"><span className="font-display text-2xl text-gold">#{i+1}</span><RankBadge game={game} rank={r.rank} score={r.score} img={r.rankImg} size={42} /><span className="min-w-0"><strong className="block truncate font-display">{r.name}</strong><span className="text-xs text-dim">{t("{0} score", compact(r.score))}</span></span></Link>)}</div><p className="mt-2 text-[11px] text-dim">{t("Recorded Reborn profiles only; not global rankings.")}</p></section> : null}
+      {leaders.data?.rows.length ? <section className="mt-6"><div className="on-photo mb-3 flex w-fit items-center gap-2 font-display text-lg uppercase"><Trophy className="size-4 text-accent" />{" "}{t("Community score leaders")}</div><div className="grid gap-3 md:grid-cols-3">{leaders.data.rows.map((r,i)=><Link key={r.id} to={`/${game}/soldier/${encodeURIComponent(r.name)}`} className="panel standing-card flex items-center gap-3 p-4"><span className="font-display text-2xl text-gold">#{i+1}</span><RankBadge game={game} rank={r.rank} score={r.score} img={r.rankImg} size={42} /><span className="min-w-0"><strong className="block truncate font-display">{r.name}</strong><span className="text-xs text-dim">{t("{0} score", compact(r.score))}</span></span></Link>)}</div><p className="mt-2 text-[11px] text-dim"><span className="on-photo">{t("Recorded Reborn profiles only; not global rankings.")}</span></p></section> : null}
 
       <Panel title={t("Recently recorded soldiers")} className="mt-6">
         {recent.isLoading ? (
@@ -122,6 +122,7 @@ function RankBlock({ p }: { p: Profile }) {
   const { reborn, progress, remaining, target, estimatedHours } = journey;
   const targetLabel = tMessage(target);
   const color = reborn?.tier.color ?? "var(--bl-accent)";
+  const ink = useInk();
   return (
     <section id="rank-progress" className="soldier-rank p-5" aria-label={t("Rank and progression")} style={{ borderColor: color }}>
       <div className="flex items-center justify-between gap-3">
@@ -131,7 +132,7 @@ function RankBlock({ p }: { p: Profile }) {
       <div className="my-4 flex items-center gap-5">
         <RankBadge game={p.game} rank={p.rank} score={p.score} img={p.rankImg} size={96} />
         <div>
-          <div className="font-display text-5xl font-bold leading-none tabnum" style={{ color }}>{reborn?.rank ?? p.rank ?? "—"}{reborn?.stars ? <span className="ml-2 text-xl">★{reborn.stars}</span> : null}</div>
+          <div className="font-display text-5xl font-bold leading-none tabnum" style={{ color: ink(color) }}>{reborn?.rank ?? p.rank ?? "—"}{reborn?.stars ? <span className="ml-2 text-xl">★{reborn.stars}</span> : null}</div>
           <div className="mt-2 font-display text-lg font-semibold">{reborn?.title ?? p.rankName ?? (p.rank === BF4_CAP && p.game === "bf4" ? t("Official rank cap reached") : t("Career progression"))}</div>
           {reborn && <div className="mt-1 text-xs text-dim">{t("Official BF4 rank: {0} · Reborn rank is portal-only", p.rank ?? "—")}</div>}
         </div>
@@ -142,7 +143,7 @@ function RankBlock({ p }: { p: Profile }) {
         <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-sm"><strong className="tabnum">{t("{0} score remaining", fmt(remaining))}</strong>{estimatedHours != null && <span className="text-xs text-dim">{t("~{0}h at lifetime SPM", fmt(estimatedHours, 1))}</span>}</div>
         <p className="mt-2 text-[11px] text-dim">{t("{0} / {1} score this step.", fmt(Math.min(journey.current!, journey.needed!)), fmt(journey.needed))}{" "}{estimatedHours != null ? t("Time is an estimate, not a live session forecast.") : ""}</p>
       </> : <p className="text-xs text-dim">{t("Next-rank progress is not supplied by this game's stats provider.")}</p>}
-      {reborn && <div className="mt-4 grid grid-cols-5 gap-1" aria-label={t("Reborn rank tiers")}>{TIERS.map((tier, i) => <span key={tier.name} title={t("{0}: ranks {1}–{2}", tier.name, 141+i*10, 150+i*10)} className="border border-line px-1 py-1.5 text-center text-[9px]" style={{ color: i === reborn.tierIndex ? tier.color : undefined, background: i === reborn.tierIndex ? `${tier.color}18` : undefined, borderColor: i === reborn.tierIndex ? tier.color : undefined }} aria-current={i === reborn.tierIndex ? "step" : undefined}>{tier.name}</span>)}</div>}
+      {reborn && <div className="mt-4 grid grid-cols-5 gap-1" aria-label={t("Reborn rank tiers")}>{TIERS.map((tier, i) => <span key={tier.name} title={t("{0}: ranks {1}–{2}", tier.name, 141+i*10, 150+i*10)} className="border border-line px-1 py-1.5 text-center text-[9px]" style={{ color: i === reborn.tierIndex ? ink(tier.color) : undefined, background: i === reborn.tierIndex ? `${tier.color}18` : undefined, borderColor: i === reborn.tierIndex ? tier.color : undefined }} aria-current={i === reborn.tierIndex ? "step" : undefined}>{tier.name}</span>)}</div>}
     </section>
   );
 }
@@ -151,14 +152,14 @@ const STANDING_LABELS: Record<string, string> = { score: t("Total score"), kills
 function CommunityStanding({ p, revision }: { p: Profile; revision: number }) {
   const q = useSoldierStanding(p.game, p.personaId, revision);
   return <section id="community-rankings" className="space-y-3 scroll-mt-28">
-    <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="flex items-center gap-2 font-display text-xl font-bold uppercase"><Trophy className="size-5 text-accent" />{" "}{t("Community standings")}</h2><p className="mt-1 text-xs text-dim">{t("Among {0} players recorded by Reborn. Not global Battlefield rankings.", GAMES[p.game].short)}</p></div><Link className="btn text-xs" to={`/${p.game}/leaderboards`}>{t("View leaderboards")}{" "}<ArrowUpRight className="size-3.5" /></Link></div>
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="on-photo flex w-fit items-center gap-2 font-display text-xl font-bold uppercase"><Trophy className="size-5 text-accent" />{" "}{t("Community standings")}</h2><p className="on-photo mt-1 w-fit text-xs text-dim">{t("Among {0} players recorded by Reborn. Not global Battlefield rankings.", GAMES[p.game].short)}</p></div><Link className="btn text-xs" to={`/${p.game}/leaderboards`}>{t("View leaderboards")}{" "}<ArrowUpRight className="size-3.5" /></Link></div>
     {q.isPending ? <div className="panel"><Loader label={t("Calculating community positions")} /></div> : q.isError ? <div className="panel p-4 text-sm text-dim">{t("Community positions are temporarily unavailable.")}{" "}<button className="underline" onClick={() => void q.refetch()}>{t("Retry rankings")}</button></div> : <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{q.data.metrics.map(m => {
         const href = `/${p.game}/leaderboards?metric=${m.metric}&offset=${m.offset}&highlight=${encodeURIComponent(p.personaId)}`;
         const content = <><div className="flex items-center justify-between"><span className="stat-label">{STANDING_LABELS[m.metric]}</span>{m.position != null && m.position <= 3 ? <Trophy className="size-4 text-gold" /> : <ArrowUpRight className="size-4 text-dim" />}</div><div className="mt-3 flex items-baseline gap-2"><strong className="font-display text-4xl tabnum text-accent">{m.position != null ? `#${fmt(m.position)}` : "—"}</strong>{m.total != null && <span className="text-xs text-dim">{t("of {0} eligible", fmt(m.total))}</span>}</div><p className="mt-2 text-xs text-dim">{m.position != null ? t("{0} · View highlighted position", m.metric === "kd" ? fmt(m.value, 2) : fmt(m.value)) : m.reason === "minimum-kills" ? t("{0} more kills to qualify", fmt(Math.max(0,500-p.kills))) : t("Not enough recorded data")}</p></>;
         return m.position != null ? <Link key={m.metric} to={href} className="panel standing-card block p-4">{content}</Link> : <div key={m.metric} className="panel p-4">{content}</div>;
       })}</div>
-      <p className="text-[11px] text-dim">{t("K/D and SPM require at least 500 kills. Equal values are ordered by soldier name. {0}", q.data.updatedAt ? t("Profile recorded {0}.", ago(q.data.updatedAt)) : "")}</p>
+      <p className="on-photo w-fit text-[11px] text-dim">{t("K/D and SPM require at least 500 kills. Equal values are ordered by soldier name. {0}", q.data.updatedAt ? t("Profile recorded {0}.", ago(q.data.updatedAt)) : "")}</p>
     </>}
   </section>;
 }

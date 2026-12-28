@@ -14,9 +14,9 @@ export function OneClickJoinButton({gameId, serverId}: {gameId: string; serverId
       onClick={() => void join.joinServer()}>
       {join.status === 'preparing' ? t("Preparing…") : join.status === 'error' ? t("Try again") : t("Join server")}
     </button>
-    {join.message && <p role="status" className="text-xs">{tMessage(join.message)}</p>}
-    {join.ticket && <button className="text-xs underline" onClick={() => openBridge(join.ticket!.protocolUri)}>{t("Open Bridge again")}</button>}
-    <a className="text-xs underline" href={'/bf4/launcher?server=' + encodeURIComponent(serverId)}
+    {join.message && <p role="status" className="on-photo w-fit text-xs">{tMessage(join.message)}</p>}
+    {join.ticket && <button className="on-photo text-xs underline" onClick={() => openBridge(join.ticket!.protocolUri)}>{t("Open Bridge again")}</button>}
+    <a className="on-photo text-xs underline" href={'/bf4/launcher?server=' + encodeURIComponent(serverId)}
       onClick={() => rememberServer(serverId)}>{t("Set up this PC")}</a>
   </div>;
 }
