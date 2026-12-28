@@ -5,7 +5,10 @@
 - Add the paired Go Windows helper at /downloads/RebornBridge.exe and account-protected /api/launcher/join-ticket with the existing signed BF4 game ID requests.
 - Add an on-demand 3D inspector to weapon pages with bundled Three.js, a labeled generic illustration and optional licensed GLB models, including Meshopt-compressed ones. OBJ/MTL models are no longer supported.
 - Load weapon lists from a small compressed index and fetch attachments and variants for one weapon at a time.
-- Serve theme artwork as WebP and Purista as WOFF2, and re-encode the background video from 1.38 MB to 152 KB. Phones, reduced-motion and data-saver visitors get the still image only.
+- Replace the commercial Purista font with the open-licensed Barlow Condensed, and the Battlelog, Battlefield 4 and expansion logos with plain text.
+- Replace the damaged BF4 and BF1 cover images on Home and in the game menu, and add an original site icon.
+- Show EA's fan-site notice in the footer.
+- Serve theme artwork as WebP, and re-encode the background video from 1.38 MB to 152 KB. Phones, reduced-motion and data-saver visitors get the still image only.
 - Load the Com Center and search panel separately from the main bundle, and keep React in its own long-cached file.
 - Replace both bridge preview pages with /bridge-preview.html, which shows the real panel in English or Serbian.
 

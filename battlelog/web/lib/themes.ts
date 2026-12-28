@@ -28,12 +28,9 @@ export interface Theme {
   image?: string;
   gradient?: string;
   tint?: string;
-  preview?: string;
-  logo?: string;
 }
 
 const BG = (f: string) => `/img/themes/bg/${f}.webp`;
-const PV = (id: number) => `/img/themes/preview/${id}.jpg`;
 
 const dark = (o: Partial<Theme> & Pick<Theme, "id" | "name" | "group">): Theme => ({
   accent: null,
@@ -110,22 +107,22 @@ export const THEMES: Theme[] = [
   bb("toxic", "Toxic Green", { bg: "#070d07", panel: "rgba(10,22,10,0.95)", panel2: "rgba(14,34,14,0.95)", accent: "#a6ff00", text: "#efffd6", muted: "#8fb060", border: "rgba(166,255,0,0.35)" }),
 
   // ── Community gallery (getbblog.com) ──────────────────────────────────────
-  dark({ id: "c-128808", name: "Black Shadow", group: "community", game: "BF4", credit: "T3RRORTOAST", desc: "A dark-black looking theme.", accent: "#ff9900", bg: "#070707", panel: "rgba(15,15,15,0.9)", panel2: "rgba(26,26,26,0.92)", image: BG("black-shadow"), preview: PV(128808) }),
-  dark({ id: "c-128805", name: "White Shadow", group: "community", game: "BF4", credit: "T3RRORTOAST", desc: "Clean white theme for BF4 Battlelog.", ...lightVals("#ffb800", "#5e5e5e"), image: BG("white-poly"), preview: PV(128805) }),
-  dark({ id: "c-128800", name: "Battlelog 2.0", group: "community", game: "BF4", credit: "T3RRORTOAST", desc: "A theme which is really unlike any other.", accent: "#4fb3ff", bg: "#16181a", panel: "rgba(22,24,26,0.88)", panel2: "rgba(28,31,33,0.92)", image: BG("runway"), preview: PV(128800) }),
-  dark({ id: "c-128621", name: "BF4 Clean Chocolate", group: "community", game: "BF4", credit: "BrainFooLong", desc: "Removes the glow and adds some sweetness.", accent: "#c89262", bg: "#1a0d07", panel: "rgba(40,20,10,0.86)", panel2: "rgba(119,53,25,0.85)", text: "#f3e3d3", dim: "#c0a088", line: "rgba(200,146,98,0.18)", image: BG("chocolate"), preview: PV(128621) }),
-  dark({ id: "c-139609", name: "Night Theme", group: "community", game: "BF4", credit: "DaniluK4000", desc: "Lite and night transparent theme.", accent: "#e8b04b", bg: "#151718", panel: "rgba(21,23,24,0.78)", panel2: "rgba(41,44,48,0.86)", image: BG("bf4-stats"), preview: PV(139609) }),
-  dark({ id: "c-150023", name: "X-Ray Dark Glass", group: "community", game: "BF4", credit: "IIDOGHUNTERII (jpfive)", desc: "Flat, dark glass theme with a clean interface.", accent: "#a9f590", bg: "#070707", panel: "rgba(7,7,7,0.72)", panel2: "rgba(20,20,20,0.8)", text: "#f2f2f2", dim: "#74d2ff", image: BG("xray"), preview: PV(150023) }),
-  dark({ id: "c-128847", name: "Battlefield Hardline (BF4)", group: "community", game: "BF4", credit: "DaniluK4000", desc: "Hardline-style Battlelog for BF4.", accent: "#d66e29", bg: "#070707", panel: "rgba(12,12,12,0.86)", panel2: "rgba(36,62,96,0.9)", image: BG("bfh"), preview: PV(128847) }),
-  dark({ id: "c-133602", name: "Battlefield Hardline Old", group: "community", game: "BF4", credit: "DaniluK4000", desc: "The original Hardline beta look.", accent: "#f5a623", bg: "#0d0d0d", panel: "rgba(16,16,16,0.88)", panel2: "rgba(34,34,34,0.92)", image: BG("bfh"), preview: PV(133602) }),
-  dark({ id: "c-128704", name: "Dark Theme (BF3)", group: "community", game: "BF3", credit: "juress", desc: "Shadow style.", accent: "#308dbf", bg: "#1a1a1a", panel: "rgba(34,34,34,0.94)", panel2: "rgba(44,44,44,0.95)", text: "#cccccc", dim: "#888888", tint: "none", preview: PV(128704) }),
-  dark({ id: "c-128702", name: "Battlefield 4 Theme (BF3)", group: "community", game: "BF3", credit: "juress", desc: "Modern BF4 Battlelog look for BF3.", accent: "#c26c17", bg: "#070707", panel: "rgba(7,7,7,0.86)", panel2: "rgba(24,24,24,0.9)", text: "#ffffff", image: BG("bf3-landing"), preview: PV(128702) }),
-  dark({ id: "c-129102", name: "Steam", group: "community", game: "BF3", credit: "BrainFooLong (orig. xXJumpyXx)", desc: "Battlelog that looks and feels like Steam.", accent: "#4d6d8c", bg: "#181818", panel: "rgba(38,38,38,0.96)", panel2: "rgba(52,52,52,0.96)", text: "#b0aeac", dim: "#7f7d7b", tint: "none", preview: PV(129102) }),
-  dark({ id: "c-128809", name: "Vintage № 1", group: "community", game: "BF3", credit: "T3RRORTOAST", desc: "Battlelog in vintage style.", accent: "#bd9e6d", bg: "#2b1d00", panel: "rgba(43,29,0,0.86)", panel2: "rgba(99,67,0,0.8)", text: "#ffe4b9", dim: "#bd9e6d", line: "rgba(255,228,185,0.14)", image: BG("vintage"), preview: PV(128809) }),
-  dark({ id: "c-139019", name: "White Theme (BF3)", group: "community", game: "BF3", credit: "DaniluK4000", ...lightVals("#2f7bd6", "#2b2b2b"), image: BG("light"), preview: PV(139019) }),
-  dark({ id: "c-134230", name: "BFH Dark", group: "community", game: "BFH", credit: "DaniluK4000", desc: "The old BFH Battlelog dark design.", accent: "#2d8cd6", bg: "#101418", panel: "rgba(16,20,24,0.88)", panel2: "rgba(28,46,70,0.9)", image: BG("bfh"), preview: PV(134230) }),
-  dark({ id: "c-135961", name: "Hardfine", group: "community", game: "BFH", credit: "T3RRORTOAST", desc: "Flat grey and orange.", accent: "#ff7b1c", bg: "#2a2c2f", panel: "rgba(48,51,55,0.95)", panel2: "rgba(60,63,68,0.96)", text: "#eeeeee", dim: "#a0a4aa", tint: "none", preview: PV(135961) }),
-  dark({ id: "c-136066", name: "BFH Clean Chocolate", group: "community", game: "BFH", credit: "BrainFooLong", accent: "#c89262", bg: "#140a05", panel: "rgba(30,16,8,0.88)", panel2: "rgba(154,74,40,0.85)", text: "#f3e3d3", dim: "#c0a088", line: "rgba(200,146,98,0.18)", image: BG("chocolate"), preview: PV(136066) }),
+  dark({ id: "c-128808", name: "Black Shadow", group: "community", game: "BF4", credit: "T3RRORTOAST", desc: "A dark-black looking theme.", accent: "#ff9900", bg: "#070707", panel: "rgba(15,15,15,0.9)", panel2: "rgba(26,26,26,0.92)", image: BG("black-shadow") }),
+  dark({ id: "c-128805", name: "White Shadow", group: "community", game: "BF4", credit: "T3RRORTOAST", desc: "Clean white theme for BF4 Battlelog.", ...lightVals("#ffb800", "#5e5e5e"), image: BG("white-poly") }),
+  dark({ id: "c-128800", name: "Battlelog 2.0", group: "community", game: "BF4", credit: "T3RRORTOAST", desc: "A theme which is really unlike any other.", accent: "#4fb3ff", bg: "#16181a", panel: "rgba(22,24,26,0.88)", panel2: "rgba(28,31,33,0.92)", image: BG("runway") }),
+  dark({ id: "c-128621", name: "BF4 Clean Chocolate", group: "community", game: "BF4", credit: "BrainFooLong", desc: "Removes the glow and adds some sweetness.", accent: "#c89262", bg: "#1a0d07", panel: "rgba(40,20,10,0.86)", panel2: "rgba(119,53,25,0.85)", text: "#f3e3d3", dim: "#c0a088", line: "rgba(200,146,98,0.18)", image: BG("chocolate") }),
+  dark({ id: "c-139609", name: "Night Theme", group: "community", game: "BF4", credit: "DaniluK4000", desc: "Lite and night transparent theme.", accent: "#e8b04b", bg: "#151718", panel: "rgba(21,23,24,0.78)", panel2: "rgba(41,44,48,0.86)", image: BG("bf4-stats") }),
+  dark({ id: "c-150023", name: "X-Ray Dark Glass", group: "community", game: "BF4", credit: "IIDOGHUNTERII (jpfive)", desc: "Flat, dark glass theme with a clean interface.", accent: "#a9f590", bg: "#070707", panel: "rgba(7,7,7,0.72)", panel2: "rgba(20,20,20,0.8)", text: "#f2f2f2", dim: "#74d2ff", image: BG("xray") }),
+  dark({ id: "c-128847", name: "Battlefield Hardline (BF4)", group: "community", game: "BF4", credit: "DaniluK4000", desc: "Hardline-style Battlelog for BF4.", accent: "#d66e29", bg: "#070707", panel: "rgba(12,12,12,0.86)", panel2: "rgba(36,62,96,0.9)", image: BG("bfh") }),
+  dark({ id: "c-133602", name: "Battlefield Hardline Old", group: "community", game: "BF4", credit: "DaniluK4000", desc: "The original Hardline beta look.", accent: "#f5a623", bg: "#0d0d0d", panel: "rgba(16,16,16,0.88)", panel2: "rgba(34,34,34,0.92)", image: BG("bfh") }),
+  dark({ id: "c-128704", name: "Dark Theme (BF3)", group: "community", game: "BF3", credit: "juress", desc: "Shadow style.", accent: "#308dbf", bg: "#1a1a1a", panel: "rgba(34,34,34,0.94)", panel2: "rgba(44,44,44,0.95)", text: "#cccccc", dim: "#888888", tint: "none" }),
+  dark({ id: "c-128702", name: "Battlefield 4 Theme (BF3)", group: "community", game: "BF3", credit: "juress", desc: "Modern BF4 Battlelog look for BF3.", accent: "#c26c17", bg: "#070707", panel: "rgba(7,7,7,0.86)", panel2: "rgba(24,24,24,0.9)", text: "#ffffff", image: BG("bf3-landing") }),
+  dark({ id: "c-129102", name: "Steam", group: "community", game: "BF3", credit: "BrainFooLong (orig. xXJumpyXx)", desc: "Battlelog that looks and feels like Steam.", accent: "#4d6d8c", bg: "#181818", panel: "rgba(38,38,38,0.96)", panel2: "rgba(52,52,52,0.96)", text: "#b0aeac", dim: "#7f7d7b", tint: "none" }),
+  dark({ id: "c-128809", name: "Vintage № 1", group: "community", game: "BF3", credit: "T3RRORTOAST", desc: "Battlelog in vintage style.", accent: "#bd9e6d", bg: "#2b1d00", panel: "rgba(43,29,0,0.86)", panel2: "rgba(99,67,0,0.8)", text: "#ffe4b9", dim: "#bd9e6d", line: "rgba(255,228,185,0.14)", image: BG("vintage") }),
+  dark({ id: "c-139019", name: "White Theme (BF3)", group: "community", game: "BF3", credit: "DaniluK4000", ...lightVals("#2f7bd6", "#2b2b2b"), image: BG("light") }),
+  dark({ id: "c-134230", name: "BFH Dark", group: "community", game: "BFH", credit: "DaniluK4000", desc: "The old BFH Battlelog dark design.", accent: "#2d8cd6", bg: "#101418", panel: "rgba(16,20,24,0.88)", panel2: "rgba(28,46,70,0.9)", image: BG("bfh") }),
+  dark({ id: "c-135961", name: "Hardfine", group: "community", game: "BFH", credit: "T3RRORTOAST", desc: "Flat grey and orange.", accent: "#ff7b1c", bg: "#2a2c2f", panel: "rgba(48,51,55,0.95)", panel2: "rgba(60,63,68,0.96)", text: "#eeeeee", dim: "#a0a4aa", tint: "none" }),
+  dark({ id: "c-136066", name: "BFH Clean Chocolate", group: "community", game: "BFH", credit: "BrainFooLong", accent: "#c89262", bg: "#140a05", panel: "rgba(30,16,8,0.88)", panel2: "rgba(154,74,40,0.85)", text: "#f3e3d3", dim: "#c0a088", line: "rgba(200,146,98,0.18)", image: BG("chocolate") }),
   dark({ id: "c-hille", name: "Dark Theme (Hille)", group: "community", game: "BF3", credit: "Hille", accent: "#ffb129", bg: "#1a1a1a", panel: "rgba(34,34,34,0.95)", panel2: "rgba(46,46,46,0.95)", text: "#cccccc", dim: "#8a8a8a", tint: "none" }),
   dark({ id: "c-glow", name: "Glow", group: "community", game: "BF3", credit: "xXJumpyXx", accent: "#ffd133", bg: "#000000", panel: "rgba(0,0,0,0.78)", panel2: "rgba(48,141,191,0.35)", line: "rgba(48,141,191,0.35)", image: BG("glow") }),
   dark({ id: "c-desert", name: "Desert Battlelog", group: "community", game: "BF3", credit: "Amkhatar", desc: "Bandar Desert v1.6", ...lightVals("#8b493c", "#4a3a2c"), bg: "#f2e6ce", panel: "rgba(242,230,206,0.92)", panel2: "rgba(191,148,122,0.55)", dim: "#6a5643" }),
@@ -134,12 +131,12 @@ export const THEMES: Theme[] = [
   dark({ id: "c-vintage-as", name: "Vintage AS", group: "community", game: "BF3", credit: "T3RRORTOAST", accent: "#e0b46b", bg: "#1c1408", panel: "rgba(28,20,8,0.88)", panel2: "rgba(70,50,16,0.85)", text: "#ffe4b9", dim: "#b49a74", image: BG("wood") }),
 
   // ── Official takeovers ────────────────────────────────────────────────────
-  dark({ id: "t-xp0", name: "Second Assault", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp0-second-assault"), logo: "/img/themes/logo-xp0.webp", accent: "#ff7a00" }),
-  dark({ id: "t-xp1", name: "China Rising", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp1-china-rising"), logo: "/img/themes/logo-xp1.webp", accent: "#ff5a3c" }),
-  dark({ id: "t-xp2", name: "Naval Strike", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp2-naval-strike"), logo: "/img/themes/logo-xp2.webp", accent: "#3fb6ff" }),
+  dark({ id: "t-xp0", name: "Second Assault", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp0-second-assault"), accent: "#ff7a00" }),
+  dark({ id: "t-xp1", name: "China Rising", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp1-china-rising"), accent: "#ff5a3c" }),
+  dark({ id: "t-xp2", name: "Naval Strike", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp2-naval-strike"), accent: "#3fb6ff" }),
   dark({ id: "t-xp3", name: "Dragon's Teeth", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp3-dragons-teeth"), accent: "#ff3d2e" }),
   dark({ id: "t-xp3city", name: "Dragon's Teeth — Pearl Market", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp3-city"), accent: "#ff9b3d" }),
-  dark({ id: "t-xp4", name: "Final Stand", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("bf4-stats"), logo: "/img/themes/logo-xp4.webp", accent: "#8fd3ff", tint: "linear-gradient(180deg, rgba(10,30,50,0.35), rgba(0,0,0,0.75))" }),
+  dark({ id: "t-xp4", name: "Final Stand", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("bf4-stats"), accent: "#8fd3ff", tint: "linear-gradient(180deg, rgba(10,30,50,0.35), rgba(0,0,0,0.75))" }),
   dark({ id: "t-commander", name: "BF4 Commander", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("bf4-commander"), accent: "#ffae00" }),
   dark({ id: "t-bf1", name: "Battlefield 1 Tunnel", group: "takeover", game: "BF1", credit: "DICE / Battlelog", image: BG("bf1-tunnel"), accent: "#c8a46a" }),
   dark({ id: "t-bf3", name: "Battlefield 3 Landing", group: "takeover", game: "BF3", credit: "DICE / Battlelog", image: BG("bf3-landing"), accent: "#ff8a00" }),

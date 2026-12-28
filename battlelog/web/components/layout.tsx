@@ -30,10 +30,9 @@ function useOutside(open: boolean, close: () => void) {
 
 export function GameMark({ game, className }: { game: Game; className?: string }) {
   const g = GAMES[game];
-  if (g.logo) return <img src={g.logo} alt={g.name} className={cn("h-[22px] w-auto", className)} />;
   return (
     <span className={cn("font-display text-[19px] font-bold uppercase leading-none tracking-wide", className)}>
-      Battlefield <span style={{ color: g.accent }}>{game === "bf1" ? "1" : "6"}</span>
+      Battlefield <span style={{ color: g.accent }}>{game.slice(2)}</span>
     </span>
   );
 }
@@ -45,7 +44,7 @@ function GameSwitcher() {
   return (
     <div ref={ref} className="h-full">
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex h-full items-center gap-1.5 px-2 hover:bg-white/5 sm:gap-2 sm:px-4" aria-haspopup="menu" aria-expanded={open}>
-        <GameMark game={game} className={game === "bf4" ? "max-sm:h-4" : "max-sm:text-base"} />
+        <GameMark game={game} className="max-sm:text-base" />
         <ChevronDown className={cn("size-3.5 shrink-0 text-dim transition-transform sm:size-4", open && "rotate-180")} />
       </button>
       {open && (
@@ -169,7 +168,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-40">
         <div className="relative flex h-12 items-center border-b border-white/5 bg-black text-white">
           <Link aria-label="Battlelog Reborn home" to={`/${game}`} className="flex h-full shrink-0 flex-col items-start justify-center gap-1 px-2.5 max-[360px]:px-1.5 min-[520px]:flex-row min-[520px]:items-center min-[520px]:gap-2 sm:px-4">
-            <img src="/bl/battlelog-logo.png" alt="" className="h-3 w-auto min-[520px]:h-4 lg:h-[18px]" />
+            <span className="font-display text-base font-bold uppercase leading-none tracking-[0.12em] min-[520px]:text-xl lg:text-[22px]">Battlelog</span>
             <span className="bg-accent px-1.5 py-0.5 font-display text-xs font-bold uppercase leading-none text-black lg:text-[13px]">Reborn</span>
           </Link>
           <div className="mx-auto h-full">
@@ -187,7 +186,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <CommunitySidebar />
       <footer className="border-t border-line bg-black/70 text-dim">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-4 text-[11px]">
-          <span className="font-display uppercase">Battlelog Reborn — unofficial fan-made project, not affiliated with or endorsed by Electronic Arts Inc. (EA) or DICE. Battlefield is a trademark of Electronic Arts Inc.</span>
+          <span className="font-display uppercase">Battlelog Reborn is an unofficial fan project. This website is not endorsed by or affiliated with EA or its licensors. Battlefield and Battlelog are trademarks of Electronic Arts Inc.</span>
           <span>
             Servers: {GAMES[game].serverSource} · Stats: {GAMES[game].statsSource} · Weapons: {GAMES[game].weaponSource}
           </span>
