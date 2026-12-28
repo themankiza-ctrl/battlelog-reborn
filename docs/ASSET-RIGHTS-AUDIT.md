@@ -1,27 +1,54 @@
-# Asset & Font Redistribution Audit
+# Asset & Font Rights
 
-This document tracks third-party fonts, artwork, and icons bundled in `public/` so
-contributors can replace any assets that lack explicit redistribution rights.
+Where every font, icon and image in `public/` comes from, and on what terms it is used.
+Update this list whenever an asset is added. It is a working record, not legal advice.
 
 ## Fonts (`public/fonts/`)
 
-| File(s) | Status | Action Recommended |
-| :--- | :--- | :--- |
-| `Barlow-400/500/600.woff2` | Open license (SIL OFL / Barlow) | Safe to keep and redistribute. |
-| `BarlowCondensed-500/600/700.woff2` | Open license (SIL OFL / Barlow Condensed) | Safe to keep and redistribute. |
-| `PuristaMedium.woff2`, `PuristaSemibold.woff2`, `PuristaBold.woff2` | **Commercial typeface** (Suitcase Type Foundry — Purista) | Confirm commercial webfont license covers self-hosting and repo redistribution, or switch `--font-display` in `client/styles.css` to `Barlow Condensed` (already configured as the immediate fallback) and remove `Purista*.woff2` plus the preload link in `index.html`. |
+| Files | License |
+| :--- | :--- |
+| `Barlow-*.woff2`, `BarlowCondensed-*.woff2` | SIL Open Font License 1.1. The license text ships as `public/fonts/OFL.txt` and must stay with the fonts. |
 
-## Game Imagery, Backgrounds & Icons
+The commercial Purista font was removed. Do not add it back: a web license does not allow
+publishing the font files in a public repository.
 
-| Path | Origin / Notes | Action Recommended |
-| :--- | :--- | :--- |
-| `public/img/themes/bg/*.webp` | Battlefield / DICE / Battlelog theme backgrounds | Not covered by open-source licenses. Replace with original/CC-licensed artwork or load only with permission. |
-| `public/img/themes/logo-xp{0,1,2,4}.webp` | Battlefield expansion logos (EA / DICE trademarks) | Replace with plain text labels or original SVG badges if redistributing broadly. |
-| `public/bl/bg-video.mp4`, `bg-bf4-still.webp` | Legacy Battlelog video and still | Review redistribution rights. The GIF flags and expansion icons were removed; expansion badges are now plain text. |
+## Original Reborn artwork
 
-## Automated Dependency Notices
+| Files | Notes |
+| :--- | :--- |
+| `favicon.ico` | Drawn for this project. |
+| `images/*-guide-*.webp` | Setup guide illustrations of the Reborn interface. |
+| Rank insignia 141+ and expansion badges | Drawn in code. |
 
-`scripts/build.mjs` regenerates `THIRD-PARTY-NOTICES/` (license files +
-`packages.json`) on every `npm run build` from bundled runtime dependencies.
-`.github/workflows/node-ci.yml` verifies `THIRD-PARTY-NOTICES/packages.json`
-stays in sync with the repository and `package-lock.json`.
+## EA game content
+
+Copyright Electronic Arts Inc. and its licensors. Used under
+[EA's content policy](https://help.ea.com/en/articles/security-and-rules/ea-content-policy/)
+for non-commercial fan sites. It is not open source, and EA can change or withdraw the policy.
+
+| Files | Notes |
+| :--- | :--- |
+| `img/themes/bg/*.webp` | Battlefield key art and Battlelog backgrounds. The community theme images are credited to their theme authors in `battlelog/web/lib/themes.ts`; most contain EA artwork. |
+| `bl/bg-video.mp4`, `bl/bg-bf4-still.webp` | Battlelog background video and still. |
+| `bl/icon-rank-*.png`, `bl/loadingicon.png` | Battlelog server-type icons and loading animation. |
+| `img/weapons/bf1`, `bf4`, `bf6` | Weapon silhouettes. **Original source not recorded.** The policy does not cover assets obtained by data mining, so confirm where these came from or replace them. |
+| Rank images, map images and flags | Loaded from GameTools and Battlelog servers, not stored in this repository. |
+
+## Rules for this site
+
+- Keep it non-commercial. No paid access or paywalls; EA allows passive banner ads.
+- Keep the footer notice: "This website is not endorsed by or affiliated with EA or its licensors."
+- Do not use Battlefield, Battlelog, expansion, EA or DICE logos. Write the names as plain text.
+- Do not add music, voices or real-world brands from the games.
+
+## Open questions
+
+- The project name contains "Battlelog", an EA trademark. EA's policy asks fans not to combine
+  EA trademarks with their own branding.
+- Source of the weapon silhouettes (see above).
+- The repository has no project license. If one is added, exclude the EA content listed here.
+
+## Dependency notices
+
+`npm run build` regenerates `THIRD-PARTY-NOTICES/` from the bundled runtime dependencies, and
+`.github/workflows/node-ci.yml` checks that it matches `package-lock.json`.

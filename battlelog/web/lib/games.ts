@@ -9,7 +9,6 @@ export interface GameInfo {
   short: string;
   year: number;
   accent: string;
-  logo: string | null;
   sections: string[];
   rankCap: number | null;
   /** where live data comes from, shown in footers */
@@ -28,13 +27,12 @@ export const GAMES: Record<Game, GameInfo> = {
     short: "BF4",
     year: 2013,
     accent: "#ff7a00",
-    logo: "/bl/header-logo-bf4.png",
     sections: [...ALL, "battlescreen", "launch-doctor"],
     rankCap: 140,
     serverSource: "Battlelog (live)",
     statsSource: "Battlelog + gametools.network",
     weaponSource: "sym.gg",
-    cover: "/bl/section-select-bf4-56d900fe.jpg",
+    cover: "/img/themes/bg/xp1-china-rising.webp",
   },
   bf1: {
     id: "bf1",
@@ -42,13 +40,12 @@ export const GAMES: Record<Game, GameInfo> = {
     short: "BF1",
     year: 2016,
     accent: "#c8a46a",
-    logo: null,
     sections: ALL.filter((s) => s !== 'analyst'),
     rankCap: 150,
     serverSource: "gametools.network",
     statsSource: "gametools.network",
     weaponSource: "sym.gg",
-    cover: "/bl/section-selection-bf1-a9d78e45.jpg",
+    cover: "/img/themes/bg/bf1-tunnel.webp",
   },
   bf6: {
     id: "bf6",
@@ -56,7 +53,6 @@ export const GAMES: Record<Game, GameInfo> = {
     short: "BF6",
     year: 2025,
     accent: "#f04e23",
-    logo: null,
     sections: ALL.filter((s) => s !== "databrowser"),
     rankCap: null,
     serverSource: "gametools.network",

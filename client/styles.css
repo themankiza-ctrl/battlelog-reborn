@@ -1,9 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@font-face { font-family: "Purista"; src: url("/fonts/PuristaMedium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Purista"; src: url("/fonts/PuristaSemibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Purista"; src: url("/fonts/PuristaBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("/fonts/Barlow-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("/fonts/Barlow-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("/fonts/Barlow-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
@@ -12,9 +9,9 @@
 @font-face { font-family: "Barlow Condensed"; src: url("/fonts/BarlowCondensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 @theme inline {
-  --font-display: "Purista", "Barlow Condensed", sans-serif;
+  --font-display: "Barlow Condensed", sans-serif;
   --font-body: "Barlow", system-ui, sans-serif;
-  --font-cond: "Barlow Condensed", "Purista", sans-serif;
+  --font-cond: "Barlow Condensed", sans-serif;
   --color-bg: var(--bl-bg);
   --color-panel: var(--bl-panel);
   --color-panel2: var(--bl-panel-2);
@@ -95,7 +92,7 @@ body {
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--bl-text) 25%, transparent); }
 ::-webkit-scrollbar-thumb:hover { background: var(--bl-accent); }
 
-.font-display { font-family: var(--font-display); letter-spacing: 0.01em; }
+.font-display { font-family: var(--font-display); letter-spacing: 0.025em; }
 .tabnum { font-variant-numeric: tabular-nums; }
 
 /* Panels — hard edges, translucent */

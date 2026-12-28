@@ -32,13 +32,13 @@ export function RebornInsignia({ tierIndex, sub, stars = 0, size = 48, className
         <path key={i} d={`M19 ${22 + i * 7} L32 ${29 + i * 7} L45 ${22 + i * 7}`} fill="none" stroke={tier.color} strokeWidth="4" strokeLinecap="square" />
       ))}
       {crown && <path d="M24 16 L27 11 L32 15 L37 11 L40 16 Z" fill={tier.color} />}
-      <text x="32" y="51" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff" fontFamily="Purista, sans-serif">
+      <text x="32" y="51" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff" fontFamily="Barlow Condensed, sans-serif">
         {roman(sub)}
       </text>
       {stars > 0 && (
         <g>
           <circle cx="54" cy="10" r="8" fill="#000" stroke={tier.color} strokeWidth="1.5" />
-          <text x="54" y="13.5" textAnchor="middle" fontSize="9" fontWeight="700" fill={tier.color} fontFamily="Purista, sans-serif">
+          <text x="54" y="13.5" textAnchor="middle" fontSize="9" fontWeight="700" fill={tier.color} fontFamily="Barlow Condensed, sans-serif">
             {stars > 99 ? "99+" : stars}
           </text>
         </g>
