@@ -1,0 +1,13 @@
+{
+  "release": "0.7.7-cpanel.1",
+  "node": "^22.16.0 || >=24.0.0",
+  "origin": "https://reborn.prodajazlata.com",
+  "windows_bridge": {
+    "version": "1.0.3",
+    "kid": "16a856d9eb8e6dc3d544264b6acbaf07e616ecf2a444615392a648374afe889b",
+    "sha256": "876bb63bda52739ec7c59d8a775b1e9e60be7b090ef1a63a283a3df6e4baa983"
+  },
+  "browser_extension": {
+    "version": "0.4.3"
+  }
+}

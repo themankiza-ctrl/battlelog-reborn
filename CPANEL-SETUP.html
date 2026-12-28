@@ -3,7 +3,7 @@
 
 pre{font-size:15px;line-height:1.7;border-radius:0}header code{overflow-wrap:anywhere}</style></head><body><main><header><div class="eyebrow">Battlelog Reborn · cPanel update · English / Srpski</div><h1>Update your live Reborn site.</h1><p><a href="https://reborn.prodajazlata.com">https://reborn.prodajazlata.com</a></p><p>Upload the complete package into the existing Node application root. Preserve the private database, signing key and environment settings.</p></header><section><h2>Upload and verification instructions</h2><pre>BATTLELOG REBORN — CPANEL UPDATE
 Target site: https://reborn.prodajazlata.com
-Package: reborn-cpanel-go-1.0.1-chrome
+Package versions: see release.json
 
 This ZIP contains the complete production Node app, built browser files,
 prebuilt Go Windows Bridge, English/Srpski panel, 3D weapon inspector and HTML guides.
@@ -75,7 +75,7 @@ UPDATE YOUR EXISTING LIVE APPLICATION
      https://reborn.prodajazlata.com/downloads/RebornBridge.exe
 
    Health should report status ok. For the Go release, check that the manifest
-   reports 1.0.1 and includes bridge_sha256. The EXE from the exact bridge_url
+   version matches windows_bridge.version in release.json and that it includes bridge_sha256. The EXE from the exact bridge_url
    in that manifest should match the SHA-256 it reports. The BF4 home panel
    should offer English and Srpski. Verify that an existing account can sign in.
 
@@ -127,7 +127,7 @@ Three.js and the supported loaders are bundled with the site.
 
 BUILDING THE GO BRIDGE
 Install the build-bridge.yml artifact as bridge/RebornBridge.exe.
-Run node scripts/update-bridge-hash.mjs after any code signing, then deploy
+Run npm run release after any code signing, then deploy
 the updated manifest and binary together and restart the application.
 Preserve the signing key. Changing the root key or origin requires rebuilding
 the helper with the corresponding trust anchors in bridge/manifest.go.

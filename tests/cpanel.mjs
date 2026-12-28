@@ -175,8 +175,8 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     assert.equal(JSON.parse(payload).origin, origin);
     assert.ok(verify('sha256',payload,{key:inspection.public_key,format:'jwk'},Buffer.from(signed.signature,'base64url')));
     const goManifest = await (await request('/downloads/bridge-manifest.json')).json();
-    const releaseManifest = JSON.parse(readFileSync(join(root, 'PACKAGE-MANIFEST.json'), 'utf8'));
-    assert.equal(goManifest.version, releaseManifest.go_bridge_version);
+    const releaseManifest = JSON.parse(readFileSync(join(root, 'release.json'), 'utf8'));
+    assert.equal(goManifest.version, releaseManifest.windows_bridge.version);
     assert.equal(goManifest.bridge_url, origin + '/downloads/RebornBridge.exe');
     assert.equal(goManifest.kid, inspection.public_key.kid);
     assert.match(signed.kid, /^[a-f0-9]{64}$/);

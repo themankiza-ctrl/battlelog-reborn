@@ -27,7 +27,7 @@ Updates are installed by downloading and running the current helper.
 The manifest at /downloads/bridge-manifest.json is generated for the configured
 origin and includes the SHA-256 of its immutable RebornBridge.exe download.
 GitHub Actions builds a new executable after Go source changes.
-Copy its artifact into bridge/RebornBridge.exe, run node scripts/update-bridge-hash.mjs and restart the Node app.
+Copy its artifact into bridge/RebornBridge.exe, run npm run release and restart the Node app.
 
 The 3D inspector appears on weapon detail pages and initializes WebGL when
 opened. It uses archived damage, fire-rate and velocity values. The packaged
