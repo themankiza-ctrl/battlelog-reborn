@@ -57,7 +57,7 @@ async function staticResponse(request:Request,url:URL) {
     }
     return json({error:'Not found'},404);
   }
-  const headers=new Headers({'Content-Type':mime[extname(file).toLowerCase()]||'application/octet-stream','Accept-Ranges':'bytes','Content-Length':String(info.size),'Cache-Control':path.startsWith('/assets/')?'public, max-age=31536000, immutable':'public, max-age=3600'});
+  const headers=new Headers({'Content-Type':mime[extname(file).toLowerCase()]||'application/octet-stream','Accept-Ranges':'bytes','Content-Length':String(info.size),'Cache-Control':path.startsWith('/assets/')?'public, max-age=31536000, immutable':path.endsWith('.html')?'no-cache':'public, max-age=3600'});
   let source=file;
   if(extname(file)==='.json'){
     headers.set('Vary','Accept-Encoding');

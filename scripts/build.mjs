@@ -31,7 +31,7 @@ await esbuild.build({entryPoints:['node/application.ts'],outfile:'server/index.m
 await rm('public/assets',{recursive:true,force:true});
 await clientBuild({root,configFile:false,publicDir:'public',plugins:[react(),{name:'reborn-notices',generateBundle(){for(const id of this.getModuleIds())notice(id);}}],css:{postcss:{plugins:[tailwind()]}},build:{outDir:'.build/client',emptyOutDir:true,target:'es2022',sourcemap:false,
   // React and the query client change far less often than the app, so returning visitors keep them cached across releases.
-  rolldownOptions:{output:{codeSplitting:{groups:[{name:'vendor',test:/node_modules[\\/](?:react|react-dom|scheduler|@tanstack|wouter|use-sync-external-store|regexparam)[\\/]/}]}}}}});
+  rolldownOptions:{input:['index.html','bridge-preview.html'],output:{codeSplitting:{groups:[{name:'vendor',test:/node_modules[\\/](?:react|react-dom|scheduler|@tanstack|wouter|use-sync-external-store|regexparam)[\\/]/}]}}}}});
 await cp('.build/client','public',{recursive:true});
 for(const name of readdirSync('public/assets'))if(/^weapons-bf\d-.*\.json$/.test(name))precompress('public/assets/'+name);
 await rm('.build',{recursive:true,force:true});
