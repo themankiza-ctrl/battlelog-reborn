@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { Activity, Crosshair, RefreshCw, Shield, Trophy } from 'lucide-react';
-import { useCommunityState } from '../components/community';
+import { useCommunityState } from '../queries/community';
 import { ChartLine, WeaponTrend } from '../components/weapon-progress';
 import { Empty, ErrorBox, Loader, PageHeader, Panel } from '../components/bits';
 import { useGame } from '../components/provider';

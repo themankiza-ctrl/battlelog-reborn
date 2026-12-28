@@ -1,4 +1,4 @@
-import { CommunitySidebar } from "./community";
+import { deferred } from "./deferred";
 import { Launcher } from "./launcher";
 import { CommandPalette } from "./command-palette";
 import { ChevronDown, Palette } from "lucide-react";
@@ -9,6 +9,8 @@ import { THEME_GROUPS, THEMES } from "../lib/themes";
 import { cn } from "../lib/utils";
 import { useSettings } from "./provider";
 import { useBackgroundVideo } from "../hooks/use-background-video";
+
+const CommunitySidebar = deferred(() => import("./community").then(module => module.CommunitySidebar)).Component;
 
 function useOutside(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);

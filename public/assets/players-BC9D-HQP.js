@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DDdRRPPX.js";import{i as t,t as n}from"./vendor-BdSeeGJX.js";import{n as r,r as i}from"./api-CdzaR2XU.js";function a(e,n,r){return t({...i.players.profile.queryOptions({input:{game:e,name:n||void 0,personaId:r||void 0}}),enabled:!!n||!!r,staleTime:12e4,retry:!1})}var o=e((()=>{n(),r()}));export{a as n,o as t};

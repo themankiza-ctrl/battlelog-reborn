@@ -4,7 +4,7 @@ import { Link, Redirect, useLocation, useParams, useSearch } from "wouter";
 import type { Profile, StatItem } from "../../api/routes/players";
 import { Empty, ErrorBox, Img, Loader, PageHeader, Panel, SourceNote, Stat } from "../components/bits";
 import { AssignmentPlanner } from "../components/assignment-planner";
-import { useCommunityState } from "../components/community";
+import { useCommunityState } from "../queries/community";
 import { PlayerLookups } from "../components/player-lookups";
 import { useGame } from "../components/provider";
 import { RankBadge } from "../components/rank-badge";

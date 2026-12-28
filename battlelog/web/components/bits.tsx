@@ -1,9 +1,9 @@
 import { AlertTriangle } from "lucide-react";
 import { cn } from "../lib/utils";
 
-export function Loader({ label, className }: { label?: string; className?: string }) {
+export function Loader({ label, className = "py-10" }: { label?: string; className?: string }) {
   return (
-    <div className={cn("flex items-center justify-center gap-3 py-10 text-dim", className)}>
+    <div className={cn("flex items-center justify-center gap-3 text-dim", className)}>
       <div className="bl-loader" />
       {label && <span className="font-display text-xs uppercase tracking-wide">{label}</span>}
     </div>
