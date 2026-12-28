@@ -1,6 +1,6 @@
 # Reborn — GitHub i cPanel AI App Hosting
 
-Za ažuriranje sajta https://www.reborn.prodajazlata.com prvo prati
+Za ažuriranje sajta https://reborn.prodajazlata.com prvo prati
 `START-HERE.txt` ili `CPANEL-SETUP.html`. Sačuvaj postojeću privatnu bazu,
 ključ i podešavanja okruženja.
 

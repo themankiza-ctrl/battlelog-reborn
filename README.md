@@ -118,7 +118,7 @@ From a BF4 PC server page, select **Join server**. First-time users can choose *
 
 Select the server on Reborn and confirm the game ID in Windows. Bridge starts the installed BF4 game with its existing direct-join command. Check BF4 for server entry or queue. If BF4 is running, close it when ready and request a fresh join. The browser extension is optional for the separate Battlescreen viewer.
 
-The server serves the installer at `/downloads/RebornBridge.exe`. It attaches the configured site origin and public verification key to the compiled Windows template. The Go template is in `bridge/RebornBridge.template.exe`. Its GitHub Actions workflow rebuilds the Windows executable after Go source changes. The legacy C# template and download remain available. Preserve the private signing key across releases. Windows builds are unsigned.
+Both Windows download URLs serve the exact bytes of `bridge/RebornBridge.exe`. Setup verifies the signed configuration at `/api/launcher/bridge-config` against the release pin in `bridge/manifest.go`. Keep the existing signing key. See START-HERE.txt for release instructions. The Windows binary remains unsigned.
 
 ## Development and verification
 
@@ -160,3 +160,5 @@ See `CHANGELOG.md`. Version 0.7.7 keeps the bottom launcher collapsed when idle 
 Combat Analyst adds private account-backed BF4/BF6 snapshots, weapon reports, sessions, free coaching and opt-in squad challenges. Optional model integration is not configured. See docs/COMBAT-ANALYST.md for setup, privacy and provider limits. BF1 remains work in progress.
 
 EA sign-in still needs an EA-approved client for this domain; see docs/EA-INTEGRATION-STATUS.md. The Worker-specific fetch regression test belongs to the web-source development checkout.
+
+The Go project in `bridge/` is the only Windows Bridge runtime. The Chrome extension lives in `launcher/bridge/`. The separate C# companion ships as source in the Windows ZIP and builds as `RebornLauncher.exe`. The retired setup source in `legacy/launcher/setup/` is excluded from downloads.

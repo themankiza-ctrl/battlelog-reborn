@@ -1,31 +1,117 @@
 name: Build Windows Go Bridge
 on:
   workflow_dispatch:
+    inputs:
+      sign_release:
+        description: Request an approved production signature from SignPath
+        type: boolean
+        required: true
+        default: false
   push:
     paths: ['bridge/**', '.github/workflows/build-bridge.yml']
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: windows-latest
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
     defaults:
       run:
         working-directory: bridge
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: bridge/go.mod
-          check-latest: true
+          cache: false
       - run: go test ./...
       - run: go vet ./...
-      - shell: pwsh
+      - name: Compile from source into a fresh output directory
+        shell: pwsh
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: '0'
         run: |
-          $env:CGO_ENABLED = '0'
-          $env:GOOS = 'windows'
-          $env:GOARCH = 'amd64'
-          go build -trimpath -ldflags='-s -w -H=windowsgui' -o RebornBridge.template.exe .
-      - uses: actions/upload-artifact@v4
+          New-Item -ItemType Directory -Path ../unsigned -ErrorAction Stop
+          go build -buildvcs=false -trimpath -ldflags='-s -w -H=windowsgui' -o ../unsigned/RebornBridge.exe .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
         with:
-          name: RebornBridge-Windows-template
-          path: bridge/RebornBridge.template.exe
+          name: RebornBridge-unsigned
+          path: unsigned/RebornBridge.exe
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.sign_release && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    environment: bridge-signing
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: public/downloads
+      - name: Check signing configuration
+        shell: pwsh
+        env:
+          TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          PROJECT: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          CERT: ${{ vars.BRIDGE_SIGNER_SHA256 }}
+        run: |
+          foreach ($name in 'TOKEN','ORG','PROJECT','POLICY') {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "Missing signing configuration ($name)"
+            }
+          }
+          if ($env:CERT -notmatch '^[a-fA-F0-9]{64}$') { throw 'Missing signer certificate SHA-256' }
+      - uses: SignPath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.artifact_id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 2700
+          output-artifact-directory: signed
+      - name: Verify Authenticode, publisher and timestamp before hashing
+        shell: pwsh
+        env:
+          EXPECTED_CERT: ${{ vars.BRIDGE_SIGNER_SHA256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path -LiteralPath 'signed/RebornBridge.exe').Path
+          $signature = Get-AuthenticodeSignature -LiteralPath $exe
+          if ($signature.Status -ne 'Valid' -or $signature.SignatureType -ne 'Authenticode' -or !$signature.TimeStamperCertificate) {
+            throw 'The signed executable must have a trusted Authenticode signature and timestamp.'
+          }
+          $fingerprint = $signature.SignerCertificate.GetCertHashString([System.Security.Cryptography.HashAlgorithmName]::SHA256)
+          if ($fingerprint -ne $env:EXPECTED_CERT) { throw 'Unexpected publisher certificate' }
+          $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$tool) { throw 'Windows SDK SignTool is required' }
+          & $tool.FullName verify /pa /all /v /tw $exe
+          if ($LASTEXITCODE -ne 0) { throw 'SignTool verification failed' }
+          $manifest = Get-Content -Raw public/downloads/bridge-manifest.json | ConvertFrom-Json
+          $manifest.bridge_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant()
+          $manifest | ConvertTo-Json -Depth 16 | Set-Content -Encoding utf8NoBOM signed/bridge-manifest.json
+          "Verified publisher certificate: $fingerprint" >> $env:GITHUB_STEP_SUMMARY
+          "Signed executable SHA-256: $($manifest.bridge_sha256)" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: RebornBridge-signed
+          path: |
+            signed/RebornBridge.exe
+            signed/bridge-manifest.json
+          if-no-files-found: error

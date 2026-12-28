@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import goBridgeManifest from '../public/downloads/bridge-manifest.json';
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
@@ -7,7 +6,7 @@ import { resolve,extname,sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { isIP } from 'node:net';
 import { config,database } from '../runtime/env.mjs';
-import { createInstallerDownload, setupPath, goSetupPath } from '../runtime/installer.mjs';
+import { createBridgeHandler } from '../runtime/installer.mjs';
 import { createDownloads } from '../runtime/downloads.mjs';
 import { authentication } from '../battlelog/auth/handler';
 import { community } from '../battlelog/social/handler';
@@ -19,9 +18,7 @@ import { version } from '../package.json';
 import { version as bridgeVersion } from '../launcher/bridge/manifest.json';
 
 const downloads=createDownloads(config);
-const installerFor = createInstallerDownload(config);
-const goInstallerFor = createInstallerDownload(config, 'bridge/RebornBridge.template.exe');
-const goManifest = {...goBridgeManifest, bridge_url: config.origin + goSetupPath, bridge_sha256: createHash('sha256').update(goInstallerFor('')).digest('hex')};
+const bridgeResponse = createBridgeHandler(config, goBridgeManifest);
 const mime:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.ico':'image/x-icon','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.gif':'image/gif','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.mp4':'video/mp4','.zip':'application/zip','.txt':'text/plain; charset=utf-8'};
 function json(body:unknown,status=200){return Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});}
 
@@ -71,11 +68,10 @@ async function staticResponse(request:Request,url:URL) {
 
 export async function dispatch(request:Request) {
   const url=new URL(request.url),path=url.pathname;
-  if(path==='/downloads/bridge-manifest.json' && ['GET','HEAD'].includes(request.method)){
-    return new Response(request.method==='HEAD'?null:JSON.stringify(goManifest),{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
-  }
-  if((path===setupPath || path===goSetupPath || downloads.has(path))&&['GET','HEAD'].includes(request.method)){
-    const body=path===goSetupPath ? goInstallerFor(url.searchParams.get('server')) : path===setupPath ? installerFor(url.searchParams.get('server')) : downloads.get(path)!;
+  const bridge = bridgeResponse(request,url);
+  if(bridge)return bridge;
+  if(downloads.has(path)&&['GET','HEAD'].includes(request.method)){
+    const body=downloads.get(path)!;
     return new Response(request.method==='HEAD'?null:body,{headers:{'Content-Type':path.endsWith('.exe')?'application/octet-stream':'application/zip','Content-Length':String(body.length),'Content-Disposition':`attachment; filename="${path.split('/').pop()}"`,'Cache-Control':'no-store'}});
   }
   if(!path.startsWith('/api/'))return staticResponse(request,url);

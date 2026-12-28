@@ -10,7 +10,7 @@
     if (['waiting','opened','checked','unavailable'].includes(last.battlelogTab)) status.battlelogTab=last.battlelogTab;
     if (['ea-sign-in','bf4-soldier','battlelog-unready','plugin-free','battlelog-busy','tab-lost'].includes(last.issue)) status.issue=last.issue;
     if(last.error)status.phase='error';
-    window.postMessage({channel,type:'status',bridge:'0.4.2',status},location.origin);
+    window.postMessage({channel,type:'status',bridge:'0.4.3',status},location.origin);
   }
   let lastCheck = -Infinity;
   window.addEventListener('message', async event => {

@@ -10,8 +10,8 @@ import { createHash as createHash4 } from "node:crypto";
 
 // public/downloads/bridge-manifest.json
 var bridge_manifest_default = {
-  version: "1.0.1",
-  bridge_url: "https://www.reborn.prodajazlata.com/downloads/RebornBridge.exe",
+  version: "1.0.3",
+  bridge_url: "https://reborn.prodajazlata.com/downloads/RebornBridge.exe",
   default_game: "bf4",
   supported_games: ["bf4"],
   supported_roles: ["soldier"],
@@ -36,6 +36,7 @@ import { resolve, join } from "node:path";
 import { mkdirSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { generateKeyPairSync, createPublicKey, createPrivateKey } from "node:crypto";
 var root = fileURLToPath(new URL("../", import.meta.url));
+import {ticketKeys,publicPin} from "../runtime/launcher-keys.mjs";
 function loadConfig() {
   const value2 = process.env.APP_ORIGIN;
   if (!value2) throw new Error("Set APP_ORIGIN=https://your-domain.example in the cPanel application environment, then restart.");
@@ -67,7 +68,7 @@ function loadConfig() {
   }
   const privateKey = createPrivateKey(key);
   if (privateKey.asymmetricKeyType !== "rsa" || privateKey.asymmetricKeyDetails.modulusLength < 2048) throw new Error("The launcher signing key must be an RSA key of at least 2048 bits.");
-  return { origin: url2.origin, dataDir, publicDir, key, publicKey: createPublicKey(privateKey), steamKey: process.env.STEAM_WEB_API_KEY || void 0, trustProxy: process.env.TRUST_PROXY === "1" };
+  return { ...ticketKeys(key,process.env), origin: url2.origin, dataDir, publicDir, key, publicKey: createPublicKey(privateKey), steamKey: process.env.STEAM_WEB_API_KEY || void 0, trustProxy: process.env.TRUST_PROXY === "1" };
 }
 
 // runtime/sqlite.mjs
@@ -174,26 +175,9 @@ var NodeDatabase = class {
 // runtime/env.mjs
 var config = loadConfig();
 var database = new NodeDatabase(join3(config.dataDir, "reborn.sqlite"), join3(root, "drizzle"));
-var env = { DB: database, REBORN_LAUNCHER_SIGNING_KEY: config.key, STEAM_WEB_API_KEY: config.steamKey, REBORN_BF6_FEED_URL: process.env.REBORN_BF6_FEED_URL, REBORN_BF6_FEED_TOKEN: process.env.REBORN_BF6_FEED_TOKEN, REBORN_ANALYST_AI_URL: process.env.REBORN_ANALYST_AI_URL, REBORN_ANALYST_AI_MODEL: process.env.REBORN_ANALYST_AI_MODEL, REBORN_ANALYST_AI_TOKEN: process.env.REBORN_ANALYST_AI_TOKEN };
+var env = { DB: database, REBORN_LAUNCHER_SIGNING_KEY: config.ticketKey, STEAM_WEB_API_KEY: config.steamKey, REBORN_BF6_FEED_URL: process.env.REBORN_BF6_FEED_URL, REBORN_BF6_FEED_TOKEN: process.env.REBORN_BF6_FEED_TOKEN, REBORN_ANALYST_AI_URL: process.env.REBORN_ANALYST_AI_URL, REBORN_ANALYST_AI_MODEL: process.env.REBORN_ANALYST_AI_MODEL, REBORN_ANALYST_AI_TOKEN: process.env.REBORN_ANALYST_AI_TOKEN };
 
-// runtime/installer.mjs
-import { readFileSync as readFileSync3 } from "node:fs";
-import { join as join4 } from "node:path";
-var setupPath = "/downloads/Reborn-Bridge-Setup.exe";
-var goSetupPath = "/downloads/RebornBridge.exe";
-function createInstallerDownload(config3, templateName = "launcher/setup/RebornBridge.template.exe") {
-  const template = readFileSync3(join4(root, templateName));
-  const key = config3.publicKey.export({ format: "jwk" });
-  const settings = [config3.origin, ...[key.n, key.e].map((value2) => Buffer.from(value2, "base64url").toString("base64"))];
-  return function installerFor2(server) {
-    const target = typeof server === "string" && /^[a-z0-9_-]{1,128}$/i.test(server) ? server : "";
-    const payload2 = Buffer.from([...settings, target].join("\n"));
-    const footer = Buffer.alloc(8);
-    footer.writeInt32LE(payload2.length);
-    footer.write("RBQ1", 4);
-    return Buffer.concat([template, payload2, footer]);
-  };
-}
+import { createBridgeHandler } from "../runtime/installer.mjs";
 
 // runtime/downloads.mjs
 import { readFileSync as readFileSync4, readdirSync as readdirSync2 } from "node:fs";
@@ -255,7 +239,7 @@ function makeZip(entries) {
 var manifest_default = {
   manifest_version: 3,
   name: "Reborn BF4 Join Bridge",
-  version: "0.4.2",
+  version: "0.4.3",
   description: "BF4 server joins, launch and queue status, and a scoped Battlescreen connection fix.",
   minimum_chrome_version: "116",
   permissions: [
@@ -323,7 +307,7 @@ var manifest_default = {
 // runtime/downloads.mjs
 var original = "https://battlelog-reborn.validibis.chatgpt.site";
 function createDownloads(config3) {
-  const jwk = { ...config3.publicKey.export({ format: "jwk" }), alg: "RS256", ext: true };
+  const jwk = { kid:publicPin(config3.publicKey).kid, ...config3.publicKey.export({ format: "jwk" }), alg: "RS256", ext: true };
   const entries = [];
   for (const name of readdirSync2(join5(root, "launcher/bridge")).sort()) {
     if (!/\.(js|json|txt)$/.test(name)) continue;
@@ -362,6 +346,7 @@ Developed by KizaTheMan. Inspired by Better Battlelog.\r
   const bridge = makeZip(entries), launcher2 = makeZip([...windows, ...entries]);
   return /* @__PURE__ */ new Map([
     [`/downloads/Reborn-BF4-Join-Bridge-beta-${manifest_default.version}.zip`, bridge],
+    ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.1.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.0.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.3.2.zip", bridge],
@@ -14716,7 +14701,7 @@ var LauncherService = class {
     if (!this.key)
       throw new LauncherError(503, "Launcher signing is not configured.");
     const issued = Date.now();
-    const payload2 = { v: action === "direct-join" ? 3 : action === "pair" ? 1 : 2, action, device, proof, ...options, game: "bf4", account: this.account.id, username: this.account.username, site: this.origin, issued, expires: issued + 6e4, nonce: crypto.randomUUID() };
+    const payload2 = { kid:publicPin(this.key).kid, v: action === "direct-join" ? 3 : action === "pair" ? 1 : 2, action, device, proof, ...options, game: "bf4", account: this.account.id, username: this.account.username, site: this.origin, issued, expires: issued + 6e4, nonce: crypto.randomUUID() };
     const body = Buffer.from(JSON.stringify(payload2)).toString("base64url");
     const signature = sign("RSA-SHA256", Buffer.from(body), this.key).toString("base64url");
     return { url: `reborn://ticket/${body}.${signature}`, expires: payload2.expires };
@@ -27388,13 +27373,11 @@ var api_default = app;
 var version3 = "0.7.7-cpanel.1";
 
 // launcher/bridge/manifest.json
-var version4 = "0.4.2";
+var version4 = "0.4.3";
 
 // node/application.ts
 var downloads = createDownloads(config);
-var installerFor = createInstallerDownload(config);
-var goInstallerFor = createInstallerDownload(config, "bridge/RebornBridge.template.exe");
-var goManifest = { ...bridge_manifest_default, bridge_url: config.origin + goSetupPath, bridge_sha256: createHash4("sha256").update(goInstallerFor("")).digest("hex") };
+var bridgeResponse = createBridgeHandler(config, bridge_manifest_default);
 var mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".ico": "image/x-icon", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".gif": "image/gif", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".mp4": "video/mp4", ".zip": "application/zip", ".txt": "text/plain; charset=utf-8" };
 function json2(body, status2 = 200) {
   return Response.json(body, { status: status2, headers: { "Cache-Control": "private, no-store" } });
@@ -27461,11 +27444,10 @@ async function staticResponse(request, url2) {
 }
 async function dispatch(request) {
   const url2 = new URL(request.url), path2 = url2.pathname;
-  if (path2 === "/downloads/bridge-manifest.json" && ["GET", "HEAD"].includes(request.method)) {
-    return new Response(request.method === "HEAD" ? null : JSON.stringify(goManifest), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-  }
-  if ((path2 === setupPath || path2 === goSetupPath || downloads.has(path2)) && ["GET", "HEAD"].includes(request.method)) {
-    const body = path2 === goSetupPath ? goInstallerFor(url2.searchParams.get("server")) : path2 === setupPath ? installerFor(url2.searchParams.get("server")) : downloads.get(path2);
+  const bridgeResult = bridgeResponse(request, url2);
+  if (bridgeResult) return bridgeResult;
+  if (downloads.has(path2) && ["GET", "HEAD"].includes(request.method)) {
+    const body = downloads.get(path2);
     return new Response(request.method === "HEAD" ? null : body, { headers: { "Content-Type": path2.endsWith(".exe") ? "application/octet-stream" : "application/zip", "Content-Length": String(body.length), "Content-Disposition": `attachment; filename="${path2.split("/").pop()}"`, "Cache-Control": "no-store" } });
   }
   if (!path2.startsWith("/api/")) return staticResponse(request, url2);

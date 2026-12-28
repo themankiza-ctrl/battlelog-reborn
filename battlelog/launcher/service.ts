@@ -1,4 +1,5 @@
 import { createHash, sign } from 'node:crypto';
+import { publicPin } from '../../runtime/launcher-keys.mjs';
 import { z } from 'zod';
 import type { DB } from '../social/service';
 export class LauncherError extends Error {
@@ -21,7 +22,7 @@ export class LauncherService {
     constructor(private db: DB, private account: Account, private key: string | undefined, private origin: string) { }
     async list() { const rows = await this.db.prepare('SELECT id,name,created,revision FROM launcher_devices WHERE account_id=? AND revoked=0 ORDER BY created DESC LIMIT 10').bind(this.account.id).all(); return { devices: rows.results.map((d: any) => ({ ...d, needsPairing: d.revision !== this.account.revision })), supportedGames: ['bf4'], supportedStores: ['ea', 'steam'], joinGames: ['bf4'], minimumJoinVersion: '0.4.0', configured: !!this.key }; }
     ticket(action: 'pair' | 'launch' | 'direct-join', device: string, proof: string, options: { store?: 'ea' | 'steam'; server?: string; gameId?: string } = {}) { if (!this.key)
-        throw new LauncherError(503, 'Launcher signing is not configured.'); const issued = Date.now(); const payload = { v: action === 'direct-join' ? 3 : action === 'pair' ? 1 : 2, action, device, proof, ...options, game: 'bf4', account: this.account.id, username: this.account.username, site: this.origin, issued, expires: issued + 60000, nonce: crypto.randomUUID() }; const body = Buffer.from(JSON.stringify(payload)).toString('base64url'); const signature = sign('RSA-SHA256', Buffer.from(body), this.key).toString('base64url'); return { url: `reborn://ticket/${body}.${signature}`, expires: payload.expires }; }
+        throw new LauncherError(503, 'Launcher signing is not configured.'); const issued = Date.now(); const payload = { kid: publicPin(this.key).kid, v: action === 'direct-join' ? 3 : action === 'pair' ? 1 : 2, action, device, proof, ...options, game: 'bf4', account: this.account.id, username: this.account.username, site: this.origin, issued, expires: issued + 60000, nonce: crypto.randomUUID() }; const body = Buffer.from(JSON.stringify(payload)).toString('base64url'); const signature = sign('RSA-SHA256', Buffer.from(body), this.key).toString('base64url'); return { url: `reborn://ticket/${body}.${signature}`, expires: payload.expires }; }
     async act(raw: unknown) {
         const data = input.parse(raw);
         const account = this.account;

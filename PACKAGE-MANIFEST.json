@@ -6,7 +6,7 @@
   "database": "SQLite, initialized on first startup",
   "private_credentials_included": false,
   "existing_hosted_accounts_included": false,
-  "windows_launcher": "compiled Go x64 helper, personalized by the running server",
+  "windows_launcher": "compiled Go x64 helper, immutable with signed setup configuration",
   "build_date": "2026-12-13",
   "base_source_commit": "ad093ca584437e2c8a7efc9765da599a032fef0b",
   "adaptation": "Auto-collapsing launcher and scrollable server details",
@@ -16,13 +16,13 @@
   "prepared_on": "2026-12-13",
   "hosting_deployed": false,
   "deploy_instructions": "DEPLOY-CPANEL.md",
-  "package_id": "reborn-cpanel-go-1.0.1-chrome",
-  "target_origin": "https://www.reborn.prodajazlata.com",
+  "package_id": "reborn-cpanel-go-1.0.3-chrome",
+  "target_origin": "https://reborn.prodajazlata.com",
   "bridge_panel_languages": [
     "en",
     "sr"
   ],
   "primary_upload_instructions": "START-HERE.txt",
-  "go_bridge_version": "1.0.1",
+  "go_bridge_version": "1.0.3",
   "weapon_3d": "bundled Three.js, generic illustration and optional licensed GLB/OBJ/MTL models"
 }

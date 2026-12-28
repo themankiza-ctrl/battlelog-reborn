@@ -1,11 +1,12 @@
 import { readFileSync,readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { root } from './config.mjs';
+import { publicPin } from './launcher-keys.mjs';
 import { makeZip } from './zip.mjs';
 import manifest from '../launcher/bridge/manifest.json' with { type: 'json' };
 const original='https://battlelog-reborn.validibis.chatgpt.site';
 export function createDownloads(config) {
-  const jwk={...config.publicKey.export({format:'jwk'}),alg:'RS256',ext:true};
+  const jwk={kid:publicPin(config.publicKey).kid,...config.publicKey.export({format:'jwk'}),alg:'RS256',ext:true};
   const entries=[];
   for (const name of readdirSync(join(root,'launcher/bridge')).sort()) {
     if(!/\.(js|json|txt)$/.test(name))continue;
@@ -27,6 +28,7 @@ export function createDownloads(config) {
   const bridge=makeZip(entries),launcher=makeZip([...windows,...entries]);
   return new Map([
     [`/downloads/Reborn-BF4-Join-Bridge-beta-${manifest.version}.zip`,bridge],
+    ['/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip',bridge],
     ['/downloads/Reborn-BF4-Join-Bridge-beta-0.4.1.zip',bridge],
     ['/downloads/Reborn-BF4-Join-Bridge-beta-0.4.0.zip',bridge],
     ['/downloads/Reborn-BF4-Join-Bridge-beta-0.3.2.zip',bridge],

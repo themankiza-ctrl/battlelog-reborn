@@ -1,22 +1,35 @@
+import {manifestSigner,publicPin} from './launcher-keys.mjs';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { root } from './config.mjs';
+import { createHash } from 'node:crypto';
 
-export const setupPath = '/downloads/Reborn-Bridge-Setup.exe';
+const bridgePath = '/downloads/RebornBridge.exe';
+const legacyPath = '/downloads/Reborn-Bridge-Setup.exe';
 
-export const goSetupPath = '/downloads/RebornBridge.exe';
-
-export function createInstallerDownload(config, templateName = 'launcher/setup/RebornBridge.template.exe') {
-  const template = readFileSync(join(root, templateName));
-  const key = config.publicKey.export({format: 'jwk'});
-  const settings = [config.origin, ...[key.n, key.e].map(value => Buffer.from(value, 'base64url').toString('base64'))];
-  return function installerFor(server) {
-    // Carry only the Reborn server identifier into setup, including across browser profiles.
-    const target = typeof server === 'string' && /^[a-z0-9_-]{1,128}$/i.test(server) ? server : '';
-    const payload = Buffer.from([...settings, target].join('\n'));
-    const footer = Buffer.alloc(8);
-    footer.writeInt32LE(payload.length);
-    footer.write('RBQ1', 4);
-    return Buffer.concat([template, payload, footer]);
+export function createBridgeHandler(config, metadata) {
+  const binary = readFileSync(new URL('../bridge/RebornBridge.exe', import.meta.url));
+  const signedConfig = manifestSigner(config);
+  const manifest = JSON.stringify({
+    ...metadata, kid:publicPin(config.publicKey).kid, bridge_url: config.origin + bridgePath,
+    bridge_sha256: createHash('sha256').update(binary).digest('hex')
+  });
+  return function bridgeResponse(request, url) {
+    const path = url.pathname;
+    if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+    const head = request.method === 'HEAD';
+    if (path === '/api/launcher/bridge-config' || path === '/downloads/bridge-manifest.json') {
+      const body = path === '/api/launcher/bridge-config' ? signedConfig() : manifest;
+      return new Response(head ? null : body, {headers: {
+        'Content-Type': 'application/json', 'Cache-Control': 'no-store'
+      }});
+    }
+    if (path !== bridgePath && path !== legacyPath) return null;
+    // The name is only a UI hint. A signed ticket is still required to join.
+    const server = url.searchParams.get('server') || '';
+    const suffix = /^[a-z0-9_-]{1,128}$/i.test(server) ? '-' + server : '';
+    return new Response(head ? null : binary, {headers: {
+      'Content-Type': 'application/octet-stream', 'Content-Length': String(binary.length),
+      'Content-Disposition': `attachment; filename="RebornBridge${suffix}.exe"`,
+      'Cache-Control': 'no-store'
+    }});
   };
 }
