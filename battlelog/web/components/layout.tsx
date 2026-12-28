@@ -158,7 +158,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <video aria-label={t("Decorative battlefield background")} src="/bl/bg-video.mp4" poster="/bl/bg-bf4-still.webp" autoPlay muted loop playsInline />
         </div>
       )}
-      <header className="sticky top-0 z-40">
+      <header className="sticky top-0 z-40 has-[[role=menu]]:z-[61]">
         <div className="relative flex h-12 items-center on-dark border-b border-white/5 bg-black text-white">
           <Link aria-label={t("Battlelog Reborn home")} to={`/${game}`} className="flex h-full shrink-0 flex-col items-start justify-center gap-1 px-2.5 max-[360px]:px-1.5 min-[520px]:flex-row min-[520px]:items-center min-[520px]:gap-2 sm:px-4">
             <span className="font-display text-base font-bold uppercase leading-none tracking-[0.12em] min-[520px]:text-xl lg:text-[22px]">Battlelog</span>
