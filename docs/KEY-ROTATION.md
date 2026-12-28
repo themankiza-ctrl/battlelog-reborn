@@ -1,4 +1,4 @@
-# Reborn Bridge 1.0.3 and browser extension 0.4.3
+# Reborn Bridge 1.0.3 and browser extension 0.4.4
 
 Steps 5 and 10 are skipped. Keep the existing hosting layout and https://reborn.prodajazlata.com.
 
