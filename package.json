@@ -15,7 +15,7 @@
     "backup": "node scripts/backup.mjs",
     "configure": "node scripts/configure.mjs",
     "test:node": "node --test tests/cpanel.mjs",
-    "test:services": "node --test tests/auth.mjs tests/community.mjs tests/steam.mjs tests/launcher.mjs tests/join-bridge.mjs tests/launcher-status.mjs tests/battlescreen.mjs tests/reborn-home.mjs tests/reborn-tools.mjs tests/rotation.mjs tests/soldier.mjs tests/player-routes.mjs tests/release.mjs",
+    "test:services": "node --test tests/auth.mjs tests/community.mjs tests/steam.mjs tests/launcher.mjs tests/join-bridge.mjs tests/launcher-status.mjs tests/battlescreen.mjs tests/reborn-home.mjs tests/reborn-tools.mjs tests/rotation.mjs tests/soldier.mjs tests/player-routes.mjs tests/release.mjs tests/locales.mjs",
     "typecheck": "tsc --noEmit",
     "test:servers": "node --test tests/bf6-feed.mjs tests/bf6-browser.mjs tests/server-routes.mjs tests/browser-recovery.mjs tests/upstream.mjs",
     "test:analyst": "node --test tests/analyst.mjs"
@@ -38,7 +38,6 @@
     "lucide-react": "1.31.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "tailwind-merge": "3.6.0",
     "tailwindcss": "4.2.1",
     "three": "^0.187.0",
     "tw-animate-css": "1.4.0",

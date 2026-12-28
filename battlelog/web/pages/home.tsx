@@ -7,7 +7,7 @@ import { useGameStatus } from '../queries/status';
 import { useLeaderboard } from '../queries/leaderboards';
 import { useFavorites } from '../queries/favorites';
 import { useProfile } from '../queries/players';
-import { useCommunityState } from '../components/community';
+import { useCommunityState } from '../queries/community';
 import { RankBadge } from '../components/rank-badge';
 import { rankJourney } from '../lib/soldier';
 import { BattlescreenViewer } from '../components/battlescreen-viewer';

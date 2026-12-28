@@ -1,0 +1,29 @@
+{
+  "bridge": {
+    "intro": "Direktan ulazak na BF4 servere sa Reborn sajta. Pokrenite instalacioni program jednom i uparite svoj PC. Instalacija se obavlja za vaš Windows nalog, bez administratorskih prava.",
+    "downloadStep": "Korak 1 · Preuzimanje",
+    "downloadTitle": "Preuzmi RebornBridge.exe",
+    "downloadDescription": "Samostalni Go program za Windows 10/11 (64-bit). Potreban je instaliran Battlefield 4.",
+    "pairingStep": "Korak 2 · Povezivanje računara",
+    "pairingTitle": "Pokreni i upari PC",
+    "pairingDescription": "Bridge registruje Reborn linkove, traži BF4 i otvara uparivanje na sajtu. Ako igra nije pronađena, izaberite bf4.exe. Posle uparivanja izaberite server i potvrdite ulazak na Windows-u.",
+    "unsupported": "Direktan ulazak je trenutno dostupan za BF4. BF1 i BF6 možete pregledati na sajtu.",
+    "download": "Preuzmi Windows Bridge",
+    "check": "Proveri uparivanje PC-a",
+    "checking": "Proveravam uparivanje…",
+    "settings": "Podešavanja i popravka",
+    "servers": "Pregled servera",
+    "explanation": "Provera potvrđuje uparivanje sa nalogom. Dostupnost Bridge-a na ovom računaru proverava se pri pokretanju igre.",
+    "unconfigured": "Povezivanje nije podešeno na ovom sajtu. Obratite se vlasniku sajta.",
+    "paired": "PC „{name}” je uparen sa nalogom. Potvrdite pokretanje na svom Windows računaru kada izaberete server.",
+    "choose": "Izaberite svoj PC u podešavanjima Bridge-a.",
+    "setup": "Pokrenite instalacioni program i uparite svoj PC sa Reborn nalogom.",
+    "failed": "Provera nije uspela. Pokušajte ponovo.",
+    "languageLabel": "Jezik panela"
+  },
+  "bridgePreview": {
+    "title": "Reborn Bridge — Srpski pregled",
+    "inert": "Provera uparivanja zahteva prijavu na objavljeni Reborn sajt. Ovaj HTML prikazuje izgled panela.",
+    "note": "HTML pregled interfejsa. Preuzimanje, podešavanja i provera uparivanja dostupni su na objavljenom Reborn sajtu."
+  }
+}

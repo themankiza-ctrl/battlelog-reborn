@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useGame } from '../components/provider';
-import { useCommunityState } from '../components/community';
+import { useCommunityState } from '../queries/community';
 import { Empty, ErrorBox, Loader, PageHeader, Panel } from '../components/bits';
 import { Link, useLocation, useParams } from 'wouter';
 import type { CommunityEvent } from '../../social/service';

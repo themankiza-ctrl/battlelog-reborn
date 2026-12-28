@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Object3D, Material, Mesh } from 'three';
+import type { Object3D, Material, Mesh, Texture } from 'three';
 
 export interface Weapon3DStats {
   damageMax: number | null;
@@ -21,7 +21,11 @@ function disposeObject(object: Object3D) {
     const materials: Material[] = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
     for (const material of materials) {
       for (const value of Object.values(material)) {
-        if (value && typeof value === 'object' && 'isTexture' in value) value.dispose();
+        if (!value || typeof value !== 'object' || !('isTexture' in value)) continue;
+        // GLB images decode to ImageBitmaps, which hold memory until closed.
+        const image = (value as Texture).source.data;
+        if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) image.close();
+        (value as Texture).dispose();
       }
       material.dispose();
     }
@@ -40,10 +44,14 @@ function assemblySound() {
   sound.start(); sound.stop(context.currentTime + 0.15);
 }
 
+function Poster() {
+  return <img src="/img/weapon-inspector.webp" alt="" width={960} height={381} loading="lazy" decoding="async" className="size-full object-cover opacity-60" />;
+}
+
 export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DViewerProps) {
   const container = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [ready, setReady] = useState(false);
   const [source, setSource] = useState('Generic illustration');
   const [error, setError] = useState('');
   const [sound, setSound] = useState(false);
@@ -54,11 +62,18 @@ export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DVi
     if (!expanded) return;
     let cancelled = false;
     let cleanup = () => {};
-    setError(''); setSource('Generic illustration');
+    setError(''); setReady(false); setSource('Generic illustration');
     async function setup() {
       const [THREE, {OrbitControls}] = await Promise.all([import('three'), import('three/addons/controls/OrbitControls.js')]);
-      if (cancelled || !canvas.current || !container.current) return;
-      const element = canvas.current;
+      const host = container.current;
+      if (cancelled || !host) return;
+      // Releasing the WebGL context makes a canvas unusable, so each run gets its own.
+      const element = document.createElement('canvas');
+      element.className = 'absolute inset-0 block size-full touch-none';
+      element.setAttribute('role', 'img');
+      element.setAttribute('aria-label', 'Interactive 3D illustration for ' + weaponName);
+      host.append(element);
+      cleanup = () => element.remove();
       const renderer = new THREE.WebGLRenderer({canvas: element, antialias: true, alpha: true});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       const scene = new THREE.Scene();
@@ -90,10 +105,10 @@ export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DVi
       let frame = 0;
       const started = performance.now();
       const resize = new ResizeObserver(() => {
-        const width = container.current?.clientWidth || 640;
+        const width = host.clientWidth || 640;
         renderer.setSize(width, 360, false); camera.aspect = width / 360; camera.updateProjectionMatrix();
       });
-      resize.observe(container.current);
+      resize.observe(host);
       function animate() {
         if (cancelled) return;
         frame = requestAnimationFrame(animate);
@@ -101,30 +116,21 @@ export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DVi
         holder.scale.setScalar(Math.min(1, Math.max(0.01, (performance.now() - started) / 600)));
         controls.update(); renderer.render(scene, camera);
       }
-      cleanup = () => { cancelAnimationFrame(frame); resize.disconnect(); controls.dispose(); disposeObject(scene); renderer.dispose(); };
-      animate();
-      // An operator can supply licensed GLB or OBJ/MTL models through this local manifest.
+      cleanup = () => { cancelAnimationFrame(frame); resize.disconnect(); controls.dispose(); disposeObject(scene); renderer.dispose(); renderer.forceContextLoss(); element.remove(); };
+      animate(); setReady(true);
+      // An operator can supply licensed GLB models through this local manifest.
       try {
         const response = await fetch('/models/weapons/manifest.json');
         if (!response.ok) return;
-        const manifest = await response.json() as {models?: Record<string, {url: string; format: 'glb' | 'obj'; materials?: string}>};
+        const manifest = await response.json() as {models?: Record<string, {url: string; format: 'glb'}>};
         const entry = manifest.models?.[game + '/' + weaponSlug];
         if (!entry || cancelled) return;
         const local = (path: string) => /^\/models\/weapons\/[a-zA-Z0-9_./-]+$/.test(path) && !path.includes('..');
-        if (!local(entry.url) || entry.materials && !local(entry.materials)) return;
-        let model: Object3D;
-        if (entry.format === 'glb') {
-          const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js');
-          model = (await new GLTFLoader().loadAsync(entry.url)).scene;
-        } else if (entry.format === 'obj') {
-          const {OBJLoader} = await import('three/addons/loaders/OBJLoader.js');
-          const loader = new OBJLoader();
-          if (entry.materials) {
-            const {MTLLoader} = await import('three/addons/loaders/MTLLoader.js');
-            const materials = await new MTLLoader().loadAsync(entry.materials); materials.preload(); loader.setMaterials(materials);
-          }
-          model = await loader.loadAsync(entry.url);
-        } else return;
+        if (entry.format !== 'glb' || !local(entry.url)) return;
+        const [{GLTFLoader}, {MeshoptDecoder}] = await Promise.all([
+          import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js'),
+        ]);
+        const model = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(entry.url)).scene;
         if (cancelled) { disposeObject(model); return; }
         const bounds = new THREE.Box3().setFromObject(model);
         const size = bounds.getSize(new THREE.Vector3());
@@ -139,22 +145,25 @@ export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DVi
       if (!cancelled) setError('3D rendering is unavailable in this browser. The weapon stats remain available below.');
     });
     return () => { cancelled = true; cleanup(); };
-  }, [expanded, game, weaponSlug, assembly, damageMax, rpm, velocity]);
+  }, [expanded, game, weaponSlug, weaponName, assembly, damageMax, rpm, velocity]);
 
   return <section className="panel overflow-hidden">
     <header className="panel-head flex flex-wrap items-center justify-between gap-2 px-4 py-3">
       <h2>3D weapon inspector · {weaponName}</h2>
       <button className="btn" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? 'Close 3D view' : 'Open 3D view'}</button>
     </header>
+    {!expanded && <button type="button" onClick={() => setExpanded(true)} aria-label={'Open the 3D view for ' + weaponName}
+      className="relative block h-[200px] w-full bg-black/30">
+      <Poster />
+      <span className="absolute inset-0 grid place-items-center"><span className="btn btn-accent">View in 3D</span></span>
+    </button>}
     {expanded && <>
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <span className="text-xs text-dim">{source}</span>
         <button className="btn" onClick={() => setSound(value => !value)} aria-pressed={sound}>Sound {sound ? 'on' : 'off'}</button>
         <button className="btn" onClick={() => { setAssembly(value => value + 1); if (sound) { try { assemblySound(); } catch {} } }}>Reassemble</button>
       </div>
-      <div ref={container} className="w-full bg-black/30">
-        <canvas ref={canvas} aria-label={'Interactive 3D illustration for ' + weaponName} className="block h-[360px] w-full touch-none" />
-      </div>
+      <div ref={container} className="relative h-[360px] w-full bg-black/30">{!ready && <Poster />}</div>
       {error && <p role="status" className="p-4 text-sm">{error}</p>}
       <p className="px-4 py-2 text-xs text-dim">Drag to rotate · Scroll or pinch to zoom. Generic illustrations show the viewer controls until a weapon model is supplied.</p>
       <div className="flex flex-wrap gap-4 px-4 pb-4 text-sm">

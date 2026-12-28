@@ -165,7 +165,7 @@ are trademarks and copyrights of Electronic Arts Inc. and their respective owner
 Bundled npm dependency notices in `THIRD-PARTY-NOTICES/` are regenerated
 automatically by `npm run build` (`scripts/build.mjs`) and checked in CI against
 `package-lock.json`. See [`docs/ASSET-RIGHTS-AUDIT.md`](docs/ASSET-RIGHTS-AUDIT.md)
-for the redistribution audit of bundled fonts (`Purista*.woff`) and game artwork.
+for the redistribution audit of bundled fonts (`Purista*.woff2`) and game artwork.
 
 ## BF6 live feed in 0.5.3
 

@@ -50,6 +50,32 @@ export function pendingServer() {
 }
 export const clearServer = () => setPreference(destinationKey, null);
 
+// Signing in with Steam leaves the page, so an unfinished pairing has to survive the round trip in this tab.
+const pairingKey = 'reborn.bridge.pairing';
+export type Pairing = { device: string; challenge: string };
+
+export function pendingPairing(hash = ''): Pairing | null {
+  const link = new URLSearchParams(hash.slice(1));
+  const valid = (value: Partial<Pairing> | null): value is Pairing =>
+    /^[a-f0-9-]{36}$/.test(value?.device ?? '') && /^[a-f0-9]{64}$/.test(value?.challenge ?? '');
+  const fresh = { device: link.get('device') ?? '', challenge: link.get('challenge') ?? '' };
+  try {
+    if (valid(fresh)) {
+      sessionStorage.setItem(pairingKey, JSON.stringify({ ...fresh, time: Date.now() }));
+      return fresh;
+    }
+    const saved = JSON.parse(sessionStorage.getItem(pairingKey) || 'null');
+    if (valid(saved) && Date.now() - (saved as Pairing & { time: number }).time < 1800000) {
+      return { device: saved.device, challenge: saved.challenge };
+    }
+    sessionStorage.removeItem(pairingKey);
+  } catch { /* Pairing still works in this page without storage. */ }
+  return valid(fresh) ? fresh : null;
+}
+export function clearPairing() {
+  try { sessionStorage.removeItem(pairingKey); } catch { /* Nothing was stored. */ }
+}
+
 // Keep the Reborn page available if Windows has no registered protocol handler.
 export function openBridge(url: string) {
   if (!url.startsWith('reborn://ticket/') && !url.startsWith('bfreborn://ticket/')) throw new Error('Invalid Bridge request.');

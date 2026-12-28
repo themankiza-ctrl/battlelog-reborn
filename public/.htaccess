@@ -1,15 +1,46 @@
 <IfModule mod_headers.c>
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-IsZf2KC19IC3qjwn95e1mIwF10HgY3ti0yKGGaTRTJ0=' 'sha256-VAMObU4pmWJhZrb+ZyMNTepnqa13ltqnBmHh52Bp77Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.battlelog.com https://cdn.gametools.network https://www.gravatar.com https://secure.gravatar.com https://eaassets-a.akamaihd.net https://eaavatar-a.akamaihd.net https://avatars.steamstatic.com; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.battlelog.com https://cdn.gametools.network https://www.gravatar.com https://secure.gravatar.com https://eaassets-a.akamaihd.net https://eaavatar-a.akamaihd.net https://avatars.steamstatic.com; font-src 'self' data:; connect-src 'self' blob: data:; frame-src 'self' bfreborn: reborn:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
 Header always set Strict-Transport-Security "max-age=86400" env=HTTPS
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), display-capture=(self)"
 Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
-<FilesMatch "^(?:index\.html|bridge-manifest\.json)$">
+<FilesMatch "^(?:index\.html|bridge-preview\.html|bridge-manifest\.json)$">
 Header set Cache-Control "no-cache"
 </FilesMatch>
-<FilesMatch "-[A-Za-z0-9_-]{8}\.(?:js|css|woff2|svg|png|webp)$">
+<FilesMatch "-[A-Za-z0-9_-]{8}\.(?:js|css|json|woff2|svg|png|webp)$">
 Header set Cache-Control "public, max-age=31536000, immutable"
 </FilesMatch>
+</IfModule>
+
+# Weapon indexes are compressed at build time. LiteSpeed compresses them itself.
+<IfModule !LiteSpeed>
+<IfModule mod_rewrite.c>
+<IfModule mod_headers.c>
+RewriteEngine On
+RewriteCond %{HTTP:Accept-Encoding} (^|[\s,])br($|[\s,;])
+RewriteCond %{REQUEST_FILENAME}.br -f
+RewriteRule ^(assets/weapons-[^/]+\.json)$ $1.br [L]
+RewriteCond %{HTTP:Accept-Encoding} (^|[\s,])gzip($|[\s,;])
+RewriteCond %{REQUEST_FILENAME}.gz -f
+RewriteRule ^(assets/weapons-[^/]+\.json)$ $1.gz [L]
+# Set after the rewrite, so the filters below do not compress these files twice.
+<IfModule mod_setenvif.c>
+SetEnvIf Request_URI "\.json\.(?:br|gz)$" no-brotli no-gzip
+</IfModule>
+<FilesMatch "\.json\.br$">
+ForceType application/json
+Header set Content-Encoding br
+Header append Vary Accept-Encoding
+Header set Cache-Control "public, max-age=31536000, immutable"
+</FilesMatch>
+<FilesMatch "\.json\.gz$">
+ForceType application/json
+Header set Content-Encoding gzip
+Header append Vary Accept-Encoding
+Header set Cache-Control "public, max-age=31536000, immutable"
+</FilesMatch>
+</IfModule>
+</IfModule>
 </IfModule>
 
 # LiteSpeed compresses these types itself. Plain Apache needs the filters below.

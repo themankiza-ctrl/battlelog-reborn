@@ -1,6 +1,2 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+/** Joins class names. Conflicting Tailwind utilities are not resolved, so pass only one per property. */
+export { clsx as cn } from "clsx";

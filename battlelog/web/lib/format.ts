@@ -29,8 +29,6 @@ export function ago(ts: string | number | Date | null | undefined) {
 export const flagUrl = (cc: string | null | undefined) =>
   cc ? `https://cdn.battlelog.com/bl-cdn/cdnprefix/develop-20260605/public/common/flags/${cc.toLowerCase()}.gif` : null;
 
-export const expansionTag = (mask: number) => `/bl/${mask}.gif`;
-
 let browserClientId: string | undefined;
 
 /** Browser query identity only. Account cookies determine favourite ownership. */

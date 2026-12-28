@@ -6,6 +6,7 @@ import { useSettings } from './provider';
 import { type Game } from '../lib/games';
 import { MessageCircle, X, Send, Users, Shield } from 'lucide-react';
 import { useProfile } from '../queries/players';
+import { api, polling, useCommunityState, type Member, type Message } from '../queries/community';
 function messageContent(body: string) {
     return body.split(/(https?:\/\/[^\s<>]+)/g).map((part, index) => {
         if (index % 2 === 0) return part;
@@ -19,40 +20,6 @@ function messageContent(body: string) {
         return part;
     });
 }
-type Member = {
-    id: string;
-    handle: string;
-    game: Game;
-    profiles: Record<Game, string>;
-    online: boolean;
-    unread?: number;
-    incoming?: boolean;
-};
-type State = {
-    authenticated: boolean;
-    me: Member | null;
-    friends: Member[];
-    requests: Member[];
-    blocked: Member[];
-};
-type Message = {
-    seq: number;
-    sender: string;
-    recipient: string;
-    body: string;
-    created: number;
-};
-async function api<T>(query = '', body?: unknown): Promise<T> {
-    const r = await fetch('/api/community' + query, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
-    const data = await r.json() as T & {
-        error?: string;
-    };
-    if (!r.ok)
-        throw new Error(data.error || 'Request failed.');
-    return data;
-}
-const polling = (ms: number) => () => document.visibilityState === 'visible' && navigator.onLine ? ms : false as const;
-export function useCommunityState() { return useQuery({ queryKey: ['community'], queryFn: () => api<State>(), refetchInterval: query => (query.state.data as State|undefined)?.authenticated ? polling(15000)() : false, refetchOnWindowFocus: query => !!(query.state.data as State|undefined)?.authenticated, staleTime: 0, retry: 1 }); }
 function FriendBattlelog({ name }: { name: string }) {
     const profile = useProfile('bf4', name);
     if (profile.isLoading) return <p className="text-xs text-dim">Checking public BF4 profile…</p>;

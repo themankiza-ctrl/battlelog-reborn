@@ -90,11 +90,6 @@
     "license": "MIT"
   },
   {
-    "name": "tailwind-merge",
-    "version": "3.6.0",
-    "license": "MIT"
-  },
-  {
     "name": "tailwindcss",
     "version": "4.2.1",
     "license": "MIT"

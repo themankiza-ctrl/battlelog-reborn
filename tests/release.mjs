@@ -20,3 +20,14 @@ test('the descriptor and the public Bridge manifest agree on version, key and ha
   assert.equal(manifest.kid, release.windows_bridge.kid);
   assert.equal(manifest.bridge_sha256, createHash('sha256').update(read('bridge/RebornBridge.exe')).digest('hex'));
 });
+
+test('both .htaccess files send the same security policy', () => {
+  const policy = name => read(name).toString().match(/Content-Security-Policy "([^"]+)"/)[1];
+  assert.equal(policy('.htaccess'), policy('public/.htaccess'));
+});
+
+test('the security policy lets pages open the Windows Bridge', () => {
+  const policy = read('.htaccess').toString().match(/Content-Security-Policy "([^"]+)"/)[1];
+  const frames = policy.split(';').map(part => part.trim().split(/\s+/)).find(([name]) => name === 'frame-src') ?? [];
+  assert.ok(frames.includes('bfreborn:') && frames.includes('reborn:'), 'openBridge uses a hidden frame for these links');
+});

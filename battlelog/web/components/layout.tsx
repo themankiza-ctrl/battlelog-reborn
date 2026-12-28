@@ -1,4 +1,4 @@
-import { CommunitySidebar } from "./community";
+import { deferred } from "./deferred";
 import { Launcher } from "./launcher";
 import { CommandPalette } from "./command-palette";
 import { ChevronDown, Palette } from "lucide-react";
@@ -8,6 +8,9 @@ import { GAME_IDS, GAMES, type Game, NAV, isGame } from "../lib/games";
 import { THEME_GROUPS, THEMES } from "../lib/themes";
 import { cn } from "../lib/utils";
 import { useSettings } from "./provider";
+import { useBackgroundVideo } from "../hooks/use-background-video";
+
+const CommunitySidebar = deferred(() => import("./community").then(module => module.CommunitySidebar)).Component;
 
 function useOutside(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -145,7 +148,7 @@ function GameNavigation({ game, section }: { game: Game; section: string }) {
 export function Layout({ children }: { children: React.ReactNode }) {
   const { game, theme, performanceMode, customBackground, backgroundDim } = useSettings();
   const [location] = useLocation();
-  const video = game === "bf4" && theme.id === "default" && !performanceMode && !customBackground;
+  const video = useBackgroundVideo(game === "bf4" && theme.id === "default" && !performanceMode && !customBackground);
   const parts = location.split("/");
   const section = isGame(parts[1]) ? (parts[2] ?? "") : "";
 
@@ -160,7 +163,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <div className="bl-backdrop" style={customBackground ? { backgroundImage: `linear-gradient(rgba(0,0,0,${backgroundDim / 100}),rgba(0,0,0,${backgroundDim / 100})),url(${customBackground})` } : undefined} />
       {video && (
         <div className="bl-video" aria-hidden>
-          <video aria-label="Decorative battlefield background" src="/bl/bg-video.mp4" poster="/bl/bg-bf4-still.jpg" autoPlay muted loop playsInline />
+          <video aria-label="Decorative battlefield background" src="/bl/bg-video.mp4" poster="/bl/bg-bf4-still.webp" autoPlay muted loop playsInline />
         </div>
       )}
       <header className="sticky top-0 z-40">

@@ -1,6 +1,6 @@
 import type { ServerRow } from "../../api/lib/normalize";
 import { BF4_EXPANSIONS } from "../../api/lib/bf4meta";
-import { expansionTag, flagUrl, fmt } from "../lib/format";
+import { flagUrl, fmt } from "../lib/format";
 import { cn } from "../lib/utils";
 
 export type { ServerRow };
@@ -25,23 +25,32 @@ export function Flag({ cc, className }: { cc: string | null | undefined; classNa
   );
 }
 
-export const expansionName = (mask: number) => BF4_EXPANSIONS[mask]?.name ?? "Expansion content";
+const EXPANSION_COLORS: Record<number, string> = {
+  524288: "#a85e00",
+  1048576: "#33684a",
+  2097152: "#27548f",
+  4194304: "#5f4394",
+  8388608: "#7a2b2b",
+};
+
+function ExpansionBadge({ label, name, color }: { label: string; name: string; color: string }) {
+  return (
+    <span role="img" aria-label={name} title={name} style={{ background: color }}
+      className="inline-flex h-[15px] min-w-[18px] items-center justify-center px-[3px] font-cond text-[11px] font-bold leading-none text-white">
+      {label}
+    </span>
+  );
+}
 
 export function ExpansionTags({ masks }: { masks: number[] }) {
   if (!masks.length) return null;
+  const known = masks.filter((mask) => mask in EXPANSION_COLORS);
   return (
     <span className="flex shrink-0 gap-[3px]">
-      {masks.map((m) => (
-        <img
-          key={m}
-          src={expansionTag(m)}
-          alt={expansionName(m)}
-          title={expansionName(m)}
-          width={14}
-          height={14}
-          onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")}
-        />
+      {known.map((mask) => (
+        <ExpansionBadge key={mask} label={BF4_EXPANSIONS[mask]!.short} name={BF4_EXPANSIONS[mask]!.name} color={EXPANSION_COLORS[mask]!} />
       ))}
+      {known.length < masks.length && <ExpansionBadge label="+" name="Other expansion content" color="#4b5563" />}
     </span>
   );
 }

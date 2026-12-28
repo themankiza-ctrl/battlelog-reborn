@@ -31,7 +31,7 @@ Copy its artifact into bridge/RebornBridge.exe, run npm run release and restart 
 
 The 3D inspector appears on weapon detail pages and initializes WebGL when
 opened. It uses archived damage, fire-rate and velocity values. The packaged
-model is a labeled generic illustration. Add licensed GLB or OBJ/MTL files
+model is a labeled generic illustration. Add licensed GLB files
 through public/models/weapons/manifest.json to show actual weapon meshes.
 Sound is opt-in. Closing the view releases controls and graphics resources.
 
