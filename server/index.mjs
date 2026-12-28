@@ -369,7 +369,6 @@ var manifest_default = {
         "https://battlelog.battlefield.com/bf4/servers/show/pc/*"
       ],
       js: [
-        "strings.js",
         "panel.js",
         "content.js"
       ],
@@ -381,7 +380,6 @@ var manifest_default = {
         "https://battlelog-reborn.validibis.chatgpt.site/*"
       ],
       js: [
-        "strings.js",
         "panel.js",
         "site.js"
       ],

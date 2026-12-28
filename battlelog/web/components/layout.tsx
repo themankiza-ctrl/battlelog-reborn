@@ -2,7 +2,6 @@ import { t } from '../lib/i18n';
 import { deferred } from "./deferred";
 import { Launcher } from "./launcher";
 import { CommandPalette } from "./command-palette";
-import { LanguageButton } from "./language-switch";
 import { ChevronDown, Palette } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -178,7 +177,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex h-full items-center">
             <CommandPalette />
-            <LanguageButton />
             <ThemePicker />
           </div>
         </div>
