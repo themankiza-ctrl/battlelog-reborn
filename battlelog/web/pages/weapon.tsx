@@ -12,6 +12,7 @@ import { GAMES } from "../lib/games";
 import { cn } from "../lib/utils";
 import {
   type Weapon,
+  type WeaponSummary,
   TABLE_DISTANCES,
   applyVariant,
   btk,
@@ -29,14 +30,16 @@ import {
   variantSlots,
   variantSplit,
 } from "../lib/weapons";
-import { useWeapons } from "../queries/weapons";
+import { useWeapon, useWeapons } from "../queries/weapons";
 import { TierBadge } from "./weapons";
+
+const NO_WEAPONS: WeaponSummary[] = [];
 
 export default function WeaponPage() {
   const game = useGame();
   const { id } = useParams<{ id: string }>();
-  const { data, isLoading, error } = useWeapons(game);
-  const base = data?.weapons.find((w) => w.id === id) ?? null;
+  const { data: base, isLoading, error } = useWeapon(game, id);
+  const index = useWeapons(game);
 
   if (isLoading) return <Loader label="Loading weapon" />;
   if (error) return <ErrorBox error={error} />;
@@ -51,10 +54,10 @@ export default function WeaponPage() {
         </Empty>
       </Panel>
     );
-  return <Detail key={base.id} base={base} all={data!.weapons} />;
+  return <Detail key={base.id} base={base} all={index.data?.weapons ?? NO_WEAPONS} />;
 }
 
-function Detail({ base, all }: { base: Weapon; all: Weapon[] }) {
+function Detail({ base, all }: { base: Weapon; all: WeaponSummary[] }) {
   const game = base.game;
   const compare = useCompare(game);
   const slots = useMemo(() => variantSlots(base), [base]);

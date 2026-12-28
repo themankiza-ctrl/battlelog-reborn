@@ -77,9 +77,29 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     const range=await fetch(base+'/bl/bg-video.mp4',{headers:{Range:'bytes=0-99'}});assert.equal(range.status,206);assert.equal((await range.arrayBuffer()).byteLength,100);
     assert.equal((await fetch(base+'/bl/bg-video.mp4',{method:'HEAD'})).status,200);
   });
-  await t.test('archived weapon datasets work through the actual oRPC transport',async()=>{
-    for(const game of ['bf4','bf1','bf6']){const weapons=await rpc().weapons.list({game});assert.ok(weapons.weapons.length>0,game);}
-    assert.equal((await request('/api/rpc/weapons/list')).status,405);
+  await t.test('weapon indexes and details are compressed, cached and complete',async()=>{
+    const versions=JSON.parse(readFileSync(join(root,'battlelog/generated/weapon-versions.json'),'utf8'));
+    const encodings={'br, gzip':'br',gzip:'gzip','br;q=0, gzip;q=0.5':'gzip',identity:null};
+    for(const game of ['bf4','bf1','bf6']){
+      const source=JSON.parse(readFileSync(join(root,`public/data/weapons-${game}.json`),'utf8'));
+      const asset=readdirSync(join(root,'public/assets')).find(name=>name.startsWith('weapons-'+game)&&name.endsWith('.json'));
+      const last=source.weapons.at(-1),detail=`/api/weapons/${game}/${last.id}`;
+      for(const [accept,encoding]of Object.entries(encodings)){
+        const index=await request('/assets/'+asset,null,'',{'Accept-Encoding':accept});
+        assert.equal(index.headers.get('content-encoding'),encoding,accept);assert.match(index.headers.get('cache-control'),/immutable/);assert.match(index.headers.get('vary'),/accept-encoding/i);
+        const rows=(await index.json()).weapons;assert.deepEqual(rows.map(row=>row.id),source.weapons.map(row=>row.id));
+        const weapon=await request(detail+'?v='+versions[game],null,'',{'Accept-Encoding':accept});
+        assert.equal(weapon.headers.get('content-encoding'),encoding,accept);assert.match(weapon.headers.get('cache-control'),/immutable/);
+        assert.deepEqual(await weapon.json(),last);
+        const etag=weapon.headers.get('etag');assert.equal((await request(detail,null,'',{'Accept-Encoding':accept,'If-None-Match':etag})).status,304);
+      }
+      assert.equal((await request(detail+'?v=old')).headers.get('cache-control'),'no-cache');
+      assert.equal((await request(`/api/weapons/${game}/not-a-weapon`)).status,404);
+      const ranged=await request('/assets/'+asset,null,'',{Range:'bytes=0-9'});assert.equal(ranged.status,206);assert.equal(ranged.headers.get('content-encoding'),null);
+    }
+  });
+  await t.test('RPC rejects reads, foreign origins and cross-origin access',async()=>{
+    assert.equal((await request('/api/rpc/status/health')).status,405);
     assert.equal((await request('/api/auth',{action:'login',username:'nobody',password},{},{Origin:'https://other.example'})).status,403);
     assert.equal((await request('/api/auth')).headers.get('access-control-allow-origin'),null);
   });

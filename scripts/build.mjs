@@ -6,7 +6,8 @@ import { build as clientBuild } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwind from '@tailwindcss/postcss';
 import { writeRelease } from './release.mjs';
-const root=fileURLToPath(new URL('../',import.meta.url));process.chdir(root);writeRelease();
+import { precompress,writeWeaponData } from './weapon-data.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url));process.chdir(root);writeRelease();writeWeaponData(new URL('../',import.meta.url));
 const esbuild=await import(process.env.REBORN_ESBUILD_MODULE||'esbuild');
 const packages=new Map();
 const { version } = JSON.parse(await readFile('package.json','utf8'));
@@ -30,6 +31,7 @@ await esbuild.build({entryPoints:['node/application.ts'],outfile:'server/index.m
 await rm('public/assets',{recursive:true,force:true});
 await clientBuild({root,configFile:false,publicDir:'public',plugins:[react(),{name:'reborn-notices',generateBundle(){for(const id of this.getModuleIds())notice(id);}}],css:{postcss:{plugins:[tailwind()]}},build:{outDir:'.build/client',emptyOutDir:true,target:'es2022',sourcemap:false}});
 await cp('.build/client','public',{recursive:true});
+for(const name of readdirSync('public/assets'))if(/^weapons-bf\d-.*\.json$/.test(name))precompress('public/assets/'+name);
 await rm('.build',{recursive:true,force:true});
 await rm('THIRD-PARTY-NOTICES',{recursive:true,force:true});
 const list=[];

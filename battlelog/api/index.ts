@@ -7,7 +7,6 @@ import { leaderboards } from "./routes/leaderboards";
 import { databrowser } from "./routes/databrowser";
 import { favorites } from "./routes/favorites";
 import { status } from "./routes/status";
-import { weapons } from "./routes/weapons";
 import { analyst } from "./routes/analyst";
 
 // API features are oRPC procedures, one file per feature in ./routes/.
@@ -19,7 +18,6 @@ export const router = {
   databrowser,
   favorites,
   status,
-  weapons,
   analyst,
 };
 
