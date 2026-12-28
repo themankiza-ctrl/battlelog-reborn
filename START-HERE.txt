@@ -120,7 +120,7 @@ Open a weapon detail page and choose Open 3D view. Drag to rotate, scroll or
 pinch to zoom, and use Reassemble to replay the animation. Sound starts off.
 The included model is a labeled generic illustration. To add licensed weapon
 models, follow public/models/weapons/README.txt and its manifest format.
-Three.js and the supported loaders are bundled with the site.
+Three.js, the GLB loader and the Meshopt decoder are bundled with the site.
 
 BUILDING THE GO BRIDGE
 Install the build-bridge.yml artifact as bridge/RebornBridge.exe.
