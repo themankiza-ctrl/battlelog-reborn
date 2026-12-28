@@ -108,9 +108,9 @@ Copy .env.example to .env only if you need file-based environment settings.
 Set the persistent private data directory before first start. Existing accounts
 require a separate database migration when moving to a new data directory.
 
-HTML PREVIEWS
-Open public/bridge-preview-en.html or public/bridge-preview-sr.html locally.
-Their buttons display preview messages. On the deployed app, the Bridge panel
+HTML PREVIEW
+Start the app and open /bridge-preview.html, or /bridge-preview.html?lang=sr for
+Serbian. Its buttons display preview messages. On the deployed app, the Bridge panel
 performs a signed-in account pairing check.
 
 See README.md and DEPLOY-CPANEL.md for additional hosting information.

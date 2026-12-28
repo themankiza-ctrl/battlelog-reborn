@@ -15,7 +15,7 @@
     "backup": "node scripts/backup.mjs",
     "configure": "node scripts/configure.mjs",
     "test:node": "node --test tests/cpanel.mjs",
-    "test:services": "node --test tests/auth.mjs tests/community.mjs tests/steam.mjs tests/launcher.mjs tests/join-bridge.mjs tests/launcher-status.mjs tests/battlescreen.mjs tests/reborn-home.mjs tests/reborn-tools.mjs tests/rotation.mjs tests/soldier.mjs tests/player-routes.mjs tests/release.mjs",
+    "test:services": "node --test tests/auth.mjs tests/community.mjs tests/steam.mjs tests/launcher.mjs tests/join-bridge.mjs tests/launcher-status.mjs tests/battlescreen.mjs tests/reborn-home.mjs tests/reborn-tools.mjs tests/rotation.mjs tests/soldier.mjs tests/player-routes.mjs tests/release.mjs tests/locales.mjs",
     "typecheck": "tsc --noEmit",
     "test:servers": "node --test tests/bf6-feed.mjs tests/bf6-browser.mjs tests/server-routes.mjs tests/browser-recovery.mjs tests/upstream.mjs",
     "test:analyst": "node --test tests/analyst.mjs"

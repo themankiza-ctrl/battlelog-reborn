@@ -27936,7 +27936,7 @@ async function staticResponse(request, url2) {
     }
     return json2({ error: "Not found" }, 404);
   }
-  const headers = new Headers({ "Content-Type": mime[extname(file2).toLowerCase()] || "application/octet-stream", "Accept-Ranges": "bytes", "Content-Length": String(info.size), "Cache-Control": path2.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=3600" });
+  const headers = new Headers({ "Content-Type": mime[extname(file2).toLowerCase()] || "application/octet-stream", "Accept-Ranges": "bytes", "Content-Length": String(info.size), "Cache-Control": path2.startsWith("/assets/") ? "public, max-age=31536000, immutable" : path2.endsWith(".html") ? "no-cache" : "public, max-age=3600" });
   let source = file2;
   if (extname(file2) === ".json") {
     headers.set("Vary", "Accept-Encoding");

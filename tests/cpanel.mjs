@@ -76,6 +76,7 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     const health=await request('/api/health');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',version:'0.7.7-cpanel.1',bridgeVersion:'0.4.3'});
     const range=await fetch(base+'/bl/bg-video.mp4',{headers:{Range:'bytes=0-99'}});assert.equal(range.status,206);assert.equal((await range.arrayBuffer()).byteLength,100);
     assert.equal((await fetch(base+'/bl/bg-video.mp4',{method:'HEAD'})).status,200);
+    assert.equal((await fetch(base+'/bridge-preview.html')).headers.get('cache-control'),'no-cache');
   });
   await t.test('weapon indexes and details are compressed, cached and complete',async()=>{
     const versions=JSON.parse(readFileSync(join(root,'battlelog/generated/weapon-versions.json'),'utf8'));
