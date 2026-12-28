@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ORPCError } from "@orpc/server";
 import { base } from "../__core/app";
 import { getJson, getText } from "../lib/http";
+import { folderListing } from "../lib/upstream-schemas";
 
 const SYM = "https://sym.gg/databrowser";
 const path = z
@@ -11,7 +12,7 @@ const path = z
 
 export const databrowser = {
   list: base.input(z.object({ path: path.default("") })).handler(async ({ input }) => {
-    const data = await getJson<Record<string, boolean>>(`${SYM}/scandir.php?f=${encodeURIComponent(input.path)}`, 3_600_000, 20_000);
+    const data = await getJson<Record<string, boolean>>(`${SYM}/scandir.php?f=${encodeURIComponent(input.path)}`, 3_600_000, 20_000, { schema: folderListing });
     if (!data || typeof data !== "object") throw new ORPCError("NOT_FOUND", { message: "Folder not found" });
     const entries = Object.entries(data).map(([p, isFolder]) => ({
       path: p,

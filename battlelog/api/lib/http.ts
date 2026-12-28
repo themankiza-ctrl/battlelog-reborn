@@ -142,6 +142,14 @@ function isTransientStatus(status: number): boolean {
   return status === 429 || status === 502 || status === 503 || status === 504;
 }
 
+/** The provider is up and rejected this one lookup (unknown soldier, ended server). */
+function isLookupRejection(status: number): boolean {
+  return status === 400 || status === 404 || status === 410 || status === 422;
+}
+
+export const isUpstreamNotFound = (error: unknown) =>
+  error instanceof ORPCError && (error.cause as { status?: number } | undefined)?.status === 404;
+
 function jitteredDelay(attempt: number, retryAfterHeader?: string | null): number {
   if (retryAfterHeader) {
     const sec = Number(retryAfterHeader);
@@ -247,6 +255,7 @@ async function fetchWithResilience<T>(
 
   const task = (async (): Promise<T> => {
     let lastError: unknown;
+    let answered = false;
     for (let attempt = 0; attempt <= retries; attempt++) {
       s.requests += 1;
       const started = Date.now();
@@ -255,17 +264,26 @@ async function fetchWithResilience<T>(
         const res = await fetch(url, { headers, signal });
         if (!res.ok) {
           const latency = Date.now() - started;
-          const err = new ORPCError("BAD_GATEWAY", { message: `Upstream HTTP ${res.status}` });
+          const err = new ORPCError("BAD_GATEWAY", { message: `Upstream HTTP ${res.status}`, cause: { status: res.status } });
           if (attempt < retries && isTransientStatus(res.status)) {
             lastError = err;
             await sleep(jitteredDelay(attempt, res.headers.get("retry-after")));
             continue;
           }
-          recordFailure(origin, err.message, latency);
+          if (isLookupRejection(res.status)) {
+            answered = true;
+            recordSuccess(origin, latency);
+          } else recordFailure(origin, err.message, latency);
           throw err;
         }
         const body = await res.text();
-        let data = parse(body, res.status);
+        let data: T;
+        try {
+          data = parse(body, res.status);
+        } catch (err) {
+          recordFailure(origin, (err as Error).message, Date.now() - started);
+          throw err;
+        }
         if (options?.schema) {
           const parsed = options.schema.safeParse(data);
           if (!parsed.success) {
@@ -298,7 +316,7 @@ async function fetchWithResilience<T>(
       }
     }
 
-    if (hit && Date.now() < hit.staleUntil) {
+    if (hit && !answered && Date.now() < hit.staleUntil) {
       s.staleHits += 1;
       return hit.data as T;
     }

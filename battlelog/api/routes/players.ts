@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { ORPCError } from "@orpc/server";
 import { base } from "../__core/app";
-import { BATTLELOG, GAMETOOLS, getJson, hasProviderError, pct, qs } from "../lib/http";
+import { BATTLELOG, GAMETOOLS, getJson, hasProviderError, isUpstreamNotFound, pct, qs } from "../lib/http";
 import { upsertSoldier } from "../lib/soldiers";
 import { bf4MapName, bf4Mode } from "../lib/normalize";
+import * as schemas from "../lib/upstream-schemas";
 
 const game = z.enum(["bf4", "bf1", "bf6"]);
 
@@ -57,7 +58,7 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : N
 const knownCount = (v: unknown) => (typeof v === 'number' || typeof v === 'string' && v.trim() !== '') && Number.isSafeInteger(Number(v)) && Number(v) >= 0;
 
 async function bf4Persona(name: string) {
-  const d = await getJson(`${BATTLELOG}/bf4/user/${encodeURIComponent(name)}/`, 300_000);
+  const d = await getJson(`${BATTLELOG}/bf4/user/${encodeURIComponent(name)}/`, 300_000, undefined, { schema: schemas.battlelogUser });
   const ctx = d?.context;
   const personas: any[] = ctx?.profilePersonas ?? [];
   const pc = personas.find((p) => (Number(p.games?.["1"]) & 2048) === 2048) ?? personas[0];
@@ -88,8 +89,8 @@ async function bf4Profile(name: string | undefined, personaIdIn: string | undefi
   if (!personaId) throw new ORPCError("BAD_REQUEST", { message: "Name or persona id required" });
 
   const [ov, gt] = await Promise.all([
-    getJson(`${BATTLELOG}/bf4/warsawoverviewpopulate/${personaId}/1/`, 120_000).catch(() => null),
-    getJson(`${GAMETOOLS}/bf4/all/?${qs({ playerid: personaId, platform: "pc" })}`, 120_000).catch(() => null),
+    getJson(`${BATTLELOG}/bf4/warsawoverviewpopulate/${personaId}/1/`, 120_000, undefined, { schema: schemas.battlelogOverview }).catch(() => null),
+    getJson(`${GAMETOOLS}/bf4/all/?${qs({ playerid: personaId, platform: "pc" })}`, 120_000, undefined, { schema: schemas.gametoolsProfile }).catch(() => null),
   ]);
   const o = ov?.data?.overviewStats;
   if (!o && (!gt || hasProviderError(gt.errors))) throw new ORPCError("NOT_FOUND", { message: "No BF4 stats found for this soldier" });
@@ -192,9 +193,14 @@ async function bf4Profile(name: string | undefined, personaIdIn: string | undefi
 const BF4_KITS: Record<string, number> = { Assault: 1, Engineer: 2, Support: 32, Recon: 8, Commander: 2048 };
 const classKit = (c: string) => BF4_KITS[c] ?? 0;
 
+const notFoundAsNull = (error: unknown) => {
+  if (isUpstreamNotFound(error)) return null;
+  throw error;
+};
+
 async function bf1Profile(name: string): Promise<Profile> {
-  const g = await getJson(`${GAMETOOLS}/bf1/all/?${qs({ name, platform: "pc" })}`, 120_000);
-  if (!g || g.errors) throw new ORPCError("NOT_FOUND", { message: `No Battlefield 1 soldier called "${name}"` });
+  const g = await getJson(`${GAMETOOLS}/bf1/all/?${qs({ name, platform: "pc" })}`, 120_000, undefined, { schema: schemas.gametoolsProfile }).catch(notFoundAsNull);
+  if (!g || hasProviderError(g.errors)) throw new ORPCError("NOT_FOUND", { message: `No Battlefield 1 soldier called "${name}"` });
   return {
     game: "bf1",
     personaId: String(g.id),
@@ -268,7 +274,7 @@ async function bf1Profile(name: string): Promise<Profile> {
 }
 
 async function bf6Profile(name: string): Promise<Profile> {
-  const g = await getJson(`${GAMETOOLS}/bf6/stats/?${qs({ name, platform: "pc" })}`, 120_000);
+  const g = await getJson(`${GAMETOOLS}/bf6/stats/?${qs({ name, platform: "pc" })}`, 120_000, undefined, { schema: schemas.gametoolsProfile }).catch(notFoundAsNull);
   if (!g || hasProviderError(g.errors)) throw new ORPCError("NOT_FOUND", { message: `No Battlefield 6 soldier called "${name}"` });
   const xp = g.XP?.[0]?.total ?? null;
   return {
