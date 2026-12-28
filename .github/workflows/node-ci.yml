@@ -35,8 +35,8 @@ jobs:
         run: npm run build
       - name: Check that the committed build output is current
         run: |
-          git add --all --intent-to-add server public THIRD-PARTY-NOTICES release.json
-          git diff --exit-code --stat -- server public THIRD-PARTY-NOTICES release.json
+          git add --all --intent-to-add server public battlelog/generated THIRD-PARTY-NOTICES release.json
+          git diff --exit-code --stat -- server public battlelog/generated THIRD-PARTY-NOTICES release.json
       - name: Verify THIRD-PARTY-NOTICES matches package-lock.json
         run: |
           node --input-type=module -e "

@@ -1,10 +1,10 @@
 import type { Game } from "./games";
 
-export interface Weapon {
+/** What browse pages need. The full record is loaded per weapon. */
+export interface WeaponSummary {
   id: string;
   name: string;
   game: Game;
-  code?: string;
   cls: string;
   rpm: number | null;
   rpmBurst: number | null;
@@ -12,6 +12,15 @@ export interface Weapon {
   mag: number | null;
   ammo: string | null;
   velocity: number | null;
+  pellets: number;
+  damage: [number, number][];
+  hsMul: number;
+  img: string | null;
+  meta?: { tier?: string; playstyle?: string };
+}
+
+export interface Weapon extends WeaponSummary {
+  code?: string;
   velocitySuppressed: number | null;
   gravity: number | null;
   drag: number | null;
@@ -19,9 +28,6 @@ export interface Weapon {
   reloadLeft: number | null;
   reloadEmpty: number | null;
   deploy: number | null;
-  pellets: number;
-  damage: [number, number][];
-  hsMul: number;
   spread: {
     adsBase: number | null;
     adsMove: number | null;
@@ -46,7 +52,6 @@ export interface Weapon {
     amountMul?: number | null;
     decFactor?: number | null;
   };
-  img: string | null;
   icon?: string;
   description?: string;
   unlock?: number;
@@ -55,15 +60,19 @@ export interface Weapon {
   raw?: Record<string, any>;
 }
 
-export interface WeaponFile {
+export interface WeaponIndex {
   game: Game;
   meta: Record<string, any>;
+  weapons: WeaponSummary[];
+}
+
+export interface WeaponFile extends WeaponIndex {
   weapons: Weapon[];
 }
 
 /** BF4 stores each shotgun ammo type as its own weapon — split "870 MCS Buckshot" → base + ammo. */
 const AMMO = ["Buckshot", "Flechette", "Frag", "Slug"];
-export function ammoSplit(w: Weapon): { base: string; ammo: string | null } {
+export function ammoSplit(w: WeaponSummary): { base: string; ammo: string | null } {
   const last = w.name.split(" ").pop() ?? "";
   if (w.game === "bf4" && AMMO.includes(last)) return { base: w.name.slice(0, -last.length - 1), ammo: last };
   return { base: w.name, ammo: null };
@@ -92,7 +101,7 @@ export function classLabel(game: Game, cls: string) {
   return cls.endsWith("s") ? cls : `${cls}s`;
 }
 
-export function damageAt(w: Weapon, d: number) {
+export function damageAt(w: WeaponSummary, d: number) {
   const pts = w.damage;
   if (!pts.length || !Number.isFinite(d) || d < 0 || pts.some(p => !p.every(Number.isFinite))) return 0;
   if (d < pts[0][0]) return pts[0][1];
@@ -115,11 +124,11 @@ export function damageAt(w: Weapon, d: number) {
   return pts[pts.length - 1][1];
 }
 
-export const maxDamage = (w: Weapon) => Math.max(...w.damage.map((p) => p[1]), 0);
-export const minDamage = (w: Weapon) => w.damage.length ? Math.min(...w.damage.map((p) => p[1])) : 0;
+export const maxDamage = (w: WeaponSummary) => Math.max(...w.damage.map((p) => p[1]), 0);
+export const minDamage = (w: WeaponSummary) => w.damage.length ? Math.min(...w.damage.map((p) => p[1])) : 0;
 
 /** Shots to kill (shells for shotguns, all pellets assumed to hit). */
-export function btk(w: Weapon, d: number, hs = 0) {
+export function btk(w: WeaponSummary, d: number, hs = 0) {
   const per = damageAt(w, d) * Math.max(1, w.pellets);
   if (!Number.isFinite(per) || per <= 0) return Infinity;
   const headshots = Number.isFinite(hs) ? Math.max(0, Math.floor(hs)) : 0;
@@ -131,10 +140,10 @@ export function btk(w: Weapon, d: number, hs = 0) {
   return headshots + Math.ceil((100 - headshots * headDamage) / per - 1e-9);
 }
 
-export const rpmOf = (w: Weapon) => w.rpm ?? w.rpmBurst ?? w.rpmSingle ?? 0;
+export const rpmOf = (w: WeaponSummary) => w.rpm ?? w.rpmBurst ?? w.rpmSingle ?? 0;
 
 /** Time to kill in ms (fire time only; add flight time when withTravel). */
-export function ttk(w: Weapon, d: number, withTravel = false) {
+export function ttk(w: WeaponSummary, d: number, withTravel = false) {
   const n = btk(w, d);
   const rpm = rpmOf(w);
   if (!Number.isFinite(n) || !Number.isFinite(rpm) || rpm <= 0) return null;
@@ -143,7 +152,7 @@ export function ttk(w: Weapon, d: number, withTravel = false) {
   return withTravel && w.velocity ? fire + (d / w.velocity) * 1000 : fire;
 }
 
-export const dps = (w: Weapon, d: number) => (damageAt(w, d) * Math.max(1, w.pellets) * rpmOf(w)) / 60;
+export const dps = (w: WeaponSummary, d: number) => (damageAt(w, d) * Math.max(1, w.pellets) * rpmOf(w)) / 60;
 
 /** Simple ballistic sim: returns [distance m, drop m, time s] samples until maxRange. */
 export function trajectory(w: Weapon, maxRange = 300, step = 5) {
@@ -242,7 +251,7 @@ const BF1_VARIANTS = [
   "Hunter", "Backbored", "Extended", "Slug", "Sweeper", "Defensive", "Telescopic", "Suppressive", "Silenced", "Patrol", "Carbine",
 ];
 
-export function variantSplit(w: Weapon): { base: string; variant: string | null } {
+export function variantSplit(w: WeaponSummary): { base: string; variant: string | null } {
   if (w.game === "bf4") {
     const a = ammoSplit(w);
     return { base: a.base, variant: a.ammo };
@@ -259,11 +268,11 @@ export interface WeaponGroup {
   key: string;
   base: string;
   cls: string;
-  members: { w: Weapon; variant: string | null }[];
+  members: { w: WeaponSummary; variant: string | null }[];
 }
 
 /** Group by base name inside each class; single-member groups keep the full weapon name. */
-export function groupWeapons(list: Weapon[]): WeaponGroup[] {
+export function groupWeapons(list: WeaponSummary[]): WeaponGroup[] {
   const map = new Map<string, WeaponGroup>();
   for (const w of list) {
     const { base, variant } = variantSplit(w);

@@ -8,7 +8,7 @@ import { COMPARE_MAX, useCompare } from "../lib/compare";
 import { fmt } from "../lib/format";
 import { GAMES } from "../lib/games";
 import { cn } from "../lib/utils";
-import { type Weapon, type WeaponGroup, btk, classLabel, groupWeapons, maxDamage, minDamage, rpmOf, ttk } from "../lib/weapons";
+import { type WeaponGroup, type WeaponSummary, btk, classLabel, groupWeapons, maxDamage, minDamage, rpmOf, ttk } from "../lib/weapons";
 import { useWeapons } from "../queries/weapons";
 
 type Sort = "name" | "rpm" | "ttk" | "dmg" | "vel";
@@ -213,7 +213,7 @@ function GroupRow({ g, selected, onToggle, full }: { g: WeaponGroup; selected: s
   );
 }
 
-function Cells({ w }: { w: Weapon }) {
+function Cells({ w }: { w: WeaponSummary }) {
   const t = ttk(w, 0);
   const pel = w.pellets > 1 ? `×${w.pellets}` : "";
   const b0 = btk(w, 0);

@@ -9,7 +9,7 @@ import { COMPARE_MAX, useCompare } from "../lib/compare";
 import { GAMES } from "../lib/games";
 import { PALETTE, applyVariant, btk, damageAt, rpmOf, ttk, variantLabel } from "../lib/weapons";
 import { useSavedLoadouts } from "../lib/saved-loadouts";
-import { useWeapons } from "../queries/weapons";
+import { useWeaponDetails, useWeapons } from "../queries/weapons";
 import { LoadoutLab } from "../components/loadout-lab";
 import { readScenario, type LoadoutScenario } from "../lib/loadout-scenario";
 
@@ -83,10 +83,12 @@ function Comparison({ lab }: { lab: boolean }) {
     catch { setShareStatus(`Copy this link: ${url.href}`); }
   }
   const byId = useMemo(() => new Map(query.data?.weapons.map(w => [w.id, w]) ?? []), [query.data]);
+  const known = useMemo(() => compare.ids.filter(id => byId.has(id)), [compare.ids, byId]);
+  const details = useWeaponDetails(game, known);
   const selected = useMemo(() => compare.ids.flatMap(id => {
-    const w = byId.get(id);
+    const w = details.weapons.find(weapon => weapon.id === id);
     return w ? [applyVariant(w, variants[id] ?? null)] : [];
-  }), [byId, compare.ids, variants]);
+  }), [details.weapons, compare.ids, variants]);
   const matches = useMemo(() => (query.data?.weapons ?? []).filter(w => !compare.ids.includes(w.id) && w.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 12), [query.data, compare.ids, search]);
   const invalid = compare.ids.filter(id => !byId.has(id));
 
@@ -99,13 +101,15 @@ function Comparison({ lab }: { lab: boolean }) {
       right={<><Link className="btn" to={`/${game}/loadouts`}>Saved loadouts</Link><Link className="btn" to={`/${game}/${lab ? "compare" : "loadout-lab"}`}>{lab ? 'Weapon comparison' : 'Open Loadout Lab'}</Link></>} />
     {!lab && <WeaponSectionNav game={game} view="compare" selected={compare.ids.length} />}
     {query.isLoading ? <Loader label="Loading weapon data" /> : query.error ? <><ErrorBox error={query.error} /><button className="btn mt-3" onClick={() => query.refetch()}>Retry</button></> : <>
-      <Panel title={`Your selection · ${selected.length}/${COMPARE_MAX}`} right={<button className="btn" disabled={!compare.ids.length} onClick={() => { compare.set([]); setVariants({}); }}><RotateCcw size={12} /> Clear all</button>}>
+      <Panel title={`Your selection · ${known.length}/${COMPARE_MAX}`} right={<button className="btn" disabled={!compare.ids.length} onClick={() => { compare.set([]); setVariants({}); }}><RotateCcw size={12} /> Clear all</button>}>
         <div className="border-b border-line p-3 space-y-3">
           <div className="flex flex-wrap gap-2"><input className="bl-input" aria-label="Loadout name" maxLength={40} placeholder="Name this loadout" value={loadoutName} onChange={e => setLoadoutName(e.target.value)} /><button className="btn" onClick={saveLoadout} disabled={!compare.ids.length || !loadoutName.trim()}>Save loadout</button><button className="btn" onClick={() => void shareComparison()} disabled={!compare.ids.length}>Share comparison</button></div>
           {!!saved.length && <div className="flex flex-wrap gap-2">{saved.map(x => <span className="flex items-center border border-line" key={x.name}><button className="px-3 py-1 text-sm hover:text-accent" onClick={() => { compare.set(x.ids); setVariants(x.variants); setShareStatus(`Loaded ${x.name}.`); }}>{x.name}</button><button className="px-2" aria-label={`Delete ${x.name}`} onClick={() => persist(saved.filter(y => y.name !== x.name))}>×</button></span>)}</div>}
           <p className="text-xs text-dim">{lab ? 'Loadouts are saved on this device. Shared links include the current weapons, attachments and scenario.' : 'Loadouts are saved on this device. Shared links include the current weapons, attachments and distance.'}</p><p role="status" className="text-xs text-dim break-all">{shareStatus}</p>
         </div>
-        {!selected.length && <Empty>Choose weapons below, or add them from the weapon database.</Empty>}
+        {details.error && <div className="p-3"><ErrorBox error={details.error} /><button className="btn mt-3" onClick={details.retry}>Retry</button></div>}
+        {details.isLoading && <Loader label="Loading weapon details" />}
+        {!known.length && <Empty>Choose weapons below, or add them from the weapon database.</Empty>}
         <div className="grid sm:grid-cols-2 xl:grid-cols-4">
           {selected.map((w, i) => <article key={w.id} className="min-w-0 border-b border-r border-line p-3" style={{ borderTop: `3px solid ${PALETTE[i]}` }}>
             <div className="flex items-center justify-between gap-2"><Link className="font-display uppercase hover:text-accent" to={`/${game}/weapons/${w.id}`}>{w.name}</Link><button className="btn p-1" aria-label={`Remove ${w.name}`} onClick={() => compare.toggle(w.id)}><X size={14} /></button></div>

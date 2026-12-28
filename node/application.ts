@@ -14,6 +14,8 @@ import { oneClickJoin } from '../battlelog/launcher/join-ticket';
 import { launcher } from '../battlelog/launcher/handler';
 import { steamAccount } from '../battlelog/steam/handler';
 import api from '../battlelog/api';
+import { weaponDetail } from '../battlelog/api/routes/weapons';
+import { acceptedEncoding } from '../battlelog/api/lib/encoding';
 import { getUpstreamMetrics } from '../battlelog/api/lib/http';
 import { version } from '../package.json';
 import { version as bridgeVersion } from '../launcher/bridge/manifest.json';
@@ -56,6 +58,14 @@ async function staticResponse(request:Request,url:URL) {
     return json({error:'Not found'},404);
   }
   const headers=new Headers({'Content-Type':mime[extname(file).toLowerCase()]||'application/octet-stream','Accept-Ranges':'bytes','Content-Length':String(info.size),'Cache-Control':path.startsWith('/assets/')?'public, max-age=31536000, immutable':'public, max-age=3600'});
+  let source=file;
+  if(extname(file)==='.json'){
+    headers.set('Vary','Accept-Encoding');
+    const encoding=request.headers.has('range')?null:acceptedEncoding(request.headers.get('accept-encoding'));
+    const packed=encoding&&file+(encoding==='br'?'.br':'.gz');
+    const packedInfo=packed?await stat(packed).catch(()=>null):null;
+    if(packed&&packedInfo){source=packed;info=packedInfo;headers.set('Content-Encoding',encoding!);headers.set('Content-Length',String(info.size));}
+  }
   const etag='"'+info.size.toString(16)+'-'+Math.trunc(info.mtimeMs).toString(16)+'"';headers.set('ETag',etag);
   if(request.headers.get('if-none-match')===etag)return new Response(null,{status:304,headers});
   let start=0,end=info.size-1,status=200;
@@ -67,7 +77,7 @@ async function staticResponse(request:Request,url:URL) {
     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>end||start>=info.size)return new Response(null,{status:416,headers:{'Content-Range':`bytes */${info.size}`}});
     status=206;headers.set('Content-Range',`bytes ${start}-${end}/${info.size}`);headers.set('Content-Length',String(end-start+1));
   }
-  return new Response(request.method==='HEAD'?null:Readable.toWeb(createReadStream(file,{start,end})) as any,{status,headers});
+  return new Response(request.method==='HEAD'?null:Readable.toWeb(createReadStream(source,{start,end})) as any,{status,headers});
 }
 
 export async function dispatch(request:Request) {
@@ -95,6 +105,7 @@ export async function dispatch(request:Request) {
   if(path==='/api/community')return community(request);
   if(path==='/api/launcher/join-ticket')return oneClickJoin(request);
   if(path==='/api/launcher')return launcher(request);
+  if(path.startsWith('/api/weapons/')&&request.method!=='POST')return weaponDetail(request);
   if(path==='/api/steam'||path==='/api/steam/callback')return steamAccount(request);
   return api.fetch(request);
 }
