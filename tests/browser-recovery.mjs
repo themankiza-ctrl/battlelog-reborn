@@ -8,7 +8,7 @@ const source=readFileSync(new URL('../battlelog/web/lib/format.ts',import.meta.u
 const compiled=transpileModule(source,{compilerOptions:{module:ModuleKind.CommonJS,target:ScriptTarget.ES2022}}).outputText;
 function load(storage){
   const exports={};
-  runInNewContext(compiled,{exports,localStorage:storage,crypto:{getRandomValues:bytes=>{bytes.forEach((_,i)=>bytes[i]=i+1);return bytes;}},Math,Date,Uint8Array});
+  runInNewContext(compiled,{exports,require:()=>({t:(text,...values)=>text.replace(/\{(\d)\}/g,(_,i)=>values[i])}),localStorage:storage,crypto:{getRandomValues:bytes=>{bytes.forEach((_,i)=>bytes[i]=i+1);return bytes;}},Math,Date,Uint8Array});
   return exports;
 }
 test('server browsing obtains a stable client ID without the secure-context randomUUID API',()=>{
