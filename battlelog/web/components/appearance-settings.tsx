@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { THEMES } from '../lib/themes';
 import { useSettings } from './provider';
-import { useCommunityState } from './community';
+import { useCommunityState } from '../queries/community';
 
 export function AppearanceSettings() {
   const { theme, setTheme, performanceMode, setPerformanceMode, customBackground, setCustomBackground, backgroundDim, setBackgroundDim } = useSettings();

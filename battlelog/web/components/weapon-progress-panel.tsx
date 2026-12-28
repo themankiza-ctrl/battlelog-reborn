@@ -6,7 +6,7 @@ import type { WeaponReading } from '../../analyst/service';
 import { client } from '../lib/api';
 import type { Game } from '../lib/games';
 import { ErrorBox, Loader, Panel } from './bits';
-import { useCommunityState } from './community';
+import { useCommunityState } from '../queries/community';
 import { WeaponTrend } from './weapon-progress';
 
 type Scope = { personaId?: string; soldierName?: string };

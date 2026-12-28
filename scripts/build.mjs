@@ -29,7 +29,9 @@ notice(join(root,'node_modules/tw-animate-css/package.json'));
 await mkdir('server',{recursive:true});
 await esbuild.build({entryPoints:['node/application.ts'],outfile:'server/index.mjs',bundle:true,platform:'node',format:'esm',target:'node22.16',alias:{'cloudflare:workers':join(root,'runtime/env.mjs')},legalComments:'external',banner:{js:"import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);"},metafile:true}).then(result=>{Object.keys(result.metafile.inputs).forEach(notice);return writeFile('server/build-info.json',JSON.stringify({version,runtime:'node',bundled:true,inputs:Object.keys(result.metafile.inputs).length},null,2)+'\n');});
 await rm('public/assets',{recursive:true,force:true});
-await clientBuild({root,configFile:false,publicDir:'public',plugins:[react(),{name:'reborn-notices',generateBundle(){for(const id of this.getModuleIds())notice(id);}}],css:{postcss:{plugins:[tailwind()]}},build:{outDir:'.build/client',emptyOutDir:true,target:'es2022',sourcemap:false}});
+await clientBuild({root,configFile:false,publicDir:'public',plugins:[react(),{name:'reborn-notices',generateBundle(){for(const id of this.getModuleIds())notice(id);}}],css:{postcss:{plugins:[tailwind()]}},build:{outDir:'.build/client',emptyOutDir:true,target:'es2022',sourcemap:false,
+  // React and the query client change far less often than the app, so returning visitors keep them cached across releases.
+  rolldownOptions:{output:{codeSplitting:{groups:[{name:'vendor',test:/node_modules[\\/](?:react|react-dom|scheduler|@tanstack|wouter|use-sync-external-store|regexparam)[\\/]/}]}}}}});
 await cp('.build/client','public',{recursive:true});
 for(const name of readdirSync('public/assets'))if(/^weapons-bf\d-.*\.json$/.test(name))precompress('public/assets/'+name);
 await rm('.build',{recursive:true,force:true});
