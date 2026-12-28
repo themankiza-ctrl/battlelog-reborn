@@ -7,6 +7,8 @@
  *                 their original background art.
  *  - "takeover":  official Battlelog DLC / game takeover backgrounds.
  */
+import { readableTheme } from './contrast';
+
 export type ThemeGroup = "battlelog" | "builtin" | "community" | "takeover";
 
 export interface Theme {
@@ -163,6 +165,11 @@ export const DEFAULT_BG: Record<string, string> = {
 
 export const themeById = (id: string | null | undefined) => THEMES.find((t) => t.id === id) ?? THEMES[0];
 
+const GAME_ACCENT: Record<string, string> = { bf4: "#ff7a00", bf1: "#c8a46a", bf6: "#f04e23" };
+
+/** Text and panel colours for a theme, adjusted so they stay readable over its artwork. */
+export const readableFor = (t: Theme, game: string) => readableTheme(t, t.accent ?? GAME_ACCENT[game] ?? GAME_ACCENT.bf4);
+
 /** Apply a theme to <html>. Kept dependency-free so it can run before React mounts. */
 export function applyTheme(t: Theme, game: string) {
   const el = document.documentElement;
@@ -170,11 +177,17 @@ export function applyTheme(t: Theme, game: string) {
   el.dataset.theme = t.id;
   el.dataset.light = t.light ? "1" : "0";
   s.setProperty("--bl-bg", t.bg);
-  s.setProperty("--bl-panel", t.panel);
-  s.setProperty("--bl-panel-2", t.panel2);
+  const colors = readableFor(t, game);
+  s.setProperty("--bl-panel", colors.panel);
+  s.setProperty("--bl-panel-2", colors.panel2);
+  s.setProperty("--bl-scrim", colors.scrim);
   s.setProperty("--bl-line", t.line);
-  s.setProperty("--bl-text", t.text);
-  s.setProperty("--bl-dim", t.dim);
+  s.setProperty("--bl-text", colors.text);
+  s.setProperty("--bl-dim", colors.dim);
+  s.setProperty("--bl-accent-ink", colors.accentInk);
+  s.setProperty("--bl-accent-ink-on-dark", colors.accentInkOnDark);
+  s.setProperty("--bl-on-accent", colors.onAccent);
+  for (const [name, color] of Object.entries(colors.signals)) s.setProperty(`--bl-${name}`, color);
   if (t.accent) s.setProperty("--bl-theme-accent", t.accent);
   else s.removeProperty("--bl-theme-accent");
   const img = t.image ? `url("${t.image}")` : t.gradient ? t.gradient : t.id === "default" ? gameBg(game) : "none";

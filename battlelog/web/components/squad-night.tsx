@@ -90,7 +90,7 @@ export function SquadNightForm({ game, groups, busy, act, onCreated }: {
     <ServerFields game={game} slot="primary" />
     <ServerFields game={game} slot="backup" />
     {game === 'bf6' && <p className="text-xs text-dim">{t("Use the experience code for Portal search and the join code for a specific lobby. Only share codes intended for Reborn members.")}</p>}
-    {error && <p role="alert" className="text-orange-300">{error}</p>}
+    {error && <p role="alert" className="text-warn">{error}</p>}
     <button disabled={busy} className="btn btn-accent">{t("Create event")}</button>
   </form>;
 }

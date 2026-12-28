@@ -41,6 +41,7 @@ export function CommandPalette() {
       <kbd className="hidden border border-white/15 px-1.5 py-0.5 text-[10px] lg:inline">{t("Ctrl K")}</kbd>
     </button>
     <dialog ref={dialog} aria-labelledby={labelId}
+      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
       className="fixed inset-x-0 top-8 mx-auto mt-0 max-h-[calc(100dvh-4rem)] w-[calc(100%-1.5rem)] max-w-[600px] overflow-y-auto border border-line bg-panel p-0 text-ink shadow-xl backdrop:bg-black/70 sm:top-[12vh]"
       onClose={() => {
         setOpen(false);

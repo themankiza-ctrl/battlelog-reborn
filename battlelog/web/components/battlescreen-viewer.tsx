@@ -1,5 +1,5 @@
 import { t, tMessage } from '../lib/i18n';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { ExternalLink, Maximize2, Minimize2, Radio } from 'lucide-react';
 import { Link } from 'wouter';
 import { useDeviceSetting } from '../hooks/use-device-setting';
@@ -22,6 +22,8 @@ export function BattlescreenViewer({ compact = false, status }: { compact?: bool
   const video = useRef<HTMLVideoElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
+  const primary = useRef<HTMLButtonElement>(null);
+  const helpId = useId();
   const owner = useRef<ReturnType<typeof createTabMirror> | null>(null);
   const drag = useRef<Drag | null>(null);
   const hideTimer = useRef<number | undefined>(undefined);
@@ -76,6 +78,10 @@ export function BattlescreenViewer({ compact = false, status }: { compact?: bool
       window.clearTimeout(hideTimer.current);
       setFullscreen(document.fullscreenElement === element);
       setControls(true);
+      // Leaving fullscreen after sharing ended removes the button that had focus.
+      if (!document.fullscreenElement) requestAnimationFrame(() => {
+        if (document.activeElement === document.body) primary.current?.focus();
+      });
     };
     document.addEventListener('fullscreenchange', updateFullscreen);
     return () => {
@@ -177,10 +183,10 @@ export function BattlescreenViewer({ compact = false, status }: { compact?: bool
   const primaryLabel = busy ? t("Choose the Battlelog tab…") : interrupted || error ? t("Reconnect Battlescreen") : t("Show Battlescreen here");
   const saveDisabled = saved.zoom === framing.zoom && saved.x === framing.x && saved.y === framing.y;
 
-  return <section className={`panel battlescreen-viewer ${compact ? 'compact' : ''}`}>
+  return <section aria-label={t("Battlescreen")} className={`panel battlescreen-viewer ${compact ? 'compact' : ''}`}>
     <header className="panel-head flex items-center justify-between gap-3 px-4 py-3">
       <span className="flex items-center gap-2"><Radio size={14}/>{" "}{t("Battlescreen")}</span>
-      <span role="status" className={active ? 'text-green-400' : 'text-dim'}>
+      <span role="status" className={active ? 'text-good' : 'text-dim'}>
         {active ? t("Local tab view") : interrupted ? t("Sharing interrupted") : t("Not connected")}
       </span>
     </header>
@@ -188,7 +194,7 @@ export function BattlescreenViewer({ compact = false, status }: { compact?: bool
       onPointerMove={revealControls} onPointerDown={revealControls}
       onPointerLeave={() => { if (fullscreen) setControls(false); }}>
       <div ref={surface} className="battlescreen-surface"
-        hidden={!active} role="group" aria-label={t("Battlescreen map framing")} tabIndex={0}
+        hidden={!active} role="application" aria-label={t("Battlescreen map framing")} aria-describedby={helpId} tabIndex={0}
         data-pan={!!(limits.x || limits.y)} onPointerDown={beginPan} onPointerMove={pan}
         onLostPointerCapture={() => { drag.current = null; }}
         onKeyDown={event => {
@@ -237,7 +243,7 @@ export function BattlescreenViewer({ compact = false, status }: { compact?: bool
       <div className="flex flex-wrap gap-2">
         <a className="btn" href="https://battlelog.battlefield.com/bf4/" target="_blank" rel="noopener noreferrer">{t("Open Battlelog")}{" "}<ExternalLink size={12}/></a>
         {active ? <button className="btn" type="button" onClick={stopSharing}>{t("Stop sharing")}</button>
-          : <button className="btn btn-accent" type="button" disabled={!supported || busy} onClick={() => void start()}>{primaryLabel}</button>}
+          : <button ref={primary} className="btn btn-accent" type="button" disabled={!supported || busy} onClick={() => void start()}>{primaryLabel}</button>}
       </div>
       {active && <>
         <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -248,11 +254,11 @@ export function BattlescreenViewer({ compact = false, status }: { compact?: bool
           <button className="btn" type="button" disabled={saveDisabled} onClick={() => saveFrame(framing, t("Framing saved on this device."))}>{t("Save framing")}</button>
           <button className="btn" type="button" onClick={() => saveFrame(DEFAULT_MAP_FRAME, t("Framing reset."))}>{t("Reset framing")}</button>
         </div>
-        <p className="text-xs text-dim">{t("Scroll to zoom and drag to pan. With the map focused, use +, − and arrow keys.")}</p>
+        <p id={helpId} className="text-xs text-dim">{t("Scroll to zoom and drag to pan. With the map focused, use +, − and arrow keys.")}</p>
         {status && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={showStatus}
           onChange={event => saveStatus(event.target.checked)}/>{" "}{t("Show server strip on map")}</label>}
       </>}
-      {!fullscreen && error && <p role="alert" className="text-sm text-orange-300">{error}</p>}
+      {!fullscreen && error && <p role="alert" className="text-sm text-warn">{error}</p>}
       {!fullscreen && notice && <p role="status" className="text-xs text-dim">{notice}</p>}
       <p className="text-xs text-dim">{supported ? t("Sharing stays in this browser. Keep the Battlelog tab open to continue viewing the map.")
         : t("Use a desktop browser with tab-sharing support to view Battlescreen here.")}</p>

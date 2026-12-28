@@ -7,5 +7,5 @@ export function JoinServer({server}: {server: ServerRow}) {
   if (server.game !== 'bf4') return null;
   const gameId = bf4GameId(server.gameId);
   return gameId ? <OneClickJoinButton key={gameId} gameId={gameId} serverId={server.id} /> :
-    <p className="mt-3 text-xs text-dim">{t("Direct join unavailable for this server.")}</p>;
+    <p className="on-photo mt-3 w-fit text-xs text-dim">{t("Direct join unavailable for this server.")}</p>;
 }

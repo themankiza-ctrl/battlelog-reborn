@@ -105,6 +105,8 @@ export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DVi
       });
       let frame = 0;
       const started = performance.now();
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (still) controls.enableDamping = false;
       const resize = new ResizeObserver(() => {
         const width = host.clientWidth || 640;
         renderer.setSize(width, 360, false); camera.aspect = width / 360; camera.updateProjectionMatrix();
@@ -114,7 +116,7 @@ export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DVi
         if (cancelled) return;
         frame = requestAnimationFrame(animate);
         if (document.hidden) return;
-        holder.scale.setScalar(Math.min(1, Math.max(0.01, (performance.now() - started) / 600)));
+        holder.scale.setScalar(still ? 1 : Math.min(1, Math.max(0.01, (performance.now() - started) / 600)));
         controls.update(); renderer.render(scene, camera);
       }
       cleanup = () => { cancelAnimationFrame(frame); resize.disconnect(); controls.dispose(); disposeObject(scene); renderer.dispose(); renderer.forceContextLoss(); element.remove(); };

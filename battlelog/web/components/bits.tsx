@@ -4,9 +4,10 @@ import { cn } from "../lib/utils";
 
 export function Loader({ label, className = "py-10" }: { label?: string; className?: string }) {
   return (
-    <div className={cn("flex items-center justify-center gap-3 text-dim", className)}>
-      <div className="bl-loader" />
+    <div className={cn("flex items-center justify-center gap-3 text-dim", className)} role="status">
+      <div className="bl-loader" aria-hidden="true" />
       {label && <span className="font-display text-xs uppercase tracking-wide">{label}</span>}
+      {!label && <span className="sr-only">{t("Loading…")}</span>}
     </div>
   );
 }
@@ -33,7 +34,7 @@ export function PageHeader({ title, sub, right }: { title: string; sub?: React.R
     <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 className="page-title">{title}</h1>
-        {sub && <div className="mt-2 max-w-3xl text-sm text-dim">{sub}</div>}
+        {sub && <div className="mt-2 max-w-3xl text-sm text-dim"><span className="on-photo">{sub}</span></div>}
       </div>
       {right}
     </div>
@@ -90,7 +91,7 @@ export function Seg<T extends string>({
   return (
     <div className={cn("flex flex-wrap gap-1", className)}>
       {options.map((o) => (
-        <button key={o.value} type="button" className={cn("chip", value === o.value && "on")} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" aria-pressed={value === o.value} className={cn("chip", value === o.value && "on")} onClick={() => onChange(o.value)}>
           {o.label}
         </button>
       ))}
@@ -114,5 +115,5 @@ export function Img({ src, alt, className }: { src: string | null | undefined; a
 }
 
 export function SourceNote({ children }: { children: React.ReactNode }) {
-  return <p className="mt-4 text-[11px] uppercase tracking-wide text-dim/80 font-display">{children}</p>;
+  return <p className="mt-4 text-[11px] uppercase tracking-wide text-dim font-display"><span className="on-photo">{children}</span></p>;
 }

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { Plus, X, RotateCcw } from "lucide-react";
 import { Empty, ErrorBox, Img, Loader, PageHeader, Panel, Seg, SourceNote } from "../components/bits";
-import { useGame } from "../components/provider";
+import { useGame, useInk } from "../components/provider";
 import { WeaponSectionNav } from "../components/weapon-section-nav";
 import { CHART_METRICS, WeaponChart, type ChartMetric } from "../components/weapon-charts";
 import { COMPARE_MAX, useCompare } from "../lib/compare";
@@ -27,6 +27,7 @@ export function LoadoutLabPage() {
 }
 
 function Comparison({ lab }: { lab: boolean }) {
+  const ink = useInk();
   const game = useGame();
   const query = useWeapons(game);
   const compare = useCompare(game);
@@ -140,7 +141,7 @@ function Comparison({ lab }: { lab: boolean }) {
         </Panel>
         <Panel title={t("Side by side")} className="mt-5" bodyClass="p-3 sm:p-5">
           <label className="mb-4 flex items-center gap-3 text-sm">{t("Distance: {0} m", distance)}<input aria-label={t("Table distance")} type="range" min="0" max="300" step="5" value={distance} onChange={e => setDistance(Number(e.target.value))} /></label>
-          <div className="overflow-x-auto"><table className="w-full text-left text-sm tabnum"><thead><tr><th className="p-3">{t("Metric")}</th>{selected.map((w, i) => <th className="min-w-32 p-3 font-display" style={{ color: PALETTE[i] }} key={w.id}>{w.name}</th>)}</tr></thead><tbody>
+          <div className="overflow-x-auto"><table className="w-full text-left text-sm tabnum"><thead><tr><th className="p-3">{t("Metric")}</th>{selected.map((w, i) => <th className="min-w-32 p-3 font-display" style={{ color: ink(PALETTE[i]) }} key={w.id}>{w.name}</th>)}</tr></thead><tbody>
             {[
               { label: t("Damage / shot at {0} m", distance), value: (w: typeof selected[number]) => number(damageAt(w, distance) * Math.max(1, w.pellets)) },
               { label: t("Shots to kill · 100 HP"), value: (w: typeof selected[number]) => number(btk(w, distance)) },

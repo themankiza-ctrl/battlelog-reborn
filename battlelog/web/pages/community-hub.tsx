@@ -30,7 +30,7 @@ export default function CommunityHub() {
         game={game} groups={hub.data?.groups.filter(group => group.owner === hub.data?.me) ?? []}
         busy={busy} act={act} onCreated={() => setForm(null)}
       />}
-      {error&&<p role="alert" className="panel p-3 text-sm text-orange-300">{error}</p>}
+      {error&&<p role="alert" className="panel p-3 text-sm text-warn">{error}</p>}
       {hub.isLoading?<Loader/>:hub.error?<ErrorBox error={hub.error}/>:hub.data&&<>
         <Panel title={t("Upcoming events")}>
           {hub.data.events.length ? hub.data.events.map(event => <SquadNightCard key={event.id} event={event} me={hub.data.me} busy={busy} act={act}/>)
@@ -85,7 +85,7 @@ function EventPage({ id, game, signedIn, loading }: {
   return <div className="space-y-5 reveal">
     <PageHeader title={event.title} sub={game.toUpperCase() + t(" community event")}
       right={<Link className="btn" to={`/${game}/community`}>{t("Community hub")}</Link>}/>
-    {error && <p role="alert" className="panel p-3 text-sm text-orange-300">{error}</p>}
+    {error && <p role="alert" className="panel p-3 text-sm text-warn">{error}</p>}
     <div className="panel"><SquadNightCard event={event} me={me} busy={busy} act={act} detail/></div>
   </div>;
 }

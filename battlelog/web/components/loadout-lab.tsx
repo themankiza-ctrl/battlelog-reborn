@@ -1,6 +1,7 @@
 import { t } from '../lib/i18n';
 import { Panel, SourceNote } from './bits';
 import { scenarioDamage, type HitPattern, type LoadoutScenario } from '../lib/loadout-scenario';
+import { useInk } from './provider';
 import { type Weapon, PALETTE } from '../lib/weapons';
 
 const hitLabels: Record<HitPattern, string> = {
@@ -19,6 +20,7 @@ export function LoadoutLab({ weapons, scenario, onChange, source, version }: {
   source: string;
   version?: string;
 }) {
+  const ink = useInk();
   const { health, distance, travel, hitPattern } = scenario;
   const stats = weapons.map(w => scenarioDamage(w, scenario));
   const timed = stats.flatMap(s => s?.time == null ? [] : [s.time]);
@@ -52,7 +54,7 @@ export function LoadoutLab({ weapons, scenario, onChange, source, version }: {
       {weapons.length ? <div className="overflow-x-auto">
         <table className="w-full text-left text-sm tabnum">
           <thead><tr><th className="p-2">{t("At {0} m", distance)}</th>{weapons.map((w, i) =>
-            <th scope="col" className="min-w-28 p-2" key={w.id} style={{ color: PALETTE[i] }}>{w.name}</th>
+            <th scope="col" className="min-w-28 p-2" key={w.id} style={{ color: ink(PALETTE[i]) }}>{w.name}</th>
           )}</tr></thead>
           <tbody>
             <tr className="border-t border-line"><th scope="row" className="p-2 font-normal text-dim">{t("First shot damage")}</th>

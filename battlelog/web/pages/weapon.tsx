@@ -82,14 +82,14 @@ function Detail({ base, all }: { base: Weapon; all: WeaponSummary[] }) {
 
   return (
     <div className="reveal space-y-4">
-      <Link to={`/${game}/weapons`} className="inline-flex items-center gap-1 font-display text-xs uppercase text-dim hover:text-ink">
+      <Link to={`/${game}/weapons`} className="on-photo inline-flex items-center gap-1 font-display text-xs uppercase text-dim hover:text-ink">
         <ArrowLeft className="size-3.5" />{" "}{t("All weapons")}
       </Link>
 
       <Weapon3DViewer game={game} weaponSlug={base.id} weaponName={base.name}
         stats={{damageMax: maxDamage(w), damageMin: minDamage(w), rpm: rpmOf(w), velocity: w.velocity}} />
       <section className="panel relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-10 top-1/2 h-[140%] w-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--bl-accent)_22%,transparent),transparent)]" />
+        <div className="pointer-events-none absolute -right-10 top-1/2 h-[140%] w-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--bl-accent)_10%,transparent),transparent)]" />
         <div className="relative grid gap-6 p-5 md:grid-cols-[1fr_360px] md:items-center">
           <div>
             <div className="stat-label">{t(classLabel(game, base.cls))}</div>

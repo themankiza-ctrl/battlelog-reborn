@@ -13,6 +13,11 @@
 - Replace both bridge preview pages with /bridge-preview.html, which shows the real panel in English or Serbian.
 - Offer the whole site in English and Serbian. The header button and Settings → Appearance switch the language, `?lang=sr` links to it, and a Serbian browser starts in Serbian.
 - Join Bridge 0.4.4 shows its panel in the language chosen on Reborn.
+- Keep text readable (WCAG AA contrast, at least 4.5:1) on all 46 themes and over your own background image. Panels, text and accent colours adjust only where a theme needs it.
+- Show the theme menu above an open Com Center panel instead of behind it.
+- Open the game and theme menus with the arrow keys, Home, End and Escape, skip straight to the page content with Tab, and close search by clicking outside it.
+- Stop background video, page animations, menu transitions and 3D motion when the system asks for reduced motion.
+- Keep the player lookup buttons inside the scoreboard on narrow columns.
 
 
 - Join a selected BF4 PC server from Reborn using its numeric game ID and the paired Reborn Windows Bridge. The Windows installer sets up browser links and opens pairing. The server browser, server page and Squad Night use Reborn for joining and recovery.

@@ -2,7 +2,8 @@ import { t } from '../lib/i18n';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
-import { applyTheme, themeById, type Theme } from "../lib/themes";
+import { applyTheme, readableFor, themeById, type Theme } from "../lib/themes";
+import { inkOn } from "../lib/contrast";
 import { GAMES, type Game, isGame } from "../lib/games";
 
 const queryClient = new QueryClient({
@@ -93,6 +94,13 @@ export function useSettings() {
   const ctx = useContext(SettingsCtx);
   if (!ctx) throw new Error("useSettings outside provider");
   return ctx;
+}
+
+/** Returns a function that makes a fixed colour readable as text on the current theme. */
+export function useInk() {
+  const { theme, game } = useSettings();
+  const colors = useMemo(() => readableFor(theme, game), [theme, game]);
+  return useCallback((color: string) => inkOn(colors, color), [colors]);
 }
 
 export const useGame = () => useSettings().game;
