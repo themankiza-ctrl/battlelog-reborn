@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { useMemo } from "react";
 import { type Weapon, btk, damageAt, dps, PALETTE, rpmOf, spreadBurst, trajectory, ttk } from "../lib/weapons";
 import { LineChart, type Series } from "./chart";
@@ -5,13 +6,13 @@ import { LineChart, type Series } from "./chart";
 export type ChartMetric = "damage" | "btk" | "ttk" | "dps" | "drop" | "flight" | "spread";
 
 export const CHART_METRICS: { value: ChartMetric; label: string }[] = [
-  { value: "damage", label: "Damage" },
-  { value: "btk", label: "Shots to kill" },
-  { value: "ttk", label: "Time to kill" },
+  { value: "damage", label: t("Damage") },
+  { value: "btk", label: t("Shots to kill") },
+  { value: "ttk", label: t("Time to kill") },
   { value: "dps", label: "DPS" },
-  { value: "drop", label: "Bullet drop" },
-  { value: "flight", label: "Flight time" },
-  { value: "spread", label: "Spread bloom" },
+  { value: "drop", label: t("Bullet drop") },
+  { value: "flight", label: t("Flight time") },
+  { value: "spread", label: t("Spread bloom") },
 ];
 
 export function defaultRange(ws: Weapon[]) {
@@ -38,20 +39,20 @@ export function WeaponChart({ weapons, metric, range, height = 300, travel = fal
   }, [weapons, metric, range, travel]);
 
   const cfg: Record<ChartMetric, { y: string; x?: string; step?: boolean; yf: (v: number) => string; xMax?: number; yMin?: number }> = {
-    damage: { y: "Damage per shot", yf: (v) => v.toFixed(1) },
-    btk: { y: "Shots to kill", step: true, yf: (v) => `${Math.round(v)}` },
-    ttk: { y: "TTK (ms)", step: true, yf: (v) => `${Math.round(v)}` },
-    dps: { y: "Damage / s", yf: (v) => `${Math.round(v)}` },
-    drop: { y: "Drop (cm)", yf: (v) => `${Math.round(v)}` },
-    flight: { y: "Flight time (ms)", yf: (v) => `${Math.round(v)}` },
-    spread: { y: "Spread (°) ADS standing", x: "Shot #", yf: (v) => v.toFixed(2), xMax: 30 },
+    damage: { y: t("Damage per shot"), yf: (v) => v.toFixed(1) },
+    btk: { y: t("Shots to kill"), step: true, yf: (v) => `${Math.round(v)}` },
+    ttk: { y: t("TTK (ms)"), step: true, yf: (v) => `${Math.round(v)}` },
+    dps: { y: t("Damage / s"), yf: (v) => `${Math.round(v)}` },
+    drop: { y: t("Drop (cm)"), yf: (v) => `${Math.round(v)}` },
+    flight: { y: t("Flight time (ms)"), yf: (v) => `${Math.round(v)}` },
+    spread: { y: t("Spread (°) ADS standing"), x: t("Shot #"), yf: (v) => v.toFixed(2), xMax: 30 },
   };
   const c = cfg[metric];
   return (
     <LineChart
       series={series}
       height={height}
-      xLabel={c.x ?? "Distance (m)"}
+      xLabel={c.x ?? t("Distance (m)")}
       yLabel={c.y}
       step={c.step}
       yFmt={c.yf}

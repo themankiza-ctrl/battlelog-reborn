@@ -327,7 +327,7 @@ function makeZip(entries) {
 var manifest_default = {
   manifest_version: 3,
   name: "Reborn BF4 Join Bridge",
-  version: "0.4.3",
+  version: "0.4.4",
   description: "BF4 server joins, launch and queue status, and a scoped Battlescreen connection fix.",
   minimum_chrome_version: "116",
   permissions: [
@@ -369,6 +369,7 @@ var manifest_default = {
         "https://battlelog.battlefield.com/bf4/servers/show/pc/*"
       ],
       js: [
+        "strings.js",
         "panel.js",
         "content.js"
       ],
@@ -380,6 +381,7 @@ var manifest_default = {
         "https://battlelog-reborn.validibis.chatgpt.site/*"
       ],
       js: [
+        "strings.js",
         "panel.js",
         "site.js"
       ],
@@ -434,6 +436,7 @@ Developed by KizaTheMan. Inspired by Better Battlelog.\r
   const bridge = makeZip(entries), launcher2 = makeZip([...windows, ...entries]);
   return /* @__PURE__ */ new Map([
     [`/downloads/Reborn-BF4-Join-Bridge-beta-${manifest_default.version}.zip`, bridge],
+    ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.3.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.1.zip", bridge],
     ["/downloads/Reborn-BF4-Join-Bridge-beta-0.4.0.zip", bridge],
@@ -27807,7 +27810,7 @@ async function weaponDetail(request) {
 var version3 = "0.7.7-cpanel.1";
 
 // launcher/bridge/manifest.json
-var version4 = "0.4.3";
+var version4 = "0.4.4";
 
 // node/logger.ts
 import { appendFileSync, existsSync, mkdirSync as mkdirSync3, renameSync, statSync, unlinkSync } from "node:fs";

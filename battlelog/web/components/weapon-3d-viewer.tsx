@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { Object3D, Material, Mesh, Texture } from 'three';
 
@@ -52,7 +53,7 @@ export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DVi
   const container = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
-  const [source, setSource] = useState('Generic illustration');
+  const [source, setSource] = useState(t("Generic illustration"));
   const [error, setError] = useState('');
   const [sound, setSound] = useState(false);
   const [assembly, setAssembly] = useState(0);
@@ -62,7 +63,7 @@ export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DVi
     if (!expanded) return;
     let cancelled = false;
     let cleanup = () => {};
-    setError(''); setReady(false); setSource('Generic illustration');
+    setError(''); setReady(false); setSource(t("Generic illustration"));
     async function setup() {
       const [THREE, {OrbitControls}] = await Promise.all([import('three'), import('three/addons/controls/OrbitControls.js')]);
       const host = container.current;
@@ -71,7 +72,7 @@ export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DVi
       const element = document.createElement('canvas');
       element.className = 'absolute inset-0 block size-full touch-none';
       element.setAttribute('role', 'img');
-      element.setAttribute('aria-label', 'Interactive 3D illustration for ' + weaponName);
+      element.setAttribute('aria-label', t("Interactive 3D illustration for ") + weaponName);
       host.append(element);
       cleanup = () => element.remove();
       const renderer = new THREE.WebGLRenderer({canvas: element, antialias: true, alpha: true});
@@ -137,37 +138,37 @@ export function Weapon3DViewer({game, weaponSlug, weaponName, stats}: Weapon3DVi
         const center = bounds.getCenter(new THREE.Vector3());
         const scale = 3.5 / Math.max(size.x, size.y, size.z, 0.001);
         model.scale.setScalar(scale); model.position.copy(center.multiplyScalar(-scale));
-        disposeObject(holder); holder.clear(); holder.add(model); setSource('Weapon model');
+        disposeObject(holder); holder.clear(); holder.add(model); setSource(t("Weapon model"));
       } catch { /* Keep the labeled illustration if an optional model cannot load. */ }
     }
     void setup().catch(() => {
       cleanup();
-      if (!cancelled) setError('3D rendering is unavailable in this browser. The weapon stats remain available below.');
+      if (!cancelled) setError(t("3D rendering is unavailable in this browser. The weapon stats remain available below."));
     });
     return () => { cancelled = true; cleanup(); };
   }, [expanded, game, weaponSlug, weaponName, assembly, damageMax, rpm, velocity]);
 
   return <section className="panel overflow-hidden">
     <header className="panel-head flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-      <h2>3D weapon inspector · {weaponName}</h2>
-      <button className="btn" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? 'Close 3D view' : 'Open 3D view'}</button>
+      <h2>{t("3D weapon inspector · {0}", weaponName)}</h2>
+      <button className="btn" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? t("Close 3D view") : t("Open 3D view")}</button>
     </header>
-    {!expanded && <button type="button" onClick={() => setExpanded(true)} aria-label={'Open the 3D view for ' + weaponName}
+    {!expanded && <button type="button" onClick={() => setExpanded(true)} aria-label={t("Open the 3D view for ") + weaponName}
       className="relative block h-[200px] w-full bg-black/30">
       <Poster />
-      <span className="absolute inset-0 grid place-items-center"><span className="btn btn-accent">View in 3D</span></span>
+      <span className="absolute inset-0 grid place-items-center"><span className="btn btn-accent">{t("View in 3D")}</span></span>
     </button>}
     {expanded && <>
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <span className="text-xs text-dim">{source}</span>
-        <button className="btn" onClick={() => setSound(value => !value)} aria-pressed={sound}>Sound {sound ? 'on' : 'off'}</button>
-        <button className="btn" onClick={() => { setAssembly(value => value + 1); if (sound) { try { assemblySound(); } catch {} } }}>Reassemble</button>
+        <button className="btn" onClick={() => setSound(value => !value)} aria-pressed={sound}>{t("Sound {0}", sound ? t("on") : t("off"))}</button>
+        <button className="btn" onClick={() => { setAssembly(value => value + 1); if (sound) { try { assemblySound(); } catch {} } }}>{t("Reassemble")}</button>
       </div>
       <div ref={container} className="relative h-[360px] w-full bg-black/30">{!ready && <Poster />}</div>
       {error && <p role="status" className="p-4 text-sm">{error}</p>}
-      <p className="px-4 py-2 text-xs text-dim">Drag to rotate · Scroll or pinch to zoom. Generic illustrations show the viewer controls until a weapon model is supplied.</p>
+      <p className="px-4 py-2 text-xs text-dim">{t("Drag to rotate · Scroll or pinch to zoom. Generic illustrations show the viewer controls until a weapon model is supplied.")}</p>
       <div className="flex flex-wrap gap-4 px-4 pb-4 text-sm">
-        <span>Damage {damageMax ?? '—'}–{damageMin ?? '—'}</span><span>Rate of fire {rpm ?? '—'} RPM</span><span>Velocity {velocity ?? '—'} m/s</span>
+        <span>{t("Damage {0}–{1}", damageMax ?? '—', damageMin ?? '—')}</span><span>{t("Rate of fire {0} RPM", rpm ?? '—')}</span><span>{t("Velocity {0} m/s", velocity ?? '—')}</span>
       </div>
     </>}
   </section>;

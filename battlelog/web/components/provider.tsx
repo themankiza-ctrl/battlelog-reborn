@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
@@ -53,7 +54,7 @@ function SettingsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.game = game;
     writeSetting(LS_GAME, game);
-    document.title = `Battlelog Reborn · ${GAMES[game].name}`;
+    document.title = t("Battlelog Reborn · {0}", GAMES[game].name);
   }, [game]);
 
   useEffect(() => {

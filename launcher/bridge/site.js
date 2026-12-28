@@ -10,7 +10,7 @@
     if (['waiting','opened','checked','unavailable'].includes(last.battlelogTab)) status.battlelogTab=last.battlelogTab;
     if (['ea-sign-in','bf4-soldier','battlelog-unready','plugin-free','battlelog-busy','tab-lost'].includes(last.issue)) status.issue=last.issue;
     if(last.error)status.phase='error';
-    window.postMessage({channel,type:'status',bridge:'0.4.3',status},location.origin);
+    window.postMessage({channel,type:'status',bridge:'0.4.4',status},location.origin);
   }
   let lastCheck = -Infinity;
   window.addEventListener('message', async event => {
@@ -47,6 +47,10 @@
     catch(e){if(turn===generation&&!closed)draw({error:e.message});}
     finally{if(turn===generation&&!closed)draw({busy:false});}
   }
+  try {
+    const language = localStorage.getItem('bl.language');
+    if (language === 'en' || language === 'sr') void chrome.storage.local.set({ language });
+  } catch { /* The panel falls back to the browser language. */ }
   publish();
   // Same-document recovery only; this cannot authorize a new join.
   chrome.runtime.sendMessage({action:'resume'}).then(r=>{if(generation===0&&r?.nonce){nonce=r.nonce;draw(r);if(!r.terminal)void poll(generation);}}).catch(()=>{});

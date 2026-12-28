@@ -11,7 +11,7 @@ export async function launcherApi(body?: unknown): Promise<LauncherResult> {
   return data;
 }
 export const WINDOWS_BRIDGE_DOWNLOAD = '/downloads/RebornBridge.exe';
-export const BROWSER_BRIDGE_DOWNLOAD = '/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip';
+export const BROWSER_BRIDGE_DOWNLOAD = '/downloads/Reborn-BF4-Join-Bridge-beta-0.4.4.zip';
 
 
 const pcKey = 'reborn.quickJoin.pc';

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Reborn BF4 Join Bridge",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "BF4 server joins, launch and queue status, and a scoped Battlescreen connection fix.",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -43,6 +43,7 @@
         "https://battlelog.battlefield.com/bf4/servers/show/pc/*"
       ],
       "js": [
+        "strings.js",
         "panel.js",
         "content.js"
       ],
@@ -54,6 +55,7 @@
         "https://battlelog-reborn.validibis.chatgpt.site/*"
       ],
       "js": [
+        "strings.js",
         "panel.js",
         "site.js"
       ],

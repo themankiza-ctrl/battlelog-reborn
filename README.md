@@ -58,7 +58,7 @@ services remain dependencies for live data.
 
 - Press Ctrl+K or Command+K to open search. Pick a game or type a prefix such
   as `BF4 Locker`, `BF6 weapon M4`, or `soldier exact-name`.
-- Use `/bf4/launch-doctor` to check Bridge 0.4.2 and the current tab's last join.
+- Use `/bf4/launch-doctor` to check Bridge 0.4.4 and the current tab's last join.
   Copied reports contain the versions, stage and diagnostic codes.
 - Open `/bf4/loadout-lab` or `/bf6/loadout-lab`, add weapons and choose target
   health, hit pattern and range. Shared links include the scenario. Estimates
@@ -141,6 +141,12 @@ The database adapter implements the D1 methods used by the original services.
 To change sources on a development machine, install the listed dev dependencies
 with npm install, then run npm run build. Upload the rebuilt files while
 preserving the private data and environment.
+
+Text is written in English in the source and shown through t() from
+battlelog/web/lib/i18n.ts. Its Serbian version goes in
+battlelog/web/locales/sr.json under the same English text. The site, the Bridge
+preview and the Join Bridge panel all use that one table. npm run test:services
+fails when a translation is missing, unused or has different {0} placeholders.
 
 Run npm run test:node for real HTTP/SQLite integration checks, or npm run
 test:services for the original service and bridge regressions. Python 3 is

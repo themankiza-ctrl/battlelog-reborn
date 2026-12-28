@@ -1,3 +1,4 @@
+import { t, dateLocale, tMessage } from '../lib/i18n';
 import { JoinServer } from '../components/join-server';
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Link, useParams } from "wouter";
@@ -22,8 +23,8 @@ export default function ServerPage() {
     if (detail.data?.server) recordRecentServer(game, sid, detail.data.server.name);
   }, [game, sid, detail.data?.server]);
 
-  if (detail.isLoading) return <Loader label="Loading server" />;
-  if (detail.error || !detail.data) return <ErrorBox error={detail.error ?? "Server not found"} />;
+  if (detail.isLoading) return <Loader label={t("Loading server")} />;
+  if (detail.error || !detail.data) return <ErrorBox error={detail.error ?? t("Server not found")} />;
   const d = detail.data;
   const s = d.server;
   const changed = d.settings.filter((x) => x.changed);
@@ -31,12 +32,12 @@ export default function ServerPage() {
   return (
     <div className="reveal space-y-4">
       <Link to={`/${game}/servers`} className="inline-flex items-center gap-1 font-display text-xs uppercase text-dim hover:text-ink">
-        <ArrowLeft className="size-3.5" /> Server browser
+        <ArrowLeft className="size-3.5" />{" "}{t("Server browser")}
       </Link>
       {d.feed && <div role="status" className="panel p-3 text-xs text-dim">
-        BF6 Portal · {d.feed.provider} · {d.feed.state === "stale" ? "last successful snapshot" : "reported snapshot"}
-        {d.feed.fetchedAt != null && ` · received ${new Date(d.feed.fetchedAt).toLocaleString()}`}
-        {d.feed.message && <p className="mt-1">{d.feed.message}</p>}
+        {t("BF6 Portal · {0} · {1}", d.feed.provider, d.feed.state === "stale" ? t("last successful snapshot") : t("reported snapshot"))}
+        {d.feed.fetchedAt != null && t(" · received {0}", new Date(d.feed.fetchedAt).toLocaleString(dateLocale))}
+        {d.feed.message && <p className="mt-1">{tMessage(d.feed.message)}</p>}
       </div>}
 
       <div className="panel relative overflow-hidden">
@@ -52,7 +53,7 @@ export default function ServerPage() {
             </div>
             <h1 className="mt-1 font-display text-2xl font-bold leading-tight sm:text-3xl">{s.name}</h1>
             <div className="mt-1 text-sm text-white/70">{subline(s)}</div>
-            {"owner" in d && d.owner ? <div className="mt-1 text-xs text-white/50">Owner: {String(d.owner)}</div> : null}
+            {"owner" in d && d.owner ? <div className="mt-1 text-xs text-white/50">{t("Owner: {0}", String(d.owner))}</div> : null}
           </div>
           <div className="text-right">
             <div className="font-display text-4xl font-bold tabnum">
@@ -60,8 +61,7 @@ export default function ServerPage() {
               <span className="text-white/50">/{serverCount(s, "maxPlayers")}</span>
             </div>
             <div className="text-xs uppercase text-white/60 font-display">
-              players{s.queue ? ` · ${s.queue} in queue` : ""}
-              {s.spectators ? ` · ${s.spectators} spectating` : ""}
+              {t("players{0}{1}", s.queue ? t(" · {0} in queue", s.queue) : "", s.spectators ? t(" · {0} spectating", s.spectators) : "")}
             </div>
           </div>
         </div>
@@ -70,20 +70,20 @@ export default function ServerPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
         <div className="min-w-0 space-y-4">
           <Panel
-            title="Scoreboard"
+            title={t("Scoreboard")}
             className="relative has-[details[open]]:z-20"
             right={
               board.isFetching ? (
-                <span className="text-[10px] text-dim">updating…</span>
+                <span className="text-[10px] text-dim">{t("updating…")}</span>
               ) : (
-                <span className="text-[10px] text-dim">{game === "bf6" ? "unavailable" : "live · 15 s"}</span>
+                <span className="text-[10px] text-dim">{game === "bf6" ? t("unavailable") : t("live · 15 s")}</span>
               )
             }
           >
             {game === "bf6" ? (
-              <div className="p-4 text-sm text-dim">This BF6 provider feed does not include player rosters or a live scoreboard.</div>
+              <div className="p-4 text-sm text-dim">{t("This BF6 provider feed does not include player rosters or a live scoreboard.")}</div>
             ) : board.isLoading ? (
-              <Loader label="Reading scoreboard" />
+              <Loader label={t("Reading scoreboard")} />
             ) : board.error && !d.roster.length ? (
               <ErrorBox error={board.error} className="m-3" />
             ) : board.data && board.data.teams.length ? (
@@ -101,18 +101,18 @@ export default function ServerPage() {
                 ))}
               </div>
             ) : (
-              <div className="p-4 text-sm text-dim">The server is empty or not reporting a scoreboard.</div>
+              <div className="p-4 text-sm text-dim">{t("The server is empty or not reporting a scoreboard.")}</div>
             )}
           </Panel>
 
           {d.description && (
-            <Panel title="Description">
+            <Panel title={t("Description")}>
               <p className="whitespace-pre-line p-4 text-sm leading-relaxed text-ink/90">{d.description}</p>
             </Panel>
           )}
 
           {d.rotation.length > 0 && (
-            <Panel title={`Map rotation · ${d.rotation.length}`}>
+            <Panel title={t("Map rotation · {0}", d.rotation.length)}>
               <div className="grid gap-px sm:grid-cols-2">
                 {d.rotation.map((m, i) => (
                   <div key={`${m.map}-${i}`} className={cn("flex items-center gap-3 border-b border-line px-2 py-1.5", m.current && "bg-hover text-hoverink")}>
@@ -120,7 +120,7 @@ export default function ServerPage() {
                     <Img src={m.image} alt={m.map} className="h-[28px] w-[42px] object-cover" />
                     <span className="flex-1 truncate text-sm">{m.map}</span>
                     <span className="text-xs text-dim">{m.mode}</span>
-                    {m.current && <span className="font-display text-[10px] uppercase">Now</span>}
+                    {m.current && <span className="font-display text-[10px] uppercase">{t("Now")}</span>}
                   </div>
                 ))}
               </div>
@@ -129,18 +129,18 @@ export default function ServerPage() {
         </div>
 
         <aside className="space-y-4">
-          <Panel title="Server info" bodyClass="px-3 py-2 text-[13px]">
+          <Panel title={t("Server info")} bodyClass="px-3 py-2 text-[13px]">
             {[
-              ["Preset", d.presetName ?? s.preset ?? "—"],
-              ["Type", serverType(s).label],
-              ["Tick rate", s.tickRate ? `${s.tickRate} Hz` : "—"],
-              ["Punkbuster", s.punkbuster ? "On" : "Off"],
-              ["FairFight", s.fairfight ? "On" : "Off"],
-              ["Password", game === "bf6" && s.passwordKnown === false ? "—" : s.password ? "On" : "Off"],
-              ["Ping", s.ping != null ? `${s.ping} ms` : "—"],
-              ["Address", d.ip ?? "—"],
+              [t("Preset"), d.presetName ?? s.preset ?? "—"],
+              [t("Type"), serverType(s).label],
+              [t("Tick rate"), s.tickRate ? `${s.tickRate} Hz` : "—"],
+              ["Punkbuster", s.punkbuster ? t("On") : t("Off")],
+              ["FairFight", s.fairfight ? t("On") : t("Off")],
+              [t("Password"), game === "bf6" && s.passwordKnown === false ? "—" : s.password ? t("On") : t("Off")],
+              [t("Ping"), s.ping != null ? `${s.ping} ms` : "—"],
+              [t("Address"), d.ip ?? "—"],
             ]
-              .filter(([k]) => game === "bf4" || !["Tick rate", "Punkbuster", "FairFight"].includes(k))
+              .filter(([k]) => game === "bf4" || ![t("Tick rate"), "Punkbuster", "FairFight"].includes(k))
               .map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3 py-1">
                   <span className="text-dim">{k}</span>
@@ -149,19 +149,19 @@ export default function ServerPage() {
               ))}
       <JoinServer key={s.id} server={s} />
             <a href={`/${game}/second-screen?${new URLSearchParams({ server: s.id })}`} className="btn mt-2 w-full justify-center"
-              target="_blank" rel="noopener noreferrer">Open on second screen <ExternalLink className="size-3.5" /></a>
+              target="_blank" rel="noopener noreferrer">{t("Open on second screen")}{" "}<ExternalLink className="size-3.5" /></a>
             {game !== 'bf4' && <a href={battlelogUrl(s)} target="_blank" rel="noreferrer" className="btn btn-accent mt-3 w-full justify-center">
-              Open on {s.source === "battlelog" ? "Battlelog" : "gametools"} <ExternalLink className="size-3.5" />
+              {t("Open on {0}", s.source === "battlelog" ? "Battlelog" : t("gametools"))}{" "}<ExternalLink className="size-3.5" />
             </a>}
           </Panel>
 
           {d.settings.length > 0 && (
-            <Panel title={`Settings${changed.length ? ` · ${changed.length} changed` : ""}`}>
+            <Panel title={t("Settings{0}", changed.length ? t(" · {0} changed", changed.length) : "")}>
               <div className="max-h-[520px] overflow-y-auto px-3 py-2 text-[12px]">
                 {d.settings.map((x, i) => (
                   <div key={`${x.code}-${x.name}-${i}`} className="flex justify-between gap-3 border-b border-line py-1 last:border-0">
                     <span className={cn("truncate", x.changed ? "text-ink" : "text-dim")}>{x.name}</span>
-                    <span className={cn("shrink-0 font-display font-semibold tabnum", x.changed && "text-accent")}>{x.value}</span>
+                    <span className={cn("shrink-0 font-display font-semibold tabnum", x.changed && "text-accent")}>{typeof x.value === "string" ? tMessage(x.value) : x.value}</span>
                   </div>
                 ))}
               </div>

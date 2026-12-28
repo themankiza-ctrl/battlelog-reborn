@@ -1,11 +1,12 @@
+import { t } from '../lib/i18n';
 import { Panel, SourceNote } from './bits';
 import { scenarioDamage, type HitPattern, type LoadoutScenario } from '../lib/loadout-scenario';
 import { type Weapon, PALETTE } from '../lib/weapons';
 
 const hitLabels: Record<HitPattern, string> = {
-  body: 'Body shots',
-  'opening-head': 'First hit to head',
-  head: 'Headshots',
+  body: t("Body shots"),
+  'opening-head': t("First hit to head"),
+  head: t("Headshots"),
 };
 
 const format = (value: number | null | undefined) =>
@@ -25,18 +26,18 @@ export function LoadoutLab({ weapons, scenario, onChange, source, version }: {
   const comparable = timed.length >= 2;
 
   return <>
-    <Panel title="Loadout Lab" className="mt-5" bodyClass="p-3 sm:p-5">
+    <Panel title={t("Loadout Lab")} className="mt-5" bodyClass="p-3 sm:p-5">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-        <label className="flex min-w-0 flex-col gap-2 text-sm">Distance · {distance} m
-          <input type="range" min={0} max={300} step={1} value={distance} aria-label="Loadout Lab distance"
+        <label className="flex min-w-0 flex-col gap-2 text-sm">{t("Distance · {0} m", distance)}
+          <input type="range" min={0} max={300} step={1} value={distance} aria-label={t("Loadout Lab distance")}
             onChange={event => onChange({ ...scenario, distance: Number(event.target.value) })} />
         </label>
-        <label className="flex flex-col gap-1 text-sm">Hit pattern
+        <label className="flex flex-col gap-1 text-sm">{t("Hit pattern")}
           <select className="bl-input" value={hitPattern} onChange={event => onChange({ ...scenario, hitPattern: event.target.value as HitPattern })}>
             {Object.entries(hitLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">Target HP
+        <label className="flex flex-col gap-1 text-sm">{t("Target HP")}
           <input type="number" className="bl-input w-24" min={1} max={250} step={1} value={health}
             onChange={event => {
               const hp = event.target.valueAsNumber;
@@ -46,33 +47,33 @@ export function LoadoutLab({ weapons, scenario, onChange, source, version }: {
       </div>
       <label className="my-4 flex items-center gap-2 text-sm">
         <input type="checkbox" checked={travel} onChange={event => onChange({ ...scenario, travel: event.target.checked })} />
-        Include flight time
+        {t("Include flight time")}
       </label>
       {weapons.length ? <div className="overflow-x-auto">
         <table className="w-full text-left text-sm tabnum">
-          <thead><tr><th className="p-2">At {distance} m</th>{weapons.map((w, i) =>
+          <thead><tr><th className="p-2">{t("At {0} m", distance)}</th>{weapons.map((w, i) =>
             <th scope="col" className="min-w-28 p-2" key={w.id} style={{ color: PALETTE[i] }}>{w.name}</th>
           )}</tr></thead>
           <tbody>
-            <tr className="border-t border-line"><th scope="row" className="p-2 font-normal text-dim">First shot damage</th>
+            <tr className="border-t border-line"><th scope="row" className="p-2 font-normal text-dim">{t("First shot damage")}</th>
               {weapons.map((w, i) => <td key={w.id} className="p-2">{format(stats[i]?.firstHit)}</td>)}</tr>
-            {hitPattern === 'opening-head' && <tr className="border-t border-line"><th scope="row" className="p-2 font-normal text-dim">Follow-up damage</th>
+            {hitPattern === 'opening-head' && <tr className="border-t border-line"><th scope="row" className="p-2 font-normal text-dim">{t("Follow-up damage")}</th>
               {weapons.map((w, i) => <td key={w.id} className="p-2">{format(stats[i]?.nextHit)}</td>)}</tr>}
-            <tr className="border-t border-line"><th scope="row" className="p-2 font-normal text-dim">Shots to reach {health} HP</th>
+            <tr className="border-t border-line"><th scope="row" className="p-2 font-normal text-dim">{t("Shots to reach {0} HP", health)}</th>
               {weapons.map((w, i) => <td key={w.id} className="p-2">{format(stats[i]?.shots)}</td>)}</tr>
-            <tr className="border-t border-line"><th scope="row" className="p-2 font-normal text-dim">Ideal time</th>
+            <tr className="border-t border-line"><th scope="row" className="p-2 font-normal text-dim">{t("Ideal time")}</th>
               {weapons.map((w, i) => {
                 const result = stats[i];
                 const fastest = comparable && result?.time != null && Math.abs(result.time - best) < 0.005;
                 return <td key={w.id} className="p-2">
-                  {result?.reloadNeeded ? 'Reload needed' : result?.time == null ? '—' : format(result.time) + ' ms'}
-                  {fastest && <span className="ml-2 text-xs text-accent">Fastest</span>}
+                  {result?.reloadNeeded ? t("Reload needed") : result?.time == null ? '—' : format(result.time) + t(" ms")}
+                  {fastest && <span className="ml-2 text-xs text-accent">{t("Fastest")}</span>}
                 </td>;
               })}</tr>
           </tbody>
         </table>
-      </div> : <p className="text-sm text-dim">Add weapons above to compare them at this distance.</p>}
+      </div> : <p className="text-sm text-dim">{t("Add weapons above to compare them at this distance.")}</p>}
     </Panel>
-    <SourceNote>Archived data from {source}{version ? ` · ${version}` : ''}. Estimates assume every shot and pellet lands in the selected pattern. Fire time uses the archived cyclic rate. The model omits healing, armor, burst delays and reload timing.</SourceNote>
+    <SourceNote>{t("Archived data from {0}{1}. Estimates assume every shot and pellet lands in the selected pattern. Fire time uses the archived cyclic rate. The model omits healing, armor, burst delays and reload timing.", source, version ? ` · ${version}` : '')}</SourceNote>
   </>;
 }

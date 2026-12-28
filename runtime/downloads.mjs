@@ -28,6 +28,7 @@ export function createDownloads(config) {
   const bridge=makeZip(entries),launcher=makeZip([...windows,...entries]);
   return new Map([
     [`/downloads/Reborn-BF4-Join-Bridge-beta-${manifest.version}.zip`,bridge],
+    ['/downloads/Reborn-BF4-Join-Bridge-beta-0.4.3.zip',bridge],
     ['/downloads/Reborn-BF4-Join-Bridge-beta-0.4.2.zip',bridge],
     ['/downloads/Reborn-BF4-Join-Bridge-beta-0.4.1.zip',bridge],
     ['/downloads/Reborn-BF4-Join-Bridge-beta-0.4.0.zip',bridge],

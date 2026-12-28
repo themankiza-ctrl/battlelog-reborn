@@ -1,3 +1,4 @@
+import { t } from './i18n';
 export const fmt = (n: number | null | undefined, digits = 0) =>
   n == null || !Number.isFinite(n) ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
@@ -20,10 +21,10 @@ export function ago(ts: string | number | Date | null | undefined) {
   if (!ts) return "—";
   const d = typeof ts === "object" ? ts : new Date(ts);
   const s = (Date.now() - d.getTime()) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
+  if (s < 60) return t("just now");
+  if (s < 3600) return t("{0}m ago", Math.floor(s / 60));
+  if (s < 86400) return t("{0}h ago", Math.floor(s / 3600));
+  return t("{0}d ago", Math.floor(s / 86400));
 }
 
 export const flagUrl = (cc: string | null | undefined) =>

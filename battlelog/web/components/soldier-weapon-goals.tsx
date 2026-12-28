@@ -1,3 +1,4 @@
+import { t, dateLocale } from '../lib/i18n';
 import { useState } from "react";
 import { Link } from "wouter";
 import { weaponKey } from "../../analyst/analysis";
@@ -45,13 +46,13 @@ export function SoldierWeaponGoals({ profile, updatedAt }: { profile: Profile; u
     setSaveFailed(!save(value));
   }
 
-  return <section id="weapon-progress" className="scroll-mt-28" aria-label="Weapon progress">
-    <Panel title="Weapon progress" right={updatedAt > 0 ? <time dateTime={new Date(updatedAt).toISOString()} className="text-[11px] text-dim">
-      Loaded {new Date(updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+  return <section id="weapon-progress" className="scroll-mt-28" aria-label={t("Weapon progress")}>
+    <Panel title={t("Weapon progress")} right={updatedAt > 0 ? <time dateTime={new Date(updatedAt).toISOString()} className="text-[11px] text-dim">
+      {t("Loaded {0}", new Date(updatedAt).toLocaleTimeString(dateLocale, { hour: "2-digit", minute: "2-digit" }))}
     </time> : undefined} bodyClass="space-y-4 p-4">
-      <p className="text-xs text-dim">Pin up to {MAX_GOALS} weapons to save personal kill milestones on this browser. Kills and accuracy update with the soldier’s stats.</p>
+      <p className="text-xs text-dim">{t("Pin up to {0} weapons to save personal kill milestones on this browser. Kills and accuracy update with the soldier’s stats.", MAX_GOALS)}</p>
       {choice && <div className="flex flex-wrap items-end gap-2">
-        <label className="grid min-w-0 flex-1 gap-1 text-xs text-dim sm:max-w-xs">Weapon to pin
+        <label className="grid min-w-0 flex-1 gap-1 text-xs text-dim sm:max-w-xs">{t("Weapon to pin")}
           <select className="bl-input w-full" value={choice[0]} onChange={event => setSelected(event.target.value)}>
             {options.map(([key, weapon]) => <option key={key} value={key}>{weapon.name}</option>)}
           </select>
@@ -59,7 +60,7 @@ export function SoldierWeaponGoals({ profile, updatedAt }: { profile: Profile; u
         <button type="button" className="btn text-xs" disabled={goals.length >= MAX_GOALS} onClick={() => {
           const [key, weapon] = choice;
           saveGoals([...goals, { key, name: weapon.name, target: nextGoal(weapon.kills) }]);
-        }}>Pin weapon</button>
+        }}>{t("Pin weapon")}</button>
       </div>}
       {displayed.length ? <ul className="grid gap-3 sm:grid-cols-2">
         {displayed.map(goal => {
@@ -70,20 +71,20 @@ export function SoldierWeaponGoals({ profile, updatedAt }: { profile: Profile; u
               <Link to={`/${profile.game}/weapons?q=${encodeURIComponent(goal.name)}`} className="min-w-0 truncate font-display font-semibold hover:underline">{goal.name}</Link>
               {weapon?.image && <Img src={weapon.image} alt="" className="h-6 w-14 shrink-0 object-contain [filter:var(--icon-filter,none)]" />}
             </div>
-            {kills === null ? <p className="text-xs text-dim">Kill count unavailable in this snapshot.</p> : <>
-              <div className="flex flex-wrap justify-between gap-2 text-xs tabnum"><span>{fmt(kills)} / {fmt(goal.target)} kills</span><span className="text-dim">{pctf(weapon?.accuracy)} accuracy</span></div>
-              <ProgressBar label={`${goal.name} kill milestone`} current={kills} target={goal.target} />
+            {kills === null ? <p className="text-xs text-dim">{t("Kill count unavailable in this snapshot.")}</p> : <>
+              <div className="flex flex-wrap justify-between gap-2 text-xs tabnum"><span>{t("{0} / {1} kills", fmt(kills), fmt(goal.target))}</span><span className="text-dim">{t("{0} accuracy", pctf(weapon?.accuracy))}</span></div>
+              <ProgressBar label={t("{0} kill milestone", goal.name)} current={kills} target={goal.target} />
             </>}
             {pinned.has(goal.key) && <div className="flex flex-wrap gap-2 text-xs">
-              {kills !== null && kills >= goal.target && <button type="button" className="btn" onClick={() => saveGoals(goals.map(item => item.key === goal.key ? { ...item, target: nextGoal(kills) } : item))}>Next milestone</button>}
-              <button type="button" className="btn" aria-label={`Unpin ${goal.name}`} onClick={() => saveGoals(goals.filter(item => item.key !== goal.key))}>Unpin</button>
+              {kills !== null && kills >= goal.target && <button type="button" className="btn" onClick={() => saveGoals(goals.map(item => item.key === goal.key ? { ...item, target: nextGoal(kills) } : item))}>{t("Next milestone")}</button>}
+              <button type="button" className="btn" aria-label={t("Unpin {0}", goal.name)} onClick={() => saveGoals(goals.filter(item => item.key !== goal.key))}>{t("Unpin")}</button>
             </div>}
           </li>;
         })}
-      </ul> : <p className="text-sm text-dim">This soldier’s weapon kill counts are currently unavailable.</p>}
-      {saveFailed && <p role="status" className="text-xs text-dim">Browser storage is unavailable. Changes will last for this session.</p>}
+      </ul> : <p className="text-sm text-dim">{t("This soldier’s weapon kill counts are currently unavailable.")}</p>}
+      {saveFailed && <p role="status" className="text-xs text-dim">{t("Browser storage is unavailable. Changes will last for this session.")}</p>}
       <details onToggle={event => setShowHistory(event.currentTarget.open)}>
-        <summary className="cursor-pointer text-sm text-accent">Weapon history</summary>
+        <summary className="cursor-pointer text-sm text-accent">{t("Weapon history")}</summary>
         {showHistory && <div className="mt-3"><WeaponProgressPanel game={profile.game} personaId={profile.personaId} soldierName={profile.name} /></div>}
       </details>
     </Panel>

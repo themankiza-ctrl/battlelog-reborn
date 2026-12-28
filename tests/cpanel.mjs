@@ -73,7 +73,7 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     const html=await (await request('/')).text();const script=/src="([^"]+\.js)"/.exec(html)[1];
     assert.equal((await request(script)).status,200);
     for(const path of ['/app.js','/.env','/data/reborn.sqlite','/server/index.mjs','/runtime/config.mjs','/package.json','/%2eenv','/fonts/../../.env'])assert.notEqual((await request(path)).status,200,path);
-    const health=await request('/api/health');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',version:'0.7.7-cpanel.1',bridgeVersion:'0.4.3'});
+    const health=await request('/api/health');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',version:'0.7.7-cpanel.1',bridgeVersion:'0.4.4'});
     const range=await fetch(base+'/bl/bg-video.mp4',{headers:{Range:'bytes=0-99'}});assert.equal(range.status,206);assert.equal((await range.arrayBuffer()).byteLength,100);
     assert.equal((await fetch(base+'/bl/bg-video.mp4',{method:'HEAD'})).status,200);
     assert.equal((await fetch(base+'/bridge-preview.html')).headers.get('cache-control'),'no-cache');
@@ -175,7 +175,7 @@ test('production Node entry serves pages and protects account/chat/launcher boun
     assert.deepEqual(Buffer.from(await (await request('/downloads/RebornLauncher-BF4-beta-0.3.2.zip')).arrayBuffer()),bundle);
     const bridgeFile=join(data,'bridge.zip'),launcherFile=join(data,'launcher.zip');
     const {writeFileSync}=await import('node:fs');writeFileSync(bridgeFile,bridge);writeFileSync(launcherFile,bundle);
-    const inspection=JSON.parse(execFileSync('python3',['-c',`import json,zipfile,sys\nb=zipfile.ZipFile(sys.argv[1]);w=zipfile.ZipFile(sys.argv[2]);assert b.testzip() is None;assert w.testzip() is None\nt=b.read('RebornJoinBridge/trust.js').decode();m=json.loads(b.read('RebornJoinBridge/manifest.json'));r=json.loads(w.read('release.json'))\nassert ${JSON.stringify(origin)} in t\nassert not any(n.endswith('.exe') for n in w.namelist())\nassert 'BUILD-AND-RUN.cmd' in w.namelist()\nassert not any('https://battlelog-reborn.validibis.chatgpt.site' in b.read(n).decode() for n in b.namelist())\nassert ${JSON.stringify(origin+'/*')} in m['host_permissions'];assert m['version']=='0.4.3'\nassert ${JSON.stringify(origin)} in w.read('RebornLauncher/TrustedSite.cs').decode()\nprint(json.dumps(r))`,bridgeFile,launcherFile],{encoding:'utf8'}));
+    const inspection=JSON.parse(execFileSync('python3',['-c',`import json,zipfile,sys\nb=zipfile.ZipFile(sys.argv[1]);w=zipfile.ZipFile(sys.argv[2]);assert b.testzip() is None;assert w.testzip() is None\nt=b.read('RebornJoinBridge/trust.js').decode();m=json.loads(b.read('RebornJoinBridge/manifest.json'));r=json.loads(w.read('release.json'))\nassert ${JSON.stringify(origin)} in t\nassert not any(n.endswith('.exe') for n in w.namelist())\nassert 'BUILD-AND-RUN.cmd' in w.namelist()\nassert not any('https://battlelog-reborn.validibis.chatgpt.site' in b.read(n).decode() for n in b.namelist())\nassert ${JSON.stringify(origin+'/*')} in m['host_permissions'];assert m['version']=='0.4.4'\nassert ${JSON.stringify(origin)} in w.read('RebornLauncher/TrustedSite.cs').decode()\nprint(json.dumps(r))`,bridgeFile,launcherFile],{encoding:'utf8'}));
     for (const dir of ['bridge', 'launcher/setup']) {
       assert.equal(existsSync(join(root, dir, 'RebornBridge.template.exe')), false);
     }

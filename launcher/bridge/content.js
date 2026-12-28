@@ -3,6 +3,7 @@
   if (token) history.replaceState(null, '', location.pathname + location.search);
   let nonce,expires=0,pollTimer,expiryTimer,closed=false,submitting=false,joined=false,last={};
   let panel;
+  const text=globalThis.RebornText;
   const makePanel=()=>globalThis.RebornPanel03({official:true,onClose(){closed=true;clearTimeout(pollTimer);clearInterval(expiryTimer);},onCancel:cancel,onPrimary(){void (nonce?join():inspect());}});
   async function send(action) {
     let message = { action, nonce };
@@ -47,8 +48,8 @@
       if (result.empty) throw new Error('Join request is no longer active. Use the Battlelog Join button.');
       draw(result.submitted ? result : {
         ...result,
-        message: (result.message ? result.message + ' ' : '') + 'Use Battlelog’s Join button or start a new request in Reborn.',
-        error: result.error ? result.error + ' Use Battlelog’s Join button or reopen the server from Reborn.' : null,
+        message: (result.message ? text(result.message) + ' ' : '') + text('Use Battlelog’s Join button or start a new request in Reborn.'),
+        error: result.error ? text(result.error) + ' ' + text('Use Battlelog’s Join button or reopen the server from Reborn.') : null,
       });
       panel.primary('', false, false);
       joined = !!result.submitted;

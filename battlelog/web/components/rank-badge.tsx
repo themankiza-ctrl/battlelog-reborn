@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { useId } from "react";
 import { type RebornRank, rebornFromScore, roman, TIERS } from "../lib/ranks";
 import type { Game } from "../lib/games";
@@ -66,7 +67,7 @@ export function RankBadge({
   const reborn = game === "bf4" ? rebornFromScore(score) : null;
   if (reborn) return <RebornInsignia tierIndex={reborn.tierIndex} sub={reborn.sub} stars={reborn.stars} size={size} className={className} />;
   const src = img ?? (game === "bf4" && rank != null ? `https://cdn.gametools.network/bf4/${rank}.png` : null);
-  if (src) return <img src={src} alt={`Rank ${rank ?? ""}`} width={size} height={size} className={cn("object-contain", className)} loading="lazy" />;
+  if (src) return <img src={src} alt={t("Rank {0}", rank ?? "")} width={size} height={size} className={cn("object-contain", className)} loading="lazy" />;
   return (
     <span
       className={cn("inline-flex items-center justify-center border border-line bg-panel2 font-display text-xs font-bold", className)}

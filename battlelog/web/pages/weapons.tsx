@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { Check, Plus, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "wouter";
@@ -18,7 +19,7 @@ const TIER_COLOR: Record<string, string> = { S: "#ff7a00", A: "#e8b04b", B: "#7b
 export function TierBadge({ tier }: { tier?: string }) {
   if (!tier) return null;
   return (
-    <span className="inline-flex size-5 items-center justify-center font-display text-[11px] font-bold text-black" style={{ background: TIER_COLOR[tier] ?? "#888" }} title={`battlefinity.gg tier ${tier}`}>
+    <span className="inline-flex size-5 items-center justify-center font-display text-[11px] font-bold text-black" style={{ background: TIER_COLOR[tier] ?? "#888" }} title={t("battlefinity.gg tier {0}", tier)}>
       {tier}
     </span>
   );
@@ -70,11 +71,10 @@ export default function Weapons() {
   return (
     <div className="reveal pb-20">
       <PageHeader
-        title="Weapons"
+        title={t("Weapons")}
         sub={
           <>
-            {GAMES[game].name} weapon database — damage model, fire rate, ballistics, spread and recoil from {GAMES[game].weaponSource}. Pick up to {COMPARE_MAX} weapons to overlay
-            them on the charts.
+            {t("{0} weapon database — damage model, fire rate, ballistics, spread and recoil from {1}. Pick up to {2} weapons to overlay them on the charts.", GAMES[game].name, GAMES[game].weaponSource, COMPARE_MAX)}
           </>
         }
       />
@@ -85,16 +85,16 @@ export default function Weapons() {
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-2">
           <label className="relative flex min-w-[220px] flex-1 items-center">
             <Search className="pointer-events-none absolute left-3 size-4 text-dim" />
-            <input aria-label="Search weapons" value={q} onChange={(e) => setParam("q", e.target.value)} placeholder="Search weapons…" className="bl-input w-full pl-9" />
+            <input aria-label={t("Search weapons")} value={q} onChange={(e) => setParam("q", e.target.value)} placeholder={t("Search weapons…")} className="bl-input w-full pl-9" />
           </label>
-          <span className="stat-label px-2">Sort</span>
+          <span className="stat-label px-2">{t("Sort")}</span>
           {(
             [
-              ["name", "Name"],
+              ["name", t("Name")],
               ["ttk", "TTK"],
               ["rpm", "RPM"],
-              ["dmg", "Damage"],
-              ["vel", "Velocity"],
+              ["dmg", t("Damage")],
+              ["vel", t("Velocity")],
             ] as [Sort, string][]
           ).map(([v, l]) => (
             <button key={v} type="button" className={cn("chip", sort === v && "on")} onClick={() => setSort(v)}>
@@ -104,34 +104,34 @@ export default function Weapons() {
         </div>
         <div className="flex flex-wrap gap-1 p-2">
           <button type="button" className={cn("chip", !cls && "on")} onClick={() => setParam("class", "")}>
-            All
+            {t("All")}
           </button>
           {classes.map((c) => (
             <button key={c} type="button" className={cn("chip", cls === c && "on")} onClick={() => setParam("class", cls === c ? "" : c)}>
-              {classLabel(game, c)}
+              {t(classLabel(game, c))}
             </button>
           ))}
         </div>
       </div>
 
-      {isLoading && <Loader label="Loading weapon data" />}
+      {isLoading && <Loader label={t("Loading weapon data")} />}
       {error && <ErrorBox error={error} />}
-      {data && !sections.length && <Empty>No weapons match “{q}”.</Empty>}
+      {data && !sections.length && <Empty>{t("No weapons match “{0}”.", q)}</Empty>}
 
       <div className="space-y-5">
         {sections.map((s) => (
           <section key={s.cls} className="panel">
             <header className="panel-head flex h-9 items-center justify-between px-3">
-              <span>{classLabel(game, s.cls)}</span>
+              <span>{t(classLabel(game, s.cls))}</span>
               <span className="tabnum">{s.groups.reduce((a, g) => a + g.members.length, 0)}</span>
             </header>
             <div className="hidden grid-cols-[minmax(0,1fr)_64px_56px_64px_96px_74px_74px_36px] items-center gap-2 border-b border-line px-3 py-1.5 font-display text-[10px] uppercase text-dim md:grid">
-              <span>Weapon</span>
+              <span>{t("Weapon")}</span>
               <span className="text-right">RPM</span>
-              <span className="text-right">Mag</span>
+              <span className="text-right">{t("Mag")}</span>
               <span className="text-right">m/s</span>
-              <span className="text-right">Damage</span>
-              <span className="text-right">BTK 0/50</span>
+              <span className="text-right">{t("Damage")}</span>
+              <span className="text-right">{t("BTK 0/50")}</span>
               <span className="text-right">TTK</span>
               <span />
             </div>
@@ -142,12 +142,12 @@ export default function Weapons() {
         ))}
       </div>
 
-      {data && <SourceNote>{total} weapons · data: {GAMES[game].weaponSource} · BTK assumes body shots, all pellets hitting · TTK excludes bullet travel time</SourceNote>}
+      {data && <SourceNote>{t("{0} weapons · data: {1} · BTK assumes body shots, all pellets hitting · TTK excludes bullet travel time", total, GAMES[game].weaponSource)}</SourceNote>}
 
       {compare.ids.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-black/90 backdrop-blur">
           <div className="mx-auto flex max-w-[1240px] items-center gap-2 overflow-x-auto px-4 py-2">
-            <span className="stat-label shrink-0">Compare</span>
+            <span className="stat-label shrink-0">{t("Compare")}</span>
             {compare.ids.map((id) => (
               <button key={id} type="button" onClick={() => compare.toggle(id)} className="chip flex shrink-0 items-center gap-1 normal-case text-white">
                 {byId.get(id)?.name ?? id} <X className="size-3" />
@@ -155,10 +155,10 @@ export default function Weapons() {
             ))}
             <span className="flex-1" />
             <button type="button" className="chip shrink-0" onClick={() => compare.set([])}>
-              Clear
+              {t("Clear")}
             </button>
             <Link to={`/${game}/compare`} className="btn btn-accent shrink-0">
-              Open charts
+              {t("Open charts")}
             </Link>
           </div>
         </div>
@@ -204,7 +204,7 @@ function GroupRow({ g, selected, onToggle, full }: { g: WeaponGroup; selected: s
         type="button"
         disabled={!selected.includes(w.id) && full}
         onClick={() => onToggle(w.id)}
-        title={selected.includes(w.id) ? "Remove from compare" : "Add to compare"}
+        title={selected.includes(w.id) ? t("Remove from compare") : t("Add to compare")}
         className={cn("flex size-7 items-center justify-center justify-self-end border", selected.includes(w.id) ? "border-accent bg-accent text-black" : "border-line text-dim hover:text-current disabled:opacity-30")}
       >
         {selected.includes(w.id) ? <Check className="size-4" /> : <Plus className="size-4" />}
@@ -214,7 +214,7 @@ function GroupRow({ g, selected, onToggle, full }: { g: WeaponGroup; selected: s
 }
 
 function Cells({ w }: { w: WeaponSummary }) {
-  const t = ttk(w, 0);
+  const time = ttk(w, 0);
   const pel = w.pellets > 1 ? `×${w.pellets}` : "";
   const b0 = btk(w, 0);
   const b50 = btk(w, 50);
@@ -232,7 +232,7 @@ function Cells({ w }: { w: WeaponSummary }) {
         {Number.isFinite(b0) ? b0 : "—"}
         <span className="text-dim">/{Number.isFinite(b50) ? b50 : "—"}</span>
       </span>
-      <span className="hidden text-right font-display tabnum md:block">{t == null ? "—" : t === 0 ? "1 hit" : `${Math.round(t)} ms`}</span>
+      <span className="hidden text-right font-display tabnum md:block">{time == null ? "—" : time === 0 ? t("1 hit") : t("{0} ms", Math.round(time))}</span>
     </>
   );
 }
