@@ -23,7 +23,7 @@ var bridge_manifest_default = {
 import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { stat, readFile } from "node:fs/promises";
-import { resolve as resolve2, extname, sep } from "node:path";
+import { resolve as resolve2, extname, sep, join as join7 } from "node:path";
 import { Readable } from "node:stream";
 import { isIP } from "node:net";
 
@@ -19689,7 +19689,17 @@ function createApp(router2) {
 var ping = base.handler(() => ({ message: `Pong! ${Date.now()}` }));
 
 // battlelog/api/lib/http.ts
+var MAX_CACHE_ENTRIES = 2e3;
+var CIRCUIT_THRESHOLD = 5;
+var CIRCUIT_BASE_COOLDOWN_MS = 3e4;
+var CIRCUIT_MAX_COOLDOWN_MS = 5 * 6e4;
+var DEFAULT_MAX_RETRIES = 1;
+var RETRY_BASE_DELAY_MS = 180;
+var DEFAULT_STALE_MULTIPLIER = 5;
 var cache = /* @__PURE__ */ new Map();
+var inflight = /* @__PURE__ */ new Map();
+var circuits = /* @__PURE__ */ new Map();
+var stats = /* @__PURE__ */ new Map();
 var hasProviderError = (value2) => Array.isArray(value2) ? value2.length > 0 : !!value2;
 var BL_HEADERS = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36",
@@ -19697,56 +19707,246 @@ var BL_HEADERS = {
   "X-Requested-With": "XMLHttpRequest",
   "X-AjaxNavigation": "1"
 };
-async function getJson(url2, ttlMs = 3e4, timeoutMs = 15e3) {
-  const hit = cache.get(url2);
-  if (hit && Date.now() - hit.at < ttlMs) return hit.data;
-  const p = (async () => {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      const res = await fetch(url2, { headers: BL_HEADERS, signal: ctrl.signal });
-      if (!res.ok) throw new ORPCError("BAD_GATEWAY", { message: `Upstream HTTP ${res.status}` });
-      const text3 = await res.text();
-      let data;
-      try {
-        data = JSON.parse(text3);
-      } catch {
-        throw new ORPCError("BAD_GATEWAY", { message: `Upstream returned non-JSON (${res.status})` });
-      }
-      cache.set(url2, { at: Date.now(), data });
-      if (cache.size > 2e3) {
-        const first = cache.keys().next().value;
-        if (first) cache.delete(first);
-      }
-      return data;
-    } catch (e) {
-      if (e instanceof ORPCError) throw e;
-      throw new ORPCError("BAD_GATEWAY", { message: `Upstream unreachable: ${e.message}` });
-    } finally {
-      clearTimeout(t);
-    }
-  })();
-  return p;
-}
-async function getText(url2, ttlMs = 6e5, timeoutMs = 2e4) {
-  const key = "t:" + url2;
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < ttlMs) return hit.data;
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+function originKey(url2) {
   try {
-    const res = await fetch(url2, { headers: { "User-Agent": BL_HEADERS["User-Agent"] }, signal: ctrl.signal });
-    if (!res.ok) throw new ORPCError("BAD_GATEWAY", { message: `Upstream HTTP ${res.status}` });
-    const text3 = await res.text();
-    cache.set(key, { at: Date.now(), data: text3 });
-    if (cache.size > 2e3) cache.delete(cache.keys().next().value);
-    return text3;
-  } catch (e) {
-    if (e instanceof ORPCError) throw e;
-    throw new ORPCError("BAD_GATEWAY", { message: `Upstream unreachable: ${e.message}` });
-  } finally {
-    clearTimeout(t);
+    return new URL(url2).origin;
+  } catch {
+    return "unknown";
   }
+}
+function getStats(origin) {
+  let entry = stats.get(origin);
+  if (!entry) {
+    entry = {
+      requests: 0,
+      errors: 0,
+      cacheHits: 0,
+      staleHits: 0,
+      coalescedHits: 0,
+      lastLatencyMs: null,
+      totalLatencyMs: 0,
+      latencySamples: 0,
+      lastError: null,
+      lastErrorAt: null,
+      lastSuccessAt: null
+    };
+    stats.set(origin, entry);
+  }
+  return entry;
+}
+function getCircuit(origin) {
+  let circuit = circuits.get(origin);
+  if (!circuit) {
+    circuit = { consecutiveFailures: 0, openUntil: 0 };
+    circuits.set(origin, circuit);
+  }
+  return circuit;
+}
+function recordSuccess(origin, latencyMs) {
+  const s = getStats(origin);
+  s.lastLatencyMs = latencyMs;
+  s.totalLatencyMs += latencyMs;
+  s.latencySamples += 1;
+  s.lastSuccessAt = Date.now();
+  const c = getCircuit(origin);
+  c.consecutiveFailures = 0;
+  c.openUntil = 0;
+}
+function recordFailure(origin, message, latencyMs) {
+  const s = getStats(origin);
+  s.errors += 1;
+  s.lastError = message.slice(0, 200);
+  s.lastErrorAt = Date.now();
+  if (latencyMs != null) {
+    s.lastLatencyMs = latencyMs;
+    s.totalLatencyMs += latencyMs;
+    s.latencySamples += 1;
+  }
+  const c = getCircuit(origin);
+  c.consecutiveFailures += 1;
+  if (c.consecutiveFailures >= CIRCUIT_THRESHOLD) {
+    const exp = Math.min(c.consecutiveFailures - CIRCUIT_THRESHOLD, 4);
+    const base2 = Math.min(CIRCUIT_BASE_COOLDOWN_MS * 2 ** exp, CIRCUIT_MAX_COOLDOWN_MS);
+    const jitter = Math.floor(Math.random() * base2 * 0.15);
+    c.openUntil = Date.now() + base2 + jitter;
+  }
+}
+function setCache(key, data, ttlMs, staleWindowMs) {
+  const now = Date.now();
+  if (cache.has(key)) cache.delete(key);
+  cache.set(key, { at: now, data, staleUntil: now + Math.max(ttlMs, staleWindowMs) });
+  if (cache.size > MAX_CACHE_ENTRIES) {
+    const first = cache.keys().next().value;
+    if (first) cache.delete(first);
+  }
+}
+function timeoutSignal(timeoutMs) {
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    return { signal: AbortSignal.timeout(timeoutMs), cleanup: () => {
+    } };
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  return { signal: ctrl.signal, cleanup: () => clearTimeout(timer) };
+}
+function isTransientStatus(status2) {
+  return status2 === 429 || status2 === 502 || status2 === 503 || status2 === 504;
+}
+function jitteredDelay(attempt, retryAfterHeader) {
+  if (retryAfterHeader) {
+    const sec = Number(retryAfterHeader);
+    if (Number.isFinite(sec) && sec > 0) {
+      return Math.min(Math.max(sec * 1e3, RETRY_BASE_DELAY_MS), 2e3);
+    }
+  }
+  const exp = RETRY_BASE_DELAY_MS * 2 ** attempt;
+  return Math.min(exp + Math.floor(Math.random() * exp * 0.35), 2e3);
+}
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function getUpstreamMetrics() {
+  const now = Date.now();
+  const origins = [];
+  for (const [origin, s] of stats) {
+    const c = circuits.get(origin);
+    const circuitOpen = !!c && c.openUntil > now;
+    origins.push({
+      origin,
+      requests: s.requests,
+      errors: s.errors,
+      cacheHits: s.cacheHits,
+      staleHits: s.staleHits,
+      coalescedHits: s.coalescedHits,
+      lastLatencyMs: s.lastLatencyMs,
+      avgLatencyMs: s.latencySamples > 0 ? Math.round(s.totalLatencyMs / s.latencySamples) : null,
+      lastError: s.lastError,
+      lastErrorAt: s.lastErrorAt,
+      lastSuccessAt: s.lastSuccessAt,
+      circuitOpen,
+      circuitOpenUntil: circuitOpen && c ? c.openUntil : null,
+      consecutiveFailures: c?.consecutiveFailures ?? 0
+    });
+  }
+  return {
+    cacheEntries: cache.size,
+    inflightRequests: inflight.size,
+    origins: origins.sort((a, b) => a.origin.localeCompare(b.origin))
+  };
+}
+async function fetchWithResilience(cacheKey, url2, headers, parse3, ttlMs, timeoutMs, options) {
+  const origin = originKey(url2);
+  const s = getStats(origin);
+  const now = Date.now();
+  const hit = cache.get(cacheKey);
+  if (hit && now - hit.at < ttlMs) {
+    s.cacheHits += 1;
+    return hit.data;
+  }
+  const circuit = getCircuit(origin);
+  if (circuit.openUntil > now) {
+    if (hit && now < hit.staleUntil) {
+      s.staleHits += 1;
+      return hit.data;
+    }
+    throw new ORPCError("BAD_GATEWAY", { message: `Upstream circuit open for ${origin}` });
+  }
+  const existing = inflight.get(cacheKey);
+  if (existing) {
+    s.coalescedHits += 1;
+    return existing;
+  }
+  const retries = options?.retries ?? DEFAULT_MAX_RETRIES;
+  const staleWindowMs = options?.staleWindowMs ?? Math.min(Math.max(ttlMs * DEFAULT_STALE_MULTIPLIER, 3e5), 6e5);
+  const task = (async () => {
+    let lastError;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      s.requests += 1;
+      const started = Date.now();
+      const { signal, cleanup } = timeoutSignal(timeoutMs);
+      try {
+        const res = await fetch(url2, { headers, signal });
+        if (!res.ok) {
+          const latency = Date.now() - started;
+          const err = new ORPCError("BAD_GATEWAY", { message: `Upstream HTTP ${res.status}` });
+          if (attempt < retries && isTransientStatus(res.status)) {
+            lastError = err;
+            await sleep(jitteredDelay(attempt, res.headers.get("retry-after")));
+            continue;
+          }
+          recordFailure(origin, err.message, latency);
+          throw err;
+        }
+        const body = await res.text();
+        let data = parse3(body, res.status);
+        if (options?.schema) {
+          const parsed = options.schema.safeParse(data);
+          if (!parsed.success) {
+            const err = new ORPCError("BAD_GATEWAY", { message: "Upstream payload failed schema validation" });
+            recordFailure(origin, err.message, Date.now() - started);
+            throw err;
+          }
+          data = parsed.data;
+        }
+        recordSuccess(origin, Date.now() - started);
+        setCache(cacheKey, data, ttlMs, staleWindowMs);
+        return data;
+      } catch (e) {
+        const latency = Date.now() - started;
+        if (e instanceof ORPCError) {
+          lastError = e;
+          break;
+        }
+        const err = new ORPCError("BAD_GATEWAY", { message: `Upstream unreachable: ${e.message}` });
+        if (attempt < retries) {
+          lastError = err;
+          await sleep(jitteredDelay(attempt));
+          continue;
+        }
+        recordFailure(origin, err.message, latency);
+        lastError = err;
+      } finally {
+        cleanup();
+      }
+    }
+    if (hit && Date.now() < hit.staleUntil) {
+      s.staleHits += 1;
+      return hit.data;
+    }
+    throw lastError instanceof ORPCError ? lastError : new ORPCError("BAD_GATEWAY", { message: "Upstream request failed" });
+  })();
+  inflight.set(cacheKey, task);
+  try {
+    return await task;
+  } finally {
+    inflight.delete(cacheKey);
+  }
+}
+async function getJson(url2, ttlMs = 3e4, timeoutMs = 15e3, options) {
+  return fetchWithResilience(
+    url2,
+    url2,
+    BL_HEADERS,
+    (text3, status2) => {
+      try {
+        return JSON.parse(text3);
+      } catch {
+        throw new ORPCError("BAD_GATEWAY", { message: `Upstream returned non-JSON (${status2})` });
+      }
+    },
+    ttlMs,
+    timeoutMs,
+    options
+  );
+}
+async function getText(url2, ttlMs = 6e5, timeoutMs = 2e4, options) {
+  return fetchWithResilience(
+    "t:" + url2,
+    url2,
+    { "User-Agent": BL_HEADERS["User-Agent"] },
+    (text3) => text3,
+    ttlMs,
+    timeoutMs,
+    options
+  );
 }
 var BATTLELOG = "https://battlelog.battlefield.com";
 var GAMETOOLS = "https://api.gametools.network";
@@ -21252,7 +21452,7 @@ function sql(strings, ...params) {
     return new SQL([new StringChunk(str)]);
   }
   sql2.raw = raw2;
-  function join6(chunks, separator) {
+  function join8(chunks, separator) {
     const result = [];
     for (const [i, chunk] of chunks.entries()) {
       if (i > 0 && separator !== void 0) {
@@ -21262,7 +21462,7 @@ function sql(strings, ...params) {
     }
     return new SQL(result);
   }
-  sql2.join = join6;
+  sql2.join = join8;
   function identifier(value2) {
     return new Name(value2);
   }
@@ -23768,7 +23968,7 @@ var SQLiteSelectQueryBuilderBase = class extends TypedQueryBuilder {
       const baseTableName = this.tableName;
       const tableName = getTableLikeName(table2);
       for (const item of extractUsedTable(table2)) this.usedTables.add(item);
-      if (typeof tableName === "string" && this.config.joins?.some((join6) => join6.alias === tableName)) {
+      if (typeof tableName === "string" && this.config.joins?.some((join8) => join8.alias === tableName)) {
         throw new Error(`Alias "${tableName}" is already used in this query`);
       }
       if (!this.isPartialSelect) {
@@ -24627,7 +24827,7 @@ var SQLiteUpdateBase = class extends QueryPromise {
   createJoin(joinType) {
     return (table2, on) => {
       const tableName = getTableLikeName(table2);
-      if (typeof tableName === "string" && this.config.joins.some((join6) => join6.alias === tableName)) {
+      if (typeof tableName === "string" && this.config.joins.some((join8) => join8.alias === tableName)) {
         throw new Error(`Alias "${tableName}" is already used in this query`);
       }
       if (typeof on === "function") {
@@ -25581,9 +25781,9 @@ function d1ToRawMapping(results) {
   return rows;
 }
 var D1PreparedQuery = class extends SQLitePreparedQuery {
-  constructor(stmt, query, logger, cache2, queryMetadata, cacheConfig, fields, executeMethod, _isResponseInArrayMode, customResultMapper) {
+  constructor(stmt, query, logger2, cache2, queryMetadata, cacheConfig, fields, executeMethod, _isResponseInArrayMode, customResultMapper) {
     super("async", executeMethod, query, cache2, queryMetadata, cacheConfig);
-    this.logger = logger;
+    this.logger = logger2;
     this._isResponseInArrayMode = _isResponseInArrayMode;
     this.customResultMapper = customResultMapper;
     this.fields = fields;
@@ -25604,10 +25804,10 @@ var D1PreparedQuery = class extends SQLitePreparedQuery {
     });
   }
   async all(placeholderValues) {
-    const { fields, query, logger, stmt, customResultMapper } = this;
+    const { fields, query, logger: logger2, stmt, customResultMapper } = this;
     if (!fields && !customResultMapper) {
       const params = fillPlaceholders(query.params, placeholderValues ?? {});
-      logger.logQuery(query.sql, params);
+      logger2.logQuery(query.sql, params);
       return await this.queryWithCache(query.sql, params, async () => {
         return stmt.bind(...params).all().then(({ results }) => this.mapAllResult(results));
       });
@@ -25628,10 +25828,10 @@ var D1PreparedQuery = class extends SQLitePreparedQuery {
     return rows.map((row) => mapResultRow(this.fields, row, this.joinsNotNullableMap));
   }
   async get(placeholderValues) {
-    const { fields, joinsNotNullableMap, query, logger, stmt, customResultMapper } = this;
+    const { fields, joinsNotNullableMap, query, logger: logger2, stmt, customResultMapper } = this;
     if (!fields && !customResultMapper) {
       const params = fillPlaceholders(query.params, placeholderValues ?? {});
-      logger.logQuery(query.sql, params);
+      logger2.logQuery(query.sql, params);
       return await this.queryWithCache(query.sql, params, async () => {
         return stmt.bind(...params).all().then(({ results }) => results[0]);
       });
@@ -25679,11 +25879,11 @@ var DrizzleD1Database = class extends BaseSQLiteDatabase {
 };
 function drizzle(client, config3 = {}) {
   const dialect = new SQLiteAsyncDialect({ casing: config3.casing });
-  let logger;
+  let logger2;
   if (config3.logger === true) {
-    logger = new DefaultLogger();
+    logger2 = new DefaultLogger();
   } else if (config3.logger !== false) {
-    logger = config3.logger;
+    logger2 = config3.logger;
   }
   let schema;
   if (config3.schema) {
@@ -25697,7 +25897,7 @@ function drizzle(client, config3 = {}) {
       tableNamesMap: tablesConfig.tableNamesMap
     };
   }
-  const session2 = new SQLiteD1Session(client, dialect, schema, { logger, cache: config3.cache });
+  const session2 = new SQLiteD1Session(client, dialect, schema, { logger: logger2, cache: config3.cache });
   const db2 = new DrizzleD1Database("async", dialect, session2, schema);
   db2.$client = client;
   db2.$cache = config3.cache;
@@ -25953,47 +26153,6 @@ function getDb() {
 // battlelog/api/database/index.ts
 var db = getDb();
 
-// battlelog/api/database/schema.ts
-var soldiers2 = sqliteTable(
-  "soldiers",
-  {
-    id: text("id").primaryKey(),
-    // `${game}:${platform}:${personaId}`
-    game: text("game").notNull(),
-    platform: text("platform").notNull(),
-    personaId: text("persona_id").notNull(),
-    name: text("name").notNull(),
-    tag: text("tag"),
-    avatar: text("avatar"),
-    rank: integer2("rank"),
-    rankImg: text("rank_img"),
-    score: real("score"),
-    kills: integer2("kills"),
-    deaths: integer2("deaths"),
-    kd: real("kd"),
-    kpm: real("kpm"),
-    spm: real("spm"),
-    winPct: real("win_pct"),
-    accuracy: real("accuracy"),
-    skill: real("skill"),
-    secondsPlayed: integer2("seconds_played"),
-    full: integer2("full", { mode: "boolean" }).notNull().default(false),
-    // has full profile stats
-    views: integer2("views").notNull().default(0),
-    updatedAt: integer2("updated_at", { mode: "timestamp" }).notNull().$defaultFn(() => /* @__PURE__ */ new Date())
-  },
-  (t) => [index("soldiers_game_idx").on(t.game), index("soldiers_name_idx").on(t.name)]
-);
-var favorites2 = sqliteTable("favorites", {
-  id: text("id").primaryKey(),
-  // `${clientId}:${game}:${serverId}`
-  clientId: text("client_id").notNull(),
-  game: text("game").notNull(),
-  serverId: text("server_id").notNull(),
-  name: text("name").notNull(),
-  createdAt: integer2("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => /* @__PURE__ */ new Date())
-});
-
 // battlelog/api/lib/soldiers.ts
 var lastWrite = /* @__PURE__ */ new Map();
 async function recordSightings(game4, players2) {
@@ -26015,21 +26174,21 @@ async function recordSightings(game4, players2) {
   }));
   if (lastWrite.size > 5e4) lastWrite.clear();
   for (let i = 0; i < rows.length; i += 50) {
-    await db.insert(soldiers2).values(rows.slice(i, i + 50)).onConflictDoUpdate({
-      target: soldiers2.id,
+    await db.insert(soldiers).values(rows.slice(i, i + 50)).onConflictDoUpdate({
+      target: soldiers.id,
       set: {
         name: sql`excluded.name`,
         tag: sql`excluded.tag`,
-        rank: sql`coalesce(excluded.rank, ${soldiers2.rank})`,
+        rank: sql`coalesce(excluded.rank, ${soldiers.rank})`,
         updatedAt: sql`excluded.updated_at`
       }
     });
   }
 }
 async function upsertSoldier(row) {
-  await db.insert(soldiers2).values({ ...row, full: true, views: 1, updatedAt: /* @__PURE__ */ new Date() }).onConflictDoUpdate({
-    target: soldiers2.id,
-    set: { ...row, full: true, views: sql`${soldiers2.views} + 1`, updatedAt: /* @__PURE__ */ new Date() }
+  await db.insert(soldiers).values({ ...row, full: true, views: 1, updatedAt: /* @__PURE__ */ new Date() }).onConflictDoUpdate({
+    target: soldiers.id,
+    set: { ...row, full: true, views: sql`${soldiers.views} + 1`, updatedAt: /* @__PURE__ */ new Date() }
   });
 }
 
@@ -26038,6 +26197,8 @@ var BF6_FEED_URL = "https://api.gametools.network/bf6/servers/?region=all&limit=
 var FRESH_MS = 3e4;
 var STALE_MS = 5 * 6e4;
 var COOLDOWN_MS = 3e4;
+var FETCH_TIMEOUT_MS = 2e4;
+var CIRCUIT_OPEN_FAILURES = 3;
 var MAX_BODY = 5 * 1024 * 1024;
 var FeedFailure = class extends Error {
   constructor(code, message, cooldown = COOLDOWN_MS) {
@@ -26046,9 +26207,42 @@ var FeedFailure = class extends Error {
     this.cooldown = cooldown;
   }
 };
-function record2(v) {
-  return !!v && typeof v === "object" && !Array.isArray(v);
-}
+var bf6EnvelopeSchema = external_exports.object({
+  servers: external_exports.array(external_exports.unknown()).max(5e3),
+  errors: external_exports.unknown().optional(),
+  error: external_exports.unknown().optional()
+}).passthrough();
+var bf6RawRecordSchema = external_exports.record(external_exports.string(), external_exports.unknown());
+var bf6ServerRowSchema = external_exports.object({
+  id: external_exports.string().min(1).max(80),
+  game: external_exports.literal("bf6"),
+  name: external_exports.string().min(1).max(200),
+  map: external_exports.string().max(100),
+  mapCode: external_exports.null(),
+  mode: external_exports.string().max(100),
+  modeShort: external_exports.string().max(30),
+  preset: external_exports.null(),
+  players: external_exports.number().int().min(0).max(1e6),
+  maxPlayers: external_exports.number().int().min(0).max(1e6),
+  queue: external_exports.number().int().min(0).max(1e6),
+  spectators: external_exports.number().int().min(0),
+  countsKnown: external_exports.object({ players: external_exports.boolean(), maxPlayers: external_exports.boolean(), queue: external_exports.boolean() }).optional(),
+  ping: external_exports.null(),
+  tickRate: external_exports.null(),
+  country: external_exports.string().regex(/^[a-z]{2}$/).nullable(),
+  region: external_exports.string().max(3).nullable(),
+  thumb: external_exports.string().nullable(),
+  image: external_exports.string().nullable(),
+  expansions: external_exports.array(external_exports.number()),
+  punkbuster: external_exports.boolean(),
+  fairfight: external_exports.boolean(),
+  ranked: external_exports.boolean(),
+  official: external_exports.boolean(),
+  password: external_exports.boolean(),
+  typeKnown: external_exports.boolean().optional(),
+  passwordKnown: external_exports.boolean().optional(),
+  source: external_exports.literal("gametools")
+});
 function text2(v, max) {
   return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
 }
@@ -26080,12 +26274,15 @@ function image(v) {
   }
 }
 function parseBF6Servers(data) {
-  if (!record2(data) || hasProviderError(data.errors) || hasProviderError(data.error) || !Array.isArray(data.servers) || data.servers.length > 5e3) {
+  const envelope = bf6EnvelopeSchema.safeParse(data);
+  if (!envelope.success || hasProviderError(envelope.data.errors) || hasProviderError(envelope.data.error)) {
     throw new FeedFailure("INVALID_RESPONSE", "The BF6 provider returned an invalid server list.");
   }
   const rows = [], seen = /* @__PURE__ */ new Set();
-  for (const raw2 of data.servers) {
-    if (!record2(raw2)) continue;
+  for (const item of envelope.data.servers) {
+    const record2 = bf6RawRecordSchema.safeParse(item);
+    if (!record2.success) continue;
+    const raw2 = record2.data;
     const id2 = typeof raw2.serverId === "number" && Number.isSafeInteger(raw2.serverId) ? String(raw2.serverId) : text2(raw2.serverId, 81);
     const name = text2(raw2.prefix, 200) || text2(raw2.name, 200) || text2(raw2.server, 200);
     if (!id2 || id2.length > 80 || !name || seen.has(id2)) continue;
@@ -26093,7 +26290,7 @@ function parseBF6Servers(data) {
     const players2 = count(raw2.playerAmount), capacity = count(raw2.maxPlayers ?? raw2.maxPlayerAmount), queue = count(raw2.inQue ?? raw2.inQueue);
     const art = image(raw2.url) ?? image(raw2.mapImage);
     const country = text2(raw2.country, 2).toLowerCase();
-    rows.push({
+    const candidate = bf6ServerRowSchema.safeParse({
       id: id2,
       game: "bf6",
       name,
@@ -26123,8 +26320,9 @@ function parseBF6Servers(data) {
       passwordKnown: typeof raw2.hasPassword === "boolean",
       source: "gametools"
     });
+    if (candidate.success) rows.push(candidate.data);
   }
-  if (data.servers.length && !rows.length) throw new FeedFailure("INVALID_RESPONSE", "The BF6 provider returned no usable server records.");
+  if (envelope.data.servers.length && !rows.length) throw new FeedFailure("INVALID_RESPONSE", "The BF6 provider returned no usable server records.");
   rows.sort((a, b) => (b.countsKnown?.players ? b.players : -1) - (a.countsKnown?.players ? a.players : -1) || a.name.localeCompare(b.name));
   return rows.slice(0, 250);
 }
@@ -26142,6 +26340,15 @@ function endpointURL(value2) {
   }
   return url2;
 }
+function timeoutSignal2(timeoutMs) {
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    return { signal: AbortSignal.timeout(timeoutMs), cleanup: () => {
+    } };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return { signal: controller.signal, cleanup: () => clearTimeout(timer) };
+}
 var BF6ServerFeed = class {
   fetcher;
   now;
@@ -26153,6 +26360,8 @@ var BF6ServerFeed = class {
   restored = false;
   storeWarningLogged = false;
   pending = null;
+  consecutiveFailures = 0;
+  lastLatencyMs = null;
   failure = null;
   constructor(options = {}) {
     this.endpoint = endpointURL(options.endpoint ?? BF6_FEED_URL);
@@ -26165,6 +26374,7 @@ var BF6ServerFeed = class {
   }
   result(state) {
     const usable = state !== "unavailable" && this.snapshot;
+    const circuitOpen = this.failure?.code === "ACCESS_DENIED" || this.consecutiveFailures >= CIRCUIT_OPEN_FAILURES;
     return {
       servers: usable ? usable.servers.map((s) => ({ ...s, expansions: [...s.expansions], countsKnown: s.countsKnown ? { ...s.countsKnown } : void 0 })) : [],
       feed: {
@@ -26174,12 +26384,20 @@ var BF6ServerFeed = class {
         fetchedAt: this.snapshot?.fetchedAt ?? null,
         errorCode: this.failure?.code ?? null,
         message: this.failure?.message ?? null,
-        retryAt: this.failure?.retryAt ?? null
+        retryAt: this.failure?.retryAt ?? null,
+        circuitOpen,
+        latencyMs: this.lastLatencyMs
       }
     };
   }
   fallback() {
     return this.result(this.snapshot && this.now() - this.snapshot.fetchedAt < STALE_MS ? "stale" : "unavailable");
+  }
+  backoffCooldown(baseCooldown) {
+    const exp = Math.min(Math.max(this.consecutiveFailures - 1, 0), 4);
+    const scaled = Math.min(baseCooldown * 2 ** exp, STALE_MS);
+    const jitter = Math.floor(Math.random() * scaled * 0.15);
+    return Math.min(scaled + jitter, STALE_MS);
   }
   async read() {
     if (this.pending) return this.pending;
@@ -26207,7 +26425,8 @@ var BF6ServerFeed = class {
         this.reportStoreError();
       }
     }
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 2e4);
+    const started = this.now();
+    const { signal, cleanup } = timeoutSignal2(FETCH_TIMEOUT_MS);
     try {
       const headers = { Accept: "application/json" };
       if (this.token) headers.Authorization = `Bearer ${this.token}`;
@@ -26216,7 +26435,7 @@ var BF6ServerFeed = class {
         headers,
         credentials: "omit",
         redirect: "manual",
-        signal: controller.signal
+        signal
       });
       if (!response.ok) {
         if (response.status === 403) throw new FeedFailure("ACCESS_DENIED", "The BF6 provider denied access. Updates are paused; the site operator must restore authorized feed access.");
@@ -26238,7 +26457,10 @@ var BF6ServerFeed = class {
         throw new FeedFailure("INVALID_RESPONSE", "The BF6 provider returned a page instead of server data.");
       }
       const servers2 = parseBF6Servers(data);
-      this.snapshot = { servers: servers2, fetchedAt: this.now() };
+      const finished = this.now();
+      this.lastLatencyMs = Math.max(0, finished - started);
+      this.snapshot = { servers: servers2, fetchedAt: finished };
+      this.consecutiveFailures = 0;
       this.failure = null;
       if (this.store) {
         try {
@@ -26249,16 +26471,23 @@ var BF6ServerFeed = class {
       }
       return this.result("fresh");
     } catch (error48) {
-      const failure = error48 instanceof FeedFailure ? error48 : error48 instanceof Error && error48.name === "AbortError" ? new FeedFailure("TIMEOUT", "The BF6 feed request timed out.") : new FeedFailure("NETWORK_ERROR", "The BF6 provider could not be reached.");
-      this.failure = { code: failure.code, message: failure.message, retryAt: failure.code === "ACCESS_DENIED" ? null : this.now() + failure.cooldown };
+      const failure = error48 instanceof FeedFailure ? error48 : error48 instanceof Error && (error48.name === "AbortError" || error48.name === "TimeoutError") ? new FeedFailure("TIMEOUT", "The BF6 feed request timed out.") : new FeedFailure("NETWORK_ERROR", "The BF6 provider could not be reached.");
+      this.lastLatencyMs = Math.max(0, this.now() - started);
+      this.consecutiveFailures += 1;
+      this.failure = {
+        code: failure.code,
+        message: failure.message,
+        retryAt: failure.code === "ACCESS_DENIED" ? null : this.now() + this.backoffCooldown(failure.cooldown)
+      };
       return this.fallback();
     } finally {
-      clearTimeout(timer);
+      cleanup();
     }
   }
 };
 
 // battlelog/api/lib/bf6-snapshot-store.ts
+var bf6SnapshotSchema = external_exports.array(bf6ServerRowSchema).max(250);
 function bf6SnapshotStore(db2, endpoint, token) {
   const scope = crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([endpoint, token ?? ""]))).then((bytes) => Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, "0")).join(""));
   return {
@@ -26267,9 +26496,15 @@ function bf6SnapshotStore(db2, endpoint, token) {
         "SELECT payload, fetched_at FROM bf6_portal_snapshot WHERE id=1 AND scope=? AND fetched_at>? AND fetched_at<=?"
       ).bind(await scope, cutoff, now).first();
       if (!row) return null;
-      const servers2 = JSON.parse(row.payload);
-      if (!Array.isArray(servers2) || servers2.length > 250 || servers2.some((server) => server?.game !== "bf6" || typeof server.id !== "string" || typeof server.name !== "string" || !Array.isArray(server.expansions))) return null;
-      return { servers: servers2, fetchedAt: row.fetched_at };
+      let raw2;
+      try {
+        raw2 = JSON.parse(row.payload);
+      } catch {
+        return null;
+      }
+      const parsed = bf6SnapshotSchema.safeParse(raw2);
+      if (!parsed.success) return null;
+      return { servers: parsed.data, fetchedAt: row.fetched_at };
     },
     async save(snapshot) {
       await db2.prepare(`INSERT INTO bf6_portal_snapshot(id,scope,fetched_at,payload) VALUES(1,?,?,?)
@@ -26862,28 +27097,28 @@ var STANDING_METRICS = ["score", "kills", "kd", "spm"];
 var isRatioMetric = (metric2) => ["kd", "kpm", "spm", "winPct", "accuracy", "skill"].includes(metric2);
 function rankingWhere(game4, metric2) {
   return and(
-    eq(soldiers2.game, game4),
-    eq(soldiers2.platform, "pc"),
-    isNotNull(soldiers2[metric2]),
-    !["rank", "updatedAt", "views"].includes(metric2) ? eq(soldiers2.full, true) : void 0,
-    isRatioMetric(metric2) ? gte(soldiers2.kills, 500) : void 0
+    eq(soldiers.game, game4),
+    eq(soldiers.platform, "pc"),
+    isNotNull(soldiers[metric2]),
+    !["rank", "updatedAt", "views"].includes(metric2) ? eq(soldiers.full, true) : void 0,
+    isRatioMetric(metric2) ? gte(soldiers.kills, 500) : void 0
   );
 }
 function rankingOrder(metric2) {
-  return [desc(soldiers2[metric2]), ...metric2 === "rank" ? [desc(soldiers2.score)] : [], asc(soldiers2.name), asc(soldiers2.id)];
+  return [desc(soldiers[metric2]), ...metric2 === "rank" ? [desc(soldiers.score)] : [], asc(soldiers.name), asc(soldiers.id)];
 }
 async function soldierStandings(database2, game4, personaId) {
-  const [own] = await database2.select().from(soldiers2).where(and(eq(soldiers2.game, game4), eq(soldiers2.platform, "pc"), eq(soldiers2.personaId, personaId))).limit(1);
+  const [own] = await database2.select().from(soldiers).where(and(eq(soldiers.game, game4), eq(soldiers.platform, "pc"), eq(soldiers.personaId, personaId))).limit(1);
   const metrics = await Promise.all(STANDING_METRICS.map(async (metric2) => {
     const value2 = own?.[metric2] ?? null;
     const eligible = !!own?.full && value2 != null && (!isRatioMetric(metric2) || (own.kills ?? 0) >= 500);
     if (!eligible) return { metric: metric2, position: null, total: null, value: value2, offset: 0, reason: !own ? "not-indexed" : isRatioMetric(metric2) && (own.kills ?? 0) < 500 ? "minimum-kills" : "unavailable" };
-    const col = soldiers2[metric2];
-    const ahead = or(gt(col, value2), and(eq(col, value2), or(lt(soldiers2.name, own.name), and(eq(soldiers2.name, own.name), lt(soldiers2.id, own.id)))));
+    const col = soldiers[metric2];
+    const ahead = or(gt(col, value2), and(eq(col, value2), or(lt(soldiers.name, own.name), and(eq(soldiers.name, own.name), lt(soldiers.id, own.id)))));
     const [result] = await database2.select({
       total: sql`count(*)`,
       ahead: sql`coalesce(sum(case when ${ahead} then 1 else 0 end), 0)`
-    }).from(soldiers2).where(rankingWhere(game4, metric2));
+    }).from(soldiers).where(rankingWhere(game4, metric2));
     const position = Number(result.ahead) + 1;
     return { metric: metric2, position, total: Number(result.total), value: value2, offset: Math.floor((position - 1) / 50) * 50, reason: null };
   }));
@@ -26905,20 +27140,20 @@ var leaderboards = {
   ).handler(async ({ input: input4 }) => {
     const where = and(
       rankingWhere(input4.game, input4.metric),
-      input4.q ? like(soldiers2.name, `%${input4.q.replace(/[%_]/g, "")}%`) : void 0
+      input4.q ? like(soldiers.name, `%${input4.q.replace(/[%_]/g, "")}%`) : void 0
     );
     const [rows, [{ count: count2 }]] = await Promise.all([
-      db.select().from(soldiers2).where(where).orderBy(...rankingOrder(input4.metric)).limit(input4.limit).offset(input4.offset),
-      db.select({ count: sql`count(*)` }).from(soldiers2).where(where)
+      db.select().from(soldiers).where(where).orderBy(...rankingOrder(input4.metric)).limit(input4.limit).offset(input4.offset),
+      db.select({ count: sql`count(*)` }).from(soldiers).where(where)
     ]);
     return { rows, total: Number(count2) };
   }),
   stats: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf1", "bf6"]) })).handler(async ({ input: input4 }) => {
     const [r] = await db.select({
       total: sql`count(*)`,
-      full: sql`sum(case when ${soldiers2.full} then 1 else 0 end)`,
-      reborn: sql`sum(case when ${soldiers2.game} = 'bf4' and ${soldiers2.score} >= 32460000 then 1 else 0 end)`
-    }).from(soldiers2).where(eq(soldiers2.game, input4.game));
+      full: sql`sum(case when ${soldiers.full} then 1 else 0 end)`,
+      reborn: sql`sum(case when ${soldiers.game} = 'bf4' and ${soldiers.score} >= 32460000 then 1 else 0 end)`
+    }).from(soldiers).where(eq(soldiers.game, input4.game));
     return { total: Number(r?.total ?? 0), full: Number(r?.full ?? 0), reborn: Number(r?.reborn ?? 0) };
   })
 };
@@ -26952,10 +27187,10 @@ var databrowser = {
 
 // battlelog/api/routes/favorites.ts
 var clientId = external_exports.string().min(8).max(64);
-var favorites3 = {
+var favorites2 = {
   list: base.input(external_exports.object({ clientId })).handler(async ({ context }) => {
     const user = env.DB ? await identity(env.DB, context.headers) : null;
-    return user ? db.select().from(favorites2).where(eq(favorites2.clientId, "account:" + user)).orderBy(desc(favorites2.createdAt)) : [];
+    return user ? db.select().from(favorites).where(eq(favorites.clientId, "account:" + user)).orderBy(desc(favorites.createdAt)) : [];
   }),
   toggle: base.input(external_exports.object({ clientId, game: external_exports.enum(["bf4", "bf1", "bf6"]), serverId: external_exports.string().min(1).max(80), name: external_exports.string().max(200) })).handler(async ({ input: input4, context }) => {
     const user = env.DB ? await identity(env.DB, context.headers) : null;
@@ -26963,18 +27198,22 @@ var favorites3 = {
       throw new ORPCError("UNAUTHORIZED", { message: "Sign in through Com Center to save favourites." });
     const owner = "account:" + user;
     const id2 = `${owner}:${input4.game}:${input4.serverId}`;
-    const [existing] = await db.select().from(favorites2).where(and(eq(favorites2.clientId, owner), eq(favorites2.game, input4.game), eq(favorites2.serverId, input4.serverId)));
+    const [existing] = await db.select().from(favorites).where(and(eq(favorites.clientId, owner), eq(favorites.game, input4.game), eq(favorites.serverId, input4.serverId)));
     if (existing) {
-      await db.delete(favorites2).where(eq(favorites2.id, existing.id));
+      await db.delete(favorites).where(eq(favorites.id, existing.id));
       return { favorite: false };
     }
-    await db.insert(favorites2).values({ ...input4, id: id2, clientId: owner }).onConflictDoNothing();
+    await db.insert(favorites).values({ ...input4, id: id2, clientId: owner }).onConflictDoNothing();
     return { favorite: true };
   })
 };
 
 // battlelog/api/routes/status.ts
 var status = {
+  health: base.handler(async () => ({
+    status: "ok",
+    upstream: getUpstreamMetrics()
+  })),
   game: base.input(external_exports.object({ game: external_exports.enum(["bf4", "bf1", "bf6"]) })).handler(async ({ input: input4 }) => {
     const url2 = input4.game === "bf6" ? `${GAMETOOLS}/bf6/status/` : `${GAMETOOLS}/${input4.game}/status/?platform=pc`;
     const d = await getJson(url2, 12e4).catch(() => null);
@@ -27361,7 +27600,7 @@ var router = {
   players,
   leaderboards,
   databrowser,
-  favorites: favorites3,
+  favorites: favorites2,
   status,
   weapons,
   analyst
@@ -27375,7 +27614,89 @@ var version3 = "0.7.7-cpanel.1";
 // launcher/bridge/manifest.json
 var version4 = "0.4.3";
 
+// node/logger.ts
+import { appendFileSync, existsSync, mkdirSync as mkdirSync3, renameSync, statSync, unlinkSync } from "node:fs";
+import { join as join6 } from "node:path";
+var DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
+var DEFAULT_MAX_FILES = 5;
+function positiveInt(raw2, fallback, min, max) {
+  const n = Number(raw2);
+  return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+}
+function createRotatingLogger(logDir, options = {}) {
+  const maxBytes = options.maxBytes ?? positiveInt(process.env.REBORN_LOG_MAX_BYTES, DEFAULT_MAX_BYTES, 16384, 50 * 1024 * 1024);
+  const maxFiles = options.maxFiles ?? positiveInt(process.env.REBORN_LOG_MAX_FILES, DEFAULT_MAX_FILES, 1, 20);
+  const filePath = join6(logDir, options.fileName ?? "app.jsonl");
+  let ready = false;
+  function ensureDir() {
+    if (ready) return;
+    mkdirSync3(logDir, { recursive: true, mode: 448 });
+    ready = true;
+  }
+  function rotateIfNeeded(nextBytes) {
+    if (!existsSync(filePath)) return;
+    let size = 0;
+    try {
+      size = statSync(filePath).size;
+    } catch {
+      return;
+    }
+    if (size + nextBytes <= maxBytes) return;
+    const oldest = `${filePath}.${maxFiles}`;
+    if (existsSync(oldest)) {
+      try {
+        unlinkSync(oldest);
+      } catch {
+      }
+    }
+    for (let i = maxFiles - 1; i >= 1; i--) {
+      const from = `${filePath}.${i}`;
+      const to = `${filePath}.${i + 1}`;
+      if (existsSync(from)) {
+        try {
+          renameSync(from, to);
+        } catch {
+        }
+      }
+    }
+    try {
+      renameSync(filePath, `${filePath}.1`);
+    } catch {
+    }
+  }
+  function write(level, event, fields = {}) {
+    try {
+      ensureDir();
+      const line = JSON.stringify({ ts: (/* @__PURE__ */ new Date()).toISOString(), level, event, ...fields }) + "\n";
+      const bytes = Buffer.byteLength(line, "utf8");
+      rotateIfNeeded(bytes);
+      appendFileSync(filePath, line, { encoding: "utf8", mode: 384 });
+    } catch {
+    }
+  }
+  return {
+    log: write,
+    request(fields) {
+      const level = fields.status >= 500 ? "error" : fields.status >= 400 ? "warn" : "info";
+      write(level, "http_request", {
+        method: fields.method,
+        path: fields.path,
+        status: fields.status,
+        durationMs: fields.durationMs,
+        ...fields.error ? { error: fields.error.slice(0, 200) } : {}
+      });
+    },
+    error(event, error48, fields = {}) {
+      const name = error48 instanceof Error ? error48.name : typeof error48;
+      const message = error48 instanceof Error ? error48.message : String(error48);
+      write("error", event, { ...fields, errorName: name, errorMessage: message.slice(0, 300) });
+    }
+  };
+}
+
 // node/application.ts
+var logger = createRotatingLogger(process.env.REBORN_LOG_DIR || join7(config.dataDir, "logs"));
+var startedAt = Date.now();
 var downloads = createDownloads(config);
 var bridgeResponse = createBridgeHandler(config, bridge_manifest_default);
 var mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".ico": "image/x-icon", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".gif": "image/gif", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".mp4": "video/mp4", ".zip": "application/zip", ".txt": "text/plain; charset=utf-8" };
@@ -27455,6 +27776,14 @@ async function dispatch(request) {
   if (path2.startsWith("/api/rpc/") && request.method !== "POST") return new Response("Use POST", { status: 405, headers: { Allow: "POST" } });
   if (request.method === "POST" && request.headers.get("origin") !== config.origin) return json2({ error: "Invalid request origin" }, 403);
   if (path2 === "/api/health" && request.method === "GET") return json2({ status: "ok", version: version3, bridgeVersion: version4 });
+  if (path2 === "/api/status" && request.method === "GET") return json2({
+    status: "ok",
+    version: version3,
+    bridgeVersion: version4,
+    uptimeSeconds: Math.floor((Date.now() - startedAt) / 1e3),
+    memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024 * 10) / 10,
+    upstream: getUpstreamMetrics()
+  });
   if (path2 === "/api/auth") return authentication(request);
   if (path2 === "/api/community") return community(request);
   if (path2 === "/api/launcher/join-ticket") return oneClickJoin(request);
@@ -27476,10 +27805,13 @@ async function readBody(request) {
 }
 function start() {
   const server = createServer(async (incoming, outgoing) => {
+    const reqStarted = Date.now();
+    const raw2 = incoming.url || "/";
+    const method = incoming.method || "GET";
+    const logPath = raw2.split("?")[0].slice(0, 200);
     try {
-      const raw2 = incoming.url || "/";
       if (!raw2.startsWith("/") || raw2.length > 12e3) throw Object.assign(new Error("Invalid URL"), { status: 400 });
-      const method = incoming.method || "GET", headers = requestHeaders(incoming);
+      const headers = requestHeaders(incoming);
       const body = ["GET", "HEAD"].includes(method) ? void 0 : await readBody(incoming);
       const request = new Request(config.origin + raw2, { method, headers, ...body ? { body } : {} });
       const response = await dispatch(request);
@@ -27492,6 +27824,7 @@ function start() {
       const cookies = response.headers.getSetCookie();
       if (cookies.length) outgoing.setHeader("Set-Cookie", cookies);
       outgoing.statusCode = response.status;
+      if (logPath.startsWith("/api/") || response.status >= 400) logger.request({ method, path: logPath, status: response.status, durationMs: Date.now() - reqStarted });
       if (method === "HEAD" || !response.body) {
         await response.body?.cancel();
         outgoing.end();
@@ -27502,18 +27835,28 @@ function start() {
       outgoing.on("close", () => stream.destroy());
       stream.pipe(outgoing);
     } catch (error48) {
+      const status2 = error48.status || 500;
+      logger.request({ method, path: logPath, status: status2, durationMs: Date.now() - reqStarted, error: error48.status ? error48.message : error48.name });
       if (!outgoing.headersSent) {
-        outgoing.writeHead(error48.status || 500, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        outgoing.writeHead(status2, { "Content-Type": "application/json", "Cache-Control": "no-store" });
         outgoing.end(JSON.stringify({ error: error48.status ? error48.message : "Service unavailable" }));
       } else outgoing.destroy();
-      if (!error48.status) console.error("Reborn request failed:", error48.name);
+      if (!error48.status) {
+        logger.error("request_unhandled", error48, { method, path: logPath });
+        console.error("Reborn request failed:", error48.name);
+      }
     }
   });
   server.requestTimeout = 3e4;
   server.headersTimeout = 15e3;
   const port = process.env.PORT ? Number(process.env.PORT) : 3e3;
-  server.listen(port, process.env.HOST || "127.0.0.1", () => console.log("Battlelog Reborn ready. Origin: " + config.origin + "; port: " + server.address()?.port));
+  server.listen(port, process.env.HOST || "127.0.0.1", () => {
+    const boundPort = server.address()?.port;
+    logger.log("info", "server_ready", { origin: config.origin, port: boundPort, version: version3, bridgeVersion: version4 });
+    console.log("Battlelog Reborn ready. Origin: " + config.origin + "; port: " + boundPort);
+  });
   const stop = () => server.close(() => {
+    logger.log("info", "server_stop");
     database.close();
     process.exit(0);
   });

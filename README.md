@@ -86,10 +86,21 @@ applies the restart later. Verify the running release over HTTPS using the
 manifest and installer checks in START-HERE.txt.
 
 Run `node scripts/backup.mjs` from the app directory to create a consistent
-SQLite snapshot and copy the generated launcher key into a private backup
-folder. Back up any environment-provided signing key separately. Keep backups
-outside the public directory. Restore only with the app stopped, and remove
-stale SQLite -wal/-shm files when restoring an offline snapshot.
+WAL-safe SQLite snapshot (`VACUUM INTO`, with `PRAGMA busy_timeout=5000`) and
+copy the generated launcher key into a private backup folder. Set
+`REBORN_BACKUP_KEEP` (default `14`) to prune older snapshots automatically.
+Example cPanel cron (daily at 03:00):
+
+```sh
+0 3 * * * cd /path/to/battlelog-reborn && node scripts/backup.mjs >> backups/cron.log 2>&1
+```
+
+Back up any environment-provided signing key separately. Keep backups outside
+the public directory. Restore only with the app stopped, and remove stale
+SQLite `-wal`/`-shm` files when restoring an offline snapshot. Structured
+JSON-line request and error logs rotate automatically under `data/logs/app.jsonl`
+(controlled by `REBORN_LOG_DIR`, `REBORN_LOG_MAX_BYTES`, `REBORN_LOG_MAX_FILES`).
+Runtime upstream API latency and health counters are exposed at `GET /api/status`.
 
 ## Configuration
 
@@ -144,8 +155,17 @@ testing during packaging.
 - Node SQLite: https://nodejs.org/api/sqlite.html
 - Battlescreen approach: https://gitlab.com/HumanBurger/bf4-battlescreen-fix
 
-This is a fan-made community project, not affiliated with EA or DICE. Existing
-asset attributions and generated dependency licence comments are retained.
+## Legal, trademarks & attribution
+
+Battlelog Reborn is an unofficial, fan-made community project and is **not
+affiliated with, endorsed by, or sponsored by Electronic Arts Inc. (EA) or
+DICE**. *Battlefield*, *Battlelog*, and related game names, marks, and imagery
+are trademarks and copyrights of Electronic Arts Inc. and their respective owners.
+
+Bundled npm dependency notices in `THIRD-PARTY-NOTICES/` are regenerated
+automatically by `npm run build` (`scripts/build.mjs`) and checked in CI against
+`package-lock.json`. See [`docs/ASSET-RIGHTS-AUDIT.md`](docs/ASSET-RIGHTS-AUDIT.md)
+for the redistribution audit of bundled fonts (`Purista*.woff`) and game artwork.
 
 ## BF6 live feed in 0.5.3
 

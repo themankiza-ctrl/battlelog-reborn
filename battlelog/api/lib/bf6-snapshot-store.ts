@@ -1,5 +1,8 @@
+import { z } from 'zod';
 import type { DB } from '../../social/service';
-import type { BF6Snapshot, BF6SnapshotStore } from './bf6-feed';
+import { bf6ServerRowSchema, type BF6Snapshot, type BF6SnapshotStore } from './bf6-feed';
+
+const bf6SnapshotSchema = z.array(bf6ServerRowSchema).max(250);
 
 export function bf6SnapshotStore(db: Pick<DB, 'prepare'>, endpoint: string, token?: string): BF6SnapshotStore {
   const scope = crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([endpoint, token ?? ''])))
@@ -11,11 +14,11 @@ export function bf6SnapshotStore(db: Pick<DB, 'prepare'>, endpoint: string, toke
         'SELECT payload, fetched_at FROM bf6_portal_snapshot WHERE id=1 AND scope=? AND fetched_at>? AND fetched_at<=?',
       ).bind(await scope, cutoff, now).first();
       if (!row) return null;
-      const servers: BF6Snapshot['servers'] = JSON.parse(row.payload);
-      if (!Array.isArray(servers) || servers.length > 250 ||
-          servers.some(server => server?.game !== 'bf6' || typeof server.id !== 'string' ||
-            typeof server.name !== 'string' || !Array.isArray(server.expansions))) return null;
-      return { servers, fetchedAt: row.fetched_at };
+      let raw: unknown;
+      try { raw = JSON.parse(row.payload); } catch { return null; }
+      const parsed = bf6SnapshotSchema.safeParse(raw);
+      if (!parsed.success) return null;
+      return { servers: parsed.data as BF6Snapshot['servers'], fetchedAt: row.fetched_at };
     },
     async save(snapshot) {
       await db.prepare(`INSERT INTO bf6_portal_snapshot(id,scope,fetched_at,payload) VALUES(1,?,?,?)
