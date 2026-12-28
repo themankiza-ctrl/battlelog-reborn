@@ -43,7 +43,6 @@
         "https://battlelog.battlefield.com/bf4/servers/show/pc/*"
       ],
       "js": [
-        "strings.js",
         "panel.js",
         "content.js"
       ],
@@ -55,7 +54,6 @@
         "https://battlelog-reborn.validibis.chatgpt.site/*"
       ],
       "js": [
-        "strings.js",
         "panel.js",
         "site.js"
       ],

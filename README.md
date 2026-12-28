@@ -143,10 +143,8 @@ with npm install, then run npm run build. Upload the rebuilt files while
 preserving the private data and environment.
 
 Text is written in English in the source and shown through t() from
-battlelog/web/lib/i18n.ts. Its Serbian version goes in
-battlelog/web/locales/sr.json under the same English text. The site, the Bridge
-preview and the Join Bridge panel all use that one table. npm run test:services
-fails when a translation is missing, unused or has different {0} placeholders.
+battlelog/web/lib/i18n.ts. The site is English only for now.
+battlelog/web/locales/sr.json is kept in the repository and is not loaded.
 
 Run npm run test:node for real HTTP/SQLite integration checks, or npm run
 test:services for the original service and bridge regressions. Python 3 is

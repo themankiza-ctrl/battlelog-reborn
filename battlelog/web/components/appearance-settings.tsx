@@ -1,5 +1,4 @@
 import { t, tMessage } from '../lib/i18n';
-import { LanguageSwitch } from './language-switch';
 import { useState } from 'react';
 import { THEMES } from '../lib/themes';
 import { useSettings } from './provider';
@@ -36,7 +35,6 @@ export function AppearanceSettings() {
     reader.readAsDataURL(file);
   }
   return <div className="panel p-5 space-y-4"><h2 className="font-display text-lg uppercase">{t("Appearance")}</h2>
-      <div className="flex flex-wrap items-center gap-2 text-sm">{t("Language")}<LanguageSwitch /></div>
       <label className="flex flex-wrap items-center gap-2 text-sm">{t("Theme")}<select className="bl-input" value={theme.id} onChange={event => setTheme(event.target.value)}>{THEMES.map(option => <option value={option.id} key={option.id}>{option.name}</option>)}</select></label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={performanceMode} onChange={e => setPerformanceMode(e.target.checked)} />{" "}{t("Performance mode")}{" "}<span className="text-xs text-dim">{t("Disables background video, blur and transitions.")}</span></label>
       <div><label className="text-sm">{t("Custom background")}{" "}<input className="block mt-2 text-xs" type="file" accept="image/jpeg,image/png,image/webp" onChange={e => upload(e.target.files?.[0])}/></label><p className="text-xs text-dim mt-2">{t("JPG, PNG or WebP, up to 1 MB. Stored only in this browser.")}</p></div>

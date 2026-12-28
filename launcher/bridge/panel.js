@@ -1,19 +1,12 @@
 // Shared isolated-world UI. All page/request values enter through textContent.
 (() => {
-  // Reborn's language choice, copied to extension storage by site.js; otherwise the browser language.
-  let language=/^s[rh]\b/i.test(globalThis.navigator?.language||'')?'sr':'en',relabel=null;
+  // The panel stays in English for now. An older language choice is ignored.
+  let relabel=null;
   const text=globalThis.RebornText=(message,...values)=>{
-    const strings=language==='sr'?globalThis.RebornStrings||{}:{};
     const queue=/^Queue position (\d+)$/.exec(message);
     if(queue)return text('Queue position {0}',queue[1]);
-    return (Object.hasOwn(strings,message)?strings[message]:message).replace(/\{(\d)\}/g,(all,i)=>values[i]??all);
+    return message.replace(/\{(\d)\}/g,(all,i)=>values[i]??all);
   };
-  try{
-    globalThis.chrome?.storage?.local?.get('language')?.then(saved=>{
-      if(saved?.language!=='en'&&saved?.language!=='sr')return;
-      language=saved.language;relabel?.();
-    }).catch(()=>{});
-  }catch{/* The browser language remains in use. */}
   globalThis.RebornPanel03 = function({onClose,onCancel,onPrimary,official=false}) {
     const host=document.createElement('div');host.style.cssText='position:fixed;left:20px;bottom:18px;width:min(880px,calc(100vw - 40px));z-index:2147483646';
     const root=host.attachShadow({mode:'closed'});

@@ -3,7 +3,7 @@ Target site: https://reborn.prodajazlata.com
 Package versions: see release.json
 
 This ZIP contains the complete production Node app, built browser files,
-prebuilt Go Windows Bridge, English/Srpski panel, 3D weapon inspector and HTML guides.
+prebuilt Go Windows Bridge, English panel, 3D weapon inspector and HTML guides.
 Open CPANEL-SETUP.html for the HTML instructions.
 
 UPDATE YOUR EXISTING LIVE APPLICATION
@@ -74,7 +74,7 @@ UPDATE YOUR EXISTING LIVE APPLICATION
    Health should report status ok. For the Go release, check that the manifest
    version matches windows_bridge.version in release.json and that it includes bridge_sha256. The EXE from the exact bridge_url
    in that manifest should match the SHA-256 it reports. The BF4 home panel
-   should offer English and Srpski. Verify that an existing account can sign in.
+   should be in English. Verify that an existing account can sign in.
 
 WINDOWS BRIDGE
 Download RebornBridge.exe from https://reborn.prodajazlata.com/downloads/RebornBridge.exe.
@@ -109,8 +109,8 @@ Set the persistent private data directory before first start. Existing accounts
 require a separate database migration when moving to a new data directory.
 
 HTML PREVIEW
-Start the app and open /bridge-preview.html, or /bridge-preview.html?lang=sr for
-Serbian. Its buttons display preview messages. On the deployed app, the Bridge panel
+Start the app and open /bridge-preview.html. Its buttons display preview messages.
+On the deployed app, the Bridge panel
 performs a signed-in account pairing check.
 
 See README.md and DEPLOY-CPANEL.md for additional hosting information.

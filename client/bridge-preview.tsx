@@ -1,7 +1,6 @@
 import { useState, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BridgeQuickStart } from '../battlelog/web/components/bridge-quick-start';
-import { LanguageSwitch } from '../battlelog/web/components/language-switch';
 import { t } from '../battlelog/web/lib/i18n';
 import './styles.css';
 import './bridge-preview.css';
@@ -20,7 +19,6 @@ function BridgePreview() {
   }
 
   return <div className="bridge-preview"><main>
-    <div className="mb-3 flex justify-end"><LanguageSwitch /></div>
     <div onClickCapture={onClickCapture}><BridgeQuickStart /></div>
     <p role="status" className="bridge-preview-note">{notice
       ? t("Pairing checks require signing in on the published Reborn site. This HTML shows how the panel looks.")

@@ -47,10 +47,6 @@
     catch(e){if(turn===generation&&!closed)draw({error:e.message});}
     finally{if(turn===generation&&!closed)draw({busy:false});}
   }
-  try {
-    const language = localStorage.getItem('bl.language');
-    if (language === 'en' || language === 'sr') void chrome.storage.local.set({ language });
-  } catch { /* The panel falls back to the browser language. */ }
   publish();
   // Same-document recovery only; this cannot authorize a new join.
   chrome.runtime.sendMessage({action:'resume'}).then(r=>{if(generation===0&&r?.nonce){nonce=r.nonce;draw(r);if(!r.terminal)void poll(generation);}}).catch(()=>{});

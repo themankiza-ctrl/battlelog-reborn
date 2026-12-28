@@ -10,9 +10,8 @@
 - Show EA's fan-site notice in the footer.
 - Serve theme artwork as WebP, and re-encode the background video from 1.38 MB to 152 KB. Phones, reduced-motion and data-saver visitors get the still image only.
 - Load the Com Center and search panel separately from the main bundle, and keep React in its own long-cached file.
-- Replace both bridge preview pages with /bridge-preview.html, which shows the real panel in English or Serbian.
-- Offer the whole site in English and Serbian. The header button and Settings → Appearance switch the language, `?lang=sr` links to it, and a Serbian browser starts in Serbian.
-- Join Bridge 0.4.4 shows its panel in the language chosen on Reborn.
+- Replace both bridge preview pages with /bridge-preview.html, which shows the real panel in English.
+- Show the site and the Join Bridge panel in English only. The language switch is removed. The Serbian translation file stays in the repository and is not loaded.
 
 
 - Join a selected BF4 PC server from Reborn using its numeric game ID and the paired Reborn Windows Bridge. The Windows installer sets up browser links and opens pairing. The server browser, server page and Squad Night use Reborn for joining and recovery.
