@@ -32,7 +32,7 @@ export interface Theme {
   logo?: string;
 }
 
-const BG = (f: string) => `/img/themes/bg/${f}.jpg`;
+const BG = (f: string) => `/img/themes/bg/${f}.webp`;
 const PV = (id: number) => `/img/themes/preview/${id}.jpg`;
 
 const dark = (o: Partial<Theme> & Pick<Theme, "id" | "name" | "group">): Theme => ({
@@ -134,12 +134,12 @@ export const THEMES: Theme[] = [
   dark({ id: "c-vintage-as", name: "Vintage AS", group: "community", game: "BF3", credit: "T3RRORTOAST", accent: "#e0b46b", bg: "#1c1408", panel: "rgba(28,20,8,0.88)", panel2: "rgba(70,50,16,0.85)", text: "#ffe4b9", dim: "#b49a74", image: BG("wood") }),
 
   // ── Official takeovers ────────────────────────────────────────────────────
-  dark({ id: "t-xp0", name: "Second Assault", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp0-second-assault"), logo: "/img/themes/logo-xp0.png", accent: "#ff7a00" }),
-  dark({ id: "t-xp1", name: "China Rising", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp1-china-rising"), logo: "/img/themes/logo-xp1.png", accent: "#ff5a3c" }),
-  dark({ id: "t-xp2", name: "Naval Strike", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp2-naval-strike"), logo: "/img/themes/logo-xp2.png", accent: "#3fb6ff" }),
+  dark({ id: "t-xp0", name: "Second Assault", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp0-second-assault"), logo: "/img/themes/logo-xp0.webp", accent: "#ff7a00" }),
+  dark({ id: "t-xp1", name: "China Rising", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp1-china-rising"), logo: "/img/themes/logo-xp1.webp", accent: "#ff5a3c" }),
+  dark({ id: "t-xp2", name: "Naval Strike", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp2-naval-strike"), logo: "/img/themes/logo-xp2.webp", accent: "#3fb6ff" }),
   dark({ id: "t-xp3", name: "Dragon's Teeth", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp3-dragons-teeth"), accent: "#ff3d2e" }),
   dark({ id: "t-xp3city", name: "Dragon's Teeth — Pearl Market", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("xp3-city"), accent: "#ff9b3d" }),
-  dark({ id: "t-xp4", name: "Final Stand", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("bf4-stats"), logo: "/img/themes/logo-xp4.png", accent: "#8fd3ff", tint: "linear-gradient(180deg, rgba(10,30,50,0.35), rgba(0,0,0,0.75))" }),
+  dark({ id: "t-xp4", name: "Final Stand", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("bf4-stats"), logo: "/img/themes/logo-xp4.webp", accent: "#8fd3ff", tint: "linear-gradient(180deg, rgba(10,30,50,0.35), rgba(0,0,0,0.75))" }),
   dark({ id: "t-commander", name: "BF4 Commander", group: "takeover", game: "BF4", credit: "DICE / Battlelog", image: BG("bf4-commander"), accent: "#ffae00" }),
   dark({ id: "t-bf1", name: "Battlefield 1 Tunnel", group: "takeover", game: "BF1", credit: "DICE / Battlelog", image: BG("bf1-tunnel"), accent: "#c8a46a" }),
   dark({ id: "t-bf3", name: "Battlefield 3 Landing", group: "takeover", game: "BF3", credit: "DICE / Battlelog", image: BG("bf3-landing"), accent: "#ff8a00" }),
@@ -159,7 +159,7 @@ export const THEME_GROUPS: { id: ThemeGroup; label: string; blurb: string }[] = 
 ];
 
 export const DEFAULT_BG: Record<string, string> = {
-  bf4: "/bl/bg-bf4-still.jpg",
+  bf4: "/bl/bg-bf4-still.webp",
   bf1: BG("bf1-tunnel"),
   bf6: "",
 };

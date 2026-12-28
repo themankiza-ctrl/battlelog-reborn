@@ -62,7 +62,7 @@ export const GAMES: Record<Game, GameInfo> = {
     serverSource: "gametools.network",
     statsSource: "gametools.network",
     weaponSource: "sym.gg + battlefinity.gg",
-    cover: "/img/themes/bg/bf4-commander.jpg",
+    cover: "/img/themes/bg/bf4-commander.webp",
   },
 };
 
