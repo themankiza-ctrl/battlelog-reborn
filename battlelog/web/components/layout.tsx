@@ -184,7 +184,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <CommunitySidebar />
       <footer className="border-t border-line bg-black/70 text-dim">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-4 text-[11px]">
-          <span className="font-display uppercase">Battlelog Reborn — fan-made, not affiliated with EA or DICE.</span>
+          <span className="font-display uppercase">Battlelog Reborn — unofficial fan-made project, not affiliated with or endorsed by Electronic Arts Inc. (EA) or DICE. Battlefield is a trademark of Electronic Arts Inc.</span>
           <span>
             Servers: {GAMES[game].serverSource} · Stats: {GAMES[game].statsSource} · Weapons: {GAMES[game].weaponSource}
           </span>

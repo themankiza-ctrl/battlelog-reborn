@@ -52,3 +52,8 @@ test('BF6 positive reported counters survive the actual player procedure',async 
 test('provider error payloads do not become successful profiles',async t=>{
  await assert.rejects(fixture(t,'bf6',{errors:['not available'],kills:999}),e=>e.code==='NOT_FOUND');
 });
+for(const [game,title] of [['bf1','Battlefield 1'],['bf6','Battlefield 6']])test(`an unknown ${game} soldier is reported as not found, and an outage is not`,async t=>{
+ let status=404;t.mock.method(globalThis,'fetch',async()=>Response.json({errors:['Player not found']},{status}));
+ await assert.rejects(call(players.profile,{game,name:'Nobody'}),e=>e.code==='NOT_FOUND'&&e.message===`No ${title} soldier called "Nobody"`);
+ status=500;await assert.rejects(call(players.profile,{game,name:'Nobody'}),e=>e.code==='BAD_GATEWAY');
+});

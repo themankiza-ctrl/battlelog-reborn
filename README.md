@@ -86,10 +86,21 @@ applies the restart later. Verify the running release over HTTPS using the
 manifest and installer checks in START-HERE.txt.
 
 Run `node scripts/backup.mjs` from the app directory to create a consistent
-SQLite snapshot and copy the generated launcher key into a private backup
-folder. Back up any environment-provided signing key separately. Keep backups
-outside the public directory. Restore only with the app stopped, and remove
-stale SQLite -wal/-shm files when restoring an offline snapshot.
+WAL-safe SQLite snapshot (`VACUUM INTO`, with `PRAGMA busy_timeout=5000`) and
+copy the generated launcher key into a private backup folder. Set
+`REBORN_BACKUP_KEEP` (default `14`) to prune older snapshots automatically.
+Example cPanel cron (daily at 03:00):
+
+```sh
+0 3 * * * cd /path/to/battlelog-reborn && node scripts/backup.mjs >> backups/cron.log 2>&1
+```
+
+Back up any environment-provided signing key separately. Keep backups outside
+the public directory. Restore only with the app stopped, and remove stale
+SQLite `-wal`/`-shm` files when restoring an offline snapshot. Structured
+JSON-line request and error logs rotate automatically under `data/logs/app.jsonl`
+(controlled by `REBORN_LOG_DIR`, `REBORN_LOG_MAX_BYTES`, `REBORN_LOG_MAX_FILES`).
+Runtime upstream API latency and health counters are exposed at `GET /api/status`.
 
 ## Configuration
 
@@ -118,7 +129,7 @@ From a BF4 PC server page, select **Join server**. First-time users can choose *
 
 Select the server on Reborn and confirm the game ID in Windows. Bridge starts the installed BF4 game with its existing direct-join command. Check BF4 for server entry or queue. If BF4 is running, close it when ready and request a fresh join. The browser extension is optional for the separate Battlescreen viewer.
 
-The server serves the installer at `/downloads/RebornBridge.exe`. It attaches the configured site origin and public verification key to the compiled Windows template. The Go template is in `bridge/RebornBridge.template.exe`. Its GitHub Actions workflow rebuilds the Windows executable after Go source changes. The legacy C# template and download remain available. Preserve the private signing key across releases. Windows builds are unsigned.
+Both Windows download URLs serve the exact bytes of `bridge/RebornBridge.exe`. Setup verifies the signed configuration at `/api/launcher/bridge-config` against the release pin in `bridge/manifest.go`. Keep the existing signing key. See START-HERE.txt for release instructions. The Windows binary remains unsigned.
 
 ## Development and verification
 
@@ -144,8 +155,17 @@ testing during packaging.
 - Node SQLite: https://nodejs.org/api/sqlite.html
 - Battlescreen approach: https://gitlab.com/HumanBurger/bf4-battlescreen-fix
 
-This is a fan-made community project, not affiliated with EA or DICE. Existing
-asset attributions and generated dependency licence comments are retained.
+## Legal, trademarks & attribution
+
+Battlelog Reborn is an unofficial, fan-made community project and is **not
+affiliated with, endorsed by, or sponsored by Electronic Arts Inc. (EA) or
+DICE**. *Battlefield*, *Battlelog*, and related game names, marks, and imagery
+are trademarks and copyrights of Electronic Arts Inc. and their respective owners.
+
+Bundled npm dependency notices in `THIRD-PARTY-NOTICES/` are regenerated
+automatically by `npm run build` (`scripts/build.mjs`) and checked in CI against
+`package-lock.json`. See [`docs/ASSET-RIGHTS-AUDIT.md`](docs/ASSET-RIGHTS-AUDIT.md)
+for the redistribution audit of bundled fonts (`Purista*.woff`) and game artwork.
 
 ## BF6 live feed in 0.5.3
 
@@ -160,3 +180,5 @@ See `CHANGELOG.md`. Version 0.7.7 keeps the bottom launcher collapsed when idle 
 Combat Analyst adds private account-backed BF4/BF6 snapshots, weapon reports, sessions, free coaching and opt-in squad challenges. Optional model integration is not configured. See docs/COMBAT-ANALYST.md for setup, privacy and provider limits. BF1 remains work in progress.
 
 EA sign-in still needs an EA-approved client for this domain; see docs/EA-INTEGRATION-STATUS.md. The Worker-specific fetch regression test belongs to the web-source development checkout.
+
+The Go project in `bridge/` is the only Windows Bridge runtime. The Chrome extension lives in `launcher/bridge/`. The separate C# companion ships as source in the Windows ZIP and builds as `RebornLauncher.exe`. The retired setup source in `legacy/launcher/setup/` is excluded from downloads.

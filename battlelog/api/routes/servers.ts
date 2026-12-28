@@ -19,6 +19,7 @@ import { BF4_PRESETS } from "../lib/bf4meta";
 import { recordSightings } from "../lib/soldiers";
 import { BF6_FEED_URL, BF6ServerFeed, parseBF6Servers, type BF6FeedMeta } from "../lib/bf6-feed";
 import { bf6SnapshotStore } from "../lib/bf6-snapshot-store";
+import * as schemas from "../lib/upstream-schemas";
 
 let bf6Instance: { endpoint?: string; token?: string; service: BF6ServerFeed } | undefined;
 function bf6Feed() {
@@ -59,7 +60,7 @@ async function bf4Battlelog(input: z.infer<typeof listInput>) {
     count: 60,
     offset: input.offset,
   })}`;
-  const data = await getJson(url, 20_000);
+  const data = await getJson(url, 20_000, undefined, { schema: schemas.battlelogServerList });
   const list = checkedList(data, data?.globalContext?.servers, "Battlelog");
   const servers = list.filter(s => s && typeof s === "object" && typeof s.guid === "string" && s.guid.length > 0
     && typeof s.name === "string" && s.name.trim() && typeof s.map === "string" && s.map).map(fromBattlelog);
@@ -85,7 +86,7 @@ async function viaGametools(g: Game, q?: string) {
   }
   // BF4/BF1 require `name` (which may be empty). BF6 is handled by its shared adapter above.
   const url = `${GAMETOOLS}/${g}/servers/?name=${encodeURIComponent(q ?? "")}&${qs({ platform: "pc", region: "all", limit: 250 })}`;
-  const data = await getJson(url, 30_000, 25_000);
+  const data = await getJson(url, 30_000, 25_000, { schema: schemas.gametoolsServerList });
   const list = checkedList(data, data?.servers, "GameTools");
   const rows: ServerRow[] = list.filter(s => s && typeof s === "object"
     && validServerId(g === "bf4" ? s.battlelogId || s.gameId : s.gameId)
@@ -161,7 +162,7 @@ export interface ServerDetail {
 }
 
 async function bf4Detail(guid: string): Promise<ServerDetail> {
-  const data = await getJson(`${BATTLELOG}/bf4/servers/show/pc/${encodeURIComponent(guid)}/?json=1`, 20_000);
+  const data = await getJson(`${BATTLELOG}/bf4/servers/show/pc/${encodeURIComponent(guid)}/?json=1`, 20_000, undefined, { schema: schemas.battlelogServerDetail });
   const info = data?.message?.SERVER_INFO;
   if (!info) throw new ORPCError("NOT_FOUND", { message: "Server not found on Battlelog" });
   const row = fromBattlelog(info);
@@ -188,7 +189,7 @@ async function bf4Detail(guid: string): Promise<ServerDetail> {
 }
 
 async function bf1Detail(gameId: string): Promise<ServerDetail> {
-  const d = await getJson(`${GAMETOOLS}/bf1/detailedserver/?${qs({ gameid: gameId, platform: "pc" })}`, 30_000);
+  const d = await getJson(`${GAMETOOLS}/bf1/detailedserver/?${qs({ gameid: gameId, platform: "pc" })}`, 30_000, undefined, { schema: schemas.gametoolsServerDetail });
   if (!d || d.errors) throw new ORPCError("NOT_FOUND", { message: "Server not found" });
   const row: ServerRow = fromGametools("bf1", {
     ...d,
@@ -225,7 +226,7 @@ async function bf6Detail(serverId: string): Promise<ServerDetail> {
   let row = snapshot.servers.find(s => s.id === serverId);
   // The published list is capped; preserve the provider's per-ID lookup for bookmarks outside it.
   const rawDetails = snapshot.feed.state === "fresh" && snapshot.feed.provider === "GameTools"
-    ? await getJson(`${GAMETOOLS}/bf6/detailedserver/?${qs({ serverid: serverId })}`, 30_000).catch(() => null)
+    ? await getJson(`${GAMETOOLS}/bf6/detailedserver/?${qs({ serverid: serverId })}`, 30_000, undefined, { schema: schemas.gametoolsServerDetail }).catch(() => null)
     : null;
   const d = rawDetails && typeof rawDetails === "object" && !Array.isArray(rawDetails) && !rawDetails.errors && !rawDetails.error ? rawDetails : null;
   if (!row && typeof d?.serverInfo?.configName === "string" && d.serverInfo.configName.trim()) {
@@ -256,7 +257,7 @@ async function bf6Detail(serverId: string): Promise<ServerDetail> {
 }
 
 async function bf4Scoreboard(guid: string): Promise<Scoreboard> {
-  const d = await getJson(`https://keeper.battlelog.com/snapshot/${encodeURIComponent(guid)}`, 10_000);
+  const d = await getJson(`https://keeper.battlelog.com/snapshot/${encodeURIComponent(guid)}`, 10_000, undefined, { schema: schemas.keeperSnapshot });
   const s = d?.snapshot;
   if (!s || s.status !== "SUCCESS") return { mode: null, map: null, roundTime: null, waiting: 0, teams: [] };
   const tickets = s.conquest ?? s.rush ?? s.deathmatch ?? s.domination ?? s.obliteration ?? s.carrierassault ?? {};
@@ -304,7 +305,7 @@ function BF4_MAP_NAME_FROM_LEVEL(code: string) {
 }
 
 async function bf1Scoreboard(gameId: string): Promise<Scoreboard> {
-  const d = await getJson(`${GAMETOOLS}/bf1/players/?${qs({ gameid: gameId })}`, 15_000, 30_000);
+  const d = await getJson(`${GAMETOOLS}/bf1/players/?${qs({ gameid: gameId })}`, 15_000, 30_000, { schema: schemas.gametoolsScoreboard });
   const teams: Scoreboard["teams"] = (d?.teams ?? []).map((t: any) => ({
     id: String(t.teamid),
     name: t.name ?? t.key ?? "Team",

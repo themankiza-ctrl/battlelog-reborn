@@ -1,9 +1,15 @@
 {
-  "version": "1.0.1",
-  "bridge_url": "https://www.reborn.prodajazlata.com/downloads/RebornBridge.exe",
+  "version": "1.0.3",
+  "kid": "16a856d9eb8e6dc3d544264b6acbaf07e616ecf2a444615392a648374afe889b",
+  "bridge_url": "https://reborn.prodajazlata.com/downloads/RebornBridge.exe",
   "default_game": "bf4",
-  "supported_games": ["bf4"],
-  "supported_roles": ["soldier"],
+  "supported_games": [
+    "bf4"
+  ],
+  "supported_roles": [
+    "soldier"
+  ],
   "protocol": "bfreborn://ticket/",
-  "updates": "Download and run the current helper from your Reborn site."
+  "updates": "Download and run the current helper from your Reborn site.",
+  "bridge_sha256": "876bb63bda52739ec7c59d8a775b1e9e60be7b090ef1a63a283a3df6e4baa983"
 }

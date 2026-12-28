@@ -1,11 +1,16 @@
 import { z } from "zod";
 import { base } from "../__core/app";
-import { GAMETOOLS, getJson } from "../lib/http";
+import { GAMETOOLS, getJson, getUpstreamMetrics } from "../lib/http";
+import { gametoolsStatus } from "../lib/upstream-schemas";
 
 export const status = {
+  health: base.handler(async () => ({
+    status: "ok" as const,
+    upstream: getUpstreamMetrics(),
+  })),
   game: base.input(z.object({ game: z.enum(["bf4", "bf1", "bf6"]) })).handler(async ({ input }) => {
     const url = input.game === "bf6" ? `${GAMETOOLS}/bf6/status/` : `${GAMETOOLS}/${input.game}/status/?platform=pc`;
-    const d = await getJson(url, 120_000).catch(() => null);
+    const d = await getJson(url, 120_000, undefined, { schema: gametoolsStatus }).catch(() => null);
     if (!d) return null;
     const r = d.regions?.ALL ?? d.regions?.all ?? d;
     const amounts = r.amounts ?? r;

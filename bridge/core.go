@@ -15,14 +15,22 @@ import (
 	"time"
 )
 
-const bridgeVersion = "1.0.0"
+const bridgeVersion = "1.0.3"
 
-type trustedSite struct{ Origin, Modulus, Exponent, Server string }
+type ticketKey struct{ Kid, Modulus, Exponent string }
+type trustedSite struct {
+	Origin, Modulus, Exponent, Server string
+	Keys                              []ticketKey
+	Issued, Expires                   int64
+}
 type deviceState struct {
+	Manifest                                                           []byte
+	SelectedServer                                                     string
 	Device, Challenge, Account, Username, SteamPath, EaOffers, Bf4Path string
 	Used                                                               []string
 }
 type ticket struct {
+	Kid      string `json:"kid"`
 	Version  int    `json:"v"`
 	Action   string `json:"action"`
 	Device   string `json:"device"`
@@ -65,11 +73,19 @@ func verifyTicket(link string, state deviceState, site trustedSite, now time.Tim
 	if len(parts) != 2 {
 		return t, errors.New("Invalid signed request.")
 	}
-	n, err := base64.StdEncoding.DecodeString(site.Modulus)
+	payload, err := base64.RawURLEncoding.Strict().DecodeString(parts[0])
+	if err != nil || json.Unmarshal(payload, &t) != nil {
+		return ticket{}, errors.New("Invalid ticket payload.")
+	}
+	selected, err := site.selectKey(t.Kid, now)
+	if err != nil {
+		return ticket{}, err
+	}
+	n, err := base64.StdEncoding.DecodeString(selected.Modulus)
 	if err != nil {
 		return t, err
 	}
-	exponent, err := base64.StdEncoding.DecodeString(site.Exponent)
+	exponent, err := base64.StdEncoding.DecodeString(selected.Exponent)
 	if err != nil || len(exponent) > 4 {
 		return t, errors.New("Invalid public key.")
 	}
@@ -84,13 +100,6 @@ func verifyTicket(link string, state deviceState, site trustedSite, now time.Tim
 	digest := sha256.Sum256([]byte(parts[0]))
 	if err = rsa.VerifyPKCS1v15(&rsa.PublicKey{N: new(big.Int).SetBytes(n), E: e}, crypto.SHA256, digest[:], signature); err != nil {
 		return t, errors.New("The request was not signed by this Reborn site.")
-	}
-	payload, err := base64.RawURLEncoding.Strict().DecodeString(parts[0])
-	if err != nil {
-		return t, err
-	}
-	if err = json.Unmarshal(payload, &t); err != nil {
-		return t, err
 	}
 	if t.Site != site.Origin || t.Game != "bf4" || !uuidPattern.MatchString(t.Account) || !uuidPattern.MatchString(t.Nonce) {
 		return t, errors.New("Unsupported site, game or request.")

@@ -2,7 +2,7 @@ package main
 
 import (
 	"crypto/rand"
-	"encoding/binary"
+
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
@@ -35,10 +35,6 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	site, err := readSite(exe)
-	if err != nil {
-		return err
-	}
 	name, _ := syscall.UTF16PtrFromString(`Local\RebornLauncher-` + hash(os.Getenv("USERNAME"))[:16])
 	mutex, _, err := kernel32.NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(name)))
 	if mutex == 0 {
@@ -55,6 +51,18 @@ func run() error {
 		return err
 	}
 	if len(os.Args) == 1 {
+		state.Manifest, err = fetchManifest()
+		if err != nil {
+			return err
+		}
+		state.SelectedServer = selectedServer(exe)
+	}
+	site, err := verifyManifest(state.Manifest, bootstrapOrigin, releasePin)
+	if err != nil {
+		return err
+	}
+	site.Server = state.SelectedServer
+	if len(os.Args) == 1 {
 		return setup(exe, site, &state)
 	}
 	if len(os.Args) != 2 {
@@ -63,6 +71,18 @@ func run() error {
 	link := os.Args[1]
 	if link == "bfreborn://settings" {
 		return settings(&state)
+	}
+	if requiresRefresh(link) {
+		raw, err := fetchManifest()
+		if err != nil {
+			return err
+		}
+		fresh, err := verifyManifest(raw, bootstrapOrigin, releasePin)
+		if err != nil {
+			return err
+		}
+		fresh.Server = site.Server
+		site = fresh
 	}
 	t, err := verifyTicket(link, state, site, time.Now())
 	if err != nil {
@@ -141,43 +161,6 @@ func targetLabel(t ticket) string {
 		return " game ID " + t.GameID
 	}
 	return ""
-}
-func readSite(path string) (trustedSite, error) {
-	var site trustedSite
-	f, err := os.Open(path)
-	if err != nil {
-		return site, err
-	}
-	defer f.Close()
-	stat, err := f.Stat()
-	if err != nil || stat.Size() < 8 {
-		return site, errors.New("Download RebornBridge.exe from your Reborn site.")
-	}
-	footer := make([]byte, 8)
-	if _, err = f.ReadAt(footer, stat.Size()-8); err != nil {
-		return site, err
-	}
-	size := int64(binary.LittleEndian.Uint32(footer[:4]))
-	if string(footer[4:]) != "RBQ1" || size < 1 || size > 16384 || size > stat.Size()-8 {
-		return site, errors.New("Download RebornBridge.exe from your running Reborn site.")
-	}
-	payload := make([]byte, size)
-	if _, err = f.ReadAt(payload, stat.Size()-8-size); err != nil {
-		return site, err
-	}
-	fields := strings.Split(string(payload), "\n")
-	if len(fields) != 4 {
-		return site, errors.New("Invalid site settings.")
-	}
-	origin, err := url.Parse(fields[0])
-	if err != nil || origin.Scheme != "https" || origin.Host == "" || origin.User != nil || origin.String() != origin.Scheme+"://"+origin.Host {
-		return site, errors.New("Invalid Reborn origin.")
-	}
-	site = trustedSite{fields[0], fields[1], fields[2], fields[3]}
-	if site.Server != "" && !regexp.MustCompile(`^[a-zA-Z0-9_-]{1,128}$`).MatchString(site.Server) {
-		return site, errors.New("Invalid selected server.")
-	}
-	return site, nil
 }
 func stateFile() string {
 	return filepath.Join(os.Getenv("LOCALAPPDATA"), "RebornLauncher", "device.dat")
@@ -393,6 +376,7 @@ func settings(state *deviceState) error {
 	if err != nil {
 		return err
 	}
+	fresh.Manifest = state.Manifest
 	fresh.Bf4Path = state.Bf4Path
 	fresh.SteamPath = state.SteamPath
 	fresh.EaOffers = state.EaOffers

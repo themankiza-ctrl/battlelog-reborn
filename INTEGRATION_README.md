@@ -1,11 +1,11 @@
 # Integrated Go Bridge and weapon inspector
 
 This complete cPanel package integrates the uploaded source update into the
-production Node app for https://www.reborn.prodajazlata.com. Start with
+production Node app for https://reborn.prodajazlata.com. Start with
 START-HERE.txt for upload and data preservation instructions.
 
-The Go helper is compiled for Windows x64. At download time the Node server
-appends its configured HTTPS origin and public RSA verification key. Running
+The Go helper is compiled for Windows x64. Setup fetches signed settings over HTTPS
+and verifies them against the release trust anchor. Running
 RebornBridge.exe installs the per-user link handler, finds BF4 and opens Reborn
 pairing. Its protected device state is compatible with existing C# Bridge
 pairings. Join requests require the authenticated account, a paired device,
@@ -25,9 +25,9 @@ The browser reports that a request was sent. Verify server entry in BF4.
 Updates are installed by downloading and running the current helper.
 
 The manifest at /downloads/bridge-manifest.json is generated for the configured
-origin and includes the SHA-256 of its personalized RebornBridge.exe download.
-GitHub Actions builds a new executable template after Go source changes.
-Copy its artifact into bridge/RebornBridge.template.exe and restart the Node app.
+origin and includes the SHA-256 of its immutable RebornBridge.exe download.
+GitHub Actions builds a new executable after Go source changes.
+Copy its artifact into bridge/RebornBridge.exe, run npm run release and restart the Node app.
 
 The 3D inspector appears on weapon detail pages and initializes WebGL when
 opened. It uses archived damage, fire-rate and velocity values. The packaged

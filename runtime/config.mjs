@@ -3,6 +3,7 @@ import { resolve, join } from 'node:path';
 import { mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { generateKeyPairSync, createPublicKey, createPrivateKey } from 'node:crypto';
 
+import {ticketKeys} from './launcher-keys.mjs';
 export const root=fileURLToPath(new URL('../',import.meta.url));
 export function loadConfig() {
   const value=process.env.APP_ORIGIN;
@@ -31,5 +32,5 @@ export function loadConfig() {
   }
   const privateKey=createPrivateKey(key);
   if(privateKey.asymmetricKeyType!=='rsa'||privateKey.asymmetricKeyDetails.modulusLength<2048) throw new Error('The launcher signing key must be an RSA key of at least 2048 bits.');
-  return {origin:url.origin,dataDir,publicDir,key,publicKey:createPublicKey(privateKey),steamKey:process.env.STEAM_WEB_API_KEY||undefined,trustProxy:process.env.TRUST_PROXY==='1'};
+  return {...ticketKeys(key,process.env),origin:url.origin,dataDir,publicDir,key,publicKey:createPublicKey(privateKey),steamKey:process.env.STEAM_WEB_API_KEY||undefined,trustProxy:process.env.TRUST_PROXY==='1'};
 }

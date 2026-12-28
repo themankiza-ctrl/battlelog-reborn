@@ -29,8 +29,28 @@ jobs:
         run: npm ci
       - name: Check TypeScript
         run: npm run typecheck
+      - name: Check the release descriptor
+        run: npm run release:check
       - name: Build the Node app and frontend
         run: npm run build
+      - name: Check that the committed build output is current
+        run: |
+          git add --all --intent-to-add server public THIRD-PARTY-NOTICES release.json
+          git diff --exit-code --stat -- server public THIRD-PARTY-NOTICES release.json
+      - name: Verify THIRD-PARTY-NOTICES matches package-lock.json
+        run: |
+          node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')).packages;
+            const notices = JSON.parse(readFileSync('THIRD-PARTY-NOTICES/packages.json', 'utf8'));
+            for (const entry of notices) {
+              const pkg = lock['node_modules/' + entry.name];
+              if (!pkg || pkg.version !== entry.version) {
+                throw new Error('THIRD-PARTY-NOTICES drift for ' + entry.name + '@' + entry.version);
+              }
+            }
+            console.log('Verified ' + notices.length + ' THIRD-PARTY-NOTICES entries against package-lock.json.');
+          "
       - name: Test the built app
         run: npm run test:node
       - name: Test app services
@@ -39,3 +59,4 @@ jobs:
         run: npm run test:servers
       - name: Test Combat Analyst
         run: npm run test:analyst
+
