@@ -80,3 +80,23 @@ test('direct join signs the exact decimal game ID for the paired PC',async()=>{
  await assert.rejects(()=>x.a.act({...join,path:'another.exe'}));
  await deny(()=>x.b.act(join),403);await x.a.act({action:'revoke',device:p.device});await deny(()=>x.a.act(join),403);
 });
+
+test('an unfinished Bridge pairing survives leaving the page to sign in', async () => {
+  const { build } = await import('esbuild');
+  const out = await build({ entryPoints: ['battlelog/web/lib/launcher.ts'], bundle: true, format: 'esm', write: false });
+  const { pendingPairing, clearPairing } = await import('data:text/javascript,' + encodeURIComponent(out.outputFiles[0].text));
+  const store = new Map();
+  globalThis.sessionStorage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) };
+  try {
+    const pairing = { device: '02d9bcad-383f-49f8-8c5c-7d489f24504b', challenge: 'a'.repeat(64) };
+    assert.equal(pendingPairing('#device=bad&challenge=bad'), null);
+    assert.deepEqual(pendingPairing('#' + new URLSearchParams(pairing)), pairing);
+    assert.deepEqual(pendingPairing(), pairing);
+    const [key] = store.keys();
+    store.set(key, JSON.stringify({ ...pairing, time: Date.now() - 1800001 }));
+    assert.equal(pendingPairing(), null);
+    pendingPairing('#' + new URLSearchParams(pairing));
+    clearPairing();
+    assert.equal(pendingPairing(), null);
+  } finally { delete globalThis.sessionStorage; }
+});

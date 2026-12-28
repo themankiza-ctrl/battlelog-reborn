@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { choosePC, clearServer, launcherApi, openBridge, pendingServer, preferredPC, rememberPC, rememberServer,
+import { AccountForm } from '../components/account';
+import { choosePC, clearPairing, clearServer, launcherApi, openBridge, pendingPairing, pendingServer, preferredPC, rememberPC, rememberServer,
   WINDOWS_BRIDGE_DOWNLOAD, type LauncherResult } from '../lib/launcher';
 
 export default function LauncherPage() {
   const cache = useQueryClient();
   const [params] = useState(() => new URLSearchParams(window.location.search));
-  const [bootstrap] = useState(() => new URLSearchParams(window.location.hash.slice(1)));
+  const [pairing] = useState(() => pendingPairing(window.location.hash));
   const requested = params.get('server') ?? '';
   const target = /^[a-z0-9_-]{1,128}$/i.test(requested) ? requested : '';
   const server = target ? '/bf4/servers/' + encodeURIComponent(target) : pendingServer();
@@ -16,20 +17,22 @@ export default function LauncherPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [ticket, setTicket] = useState<LauncherResult | null>(null);
-  const devices = useQuery({ queryKey: ['launcher-devices'], queryFn: () => launcherApi(), retry: false });
+  const devices = useQuery({ queryKey: ['launcher-devices'], queryFn: () => launcherApi(), retry: false,
+    // A refetch would replace the sign-in form while it still shows a new recovery code.
+    refetchOnWindowFocus: false, refetchOnReconnect: false });
   const rows = devices.data?.devices ?? [];
   const device = rows.find(row => row.id === selected) ?? choosePC(rows, selected);
-  const pairing = !!bootstrap.get('device') && !!bootstrap.get('challenge');
 
   useEffect(() => {
-    if (pairing) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
     if (target) rememberServer(target);
-  }, [target, pairing]);
+  }, [target]);
 
   useEffect(() => {
     // Windows opens this page after confirming pairing, or after upgrading a paired PC.
     const ready = params.get('ready');
     if (!ready || !devices.data?.devices?.some(row => row.id === ready && !row.needsPairing)) return;
+    clearPairing();
     rememberPC(ready);
     setSelected(ready);
     clearServer();
@@ -49,8 +52,9 @@ export default function LauncherPage() {
     try {
       const result = await launcherApi(body);
       if (result.url?.startsWith('reborn://ticket/')) {
-        setTicket(result);
-        openBridge(params.get('bridge') === 'go' ? result.url.replace('reborn://', 'bfreborn://') : result.url);
+        const url = result.url.replace('reborn://', 'bfreborn://');
+        setTicket({ ...result, url });
+        openBridge(url);
       }
       await cache.invalidateQueries({ queryKey: ['launcher-devices'] });
     } catch (e) { setError((e as Error).message); }
@@ -60,13 +64,18 @@ export default function LauncherPage() {
   return <section className="space-y-4">
     <div className="panel p-6 space-y-3">
       <h1 className="font-display text-3xl uppercase">Launcher settings</h1>
-      <p>Run Reborn Bridge Setup on your Windows gaming PC. It registers browser links, finds BF4 and opens pairing on Reborn.</p>
+      <p>Run Reborn Bridge Setup on your Windows gaming PC with Google Chrome installed. It registers browser links, finds BF4 and opens pairing on Reborn.</p>
       <a className="btn-primary" href={WINDOWS_BRIDGE_DOWNLOAD + (server ? '?server=' + encodeURIComponent(server.split('/').pop()!) : '')} download>Download RebornBridge.exe</a>
-      <p className="text-sm text-dim">Already paired? Run the installer again to update or repair Bridge. Exit an older Bridge from the tray first.</p>
+      <p className="text-sm text-dim">Already paired? Run the installer again to update or repair Bridge.</p>
       {server && <a className="btn" href={server}>Return to selected server</a>}
     </div>
-    {pairing && <form className="panel p-6 space-y-3" onSubmit={e => {
-      e.preventDefault(); void act({ action: 'pair', device: bootstrap.get('device'), challenge: bootstrap.get('challenge'), name });
+    {pairing && devices.isError && <div className="panel p-6 space-y-3 max-w-xl">
+      <h2 className="font-display text-xl">Pair this PC</h2>
+      <p role="alert">{devices.error.message} <button className="underline" onClick={() => devices.refetch()}>Retry</button></p>
+      {devices.error.message.startsWith('Sign in') && <AccountForm/>}
+    </div>}
+    {pairing && devices.isSuccess && <form className="panel p-6 space-y-3" onSubmit={e => {
+      e.preventDefault(); void act({ action: 'pair', ...pairing, name });
     }}>
       <h2 className="font-display text-xl">Pair this PC</h2>
       <label className="block">PC name<input className="bl-input block" value={name} required maxLength={40} onChange={e => setName(e.target.value)}/></label>
